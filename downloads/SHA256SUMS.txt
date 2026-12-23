@@ -1,0 +1,3 @@
+66282af0c7efa24e50e446eeac99903f489f3368a6123c4072633324a5ae7354  bioresonator-0.1.0.apk
+bbc65a87df6846ef04e7f7d5646115c93bbe3df931effe9509518d8ffad52910  bioresonator-firmware-0.1.0.bin
+e5f0bc2f6c52e310399fed7b50d38e696776ee21ef125aacb1123dc53b42ff30  bioresonator-web-0.1.0.zip

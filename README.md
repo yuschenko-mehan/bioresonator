@@ -15,6 +15,8 @@
 
 Електростимулятор, який слухає тіло. За задумом автора він діє на точки, як голка в акупунктурі, але струмом і без проколу, а на кожному імпульсі вимірює відповідь тіла.
 
+**[Завантажити готові файли](downloads/README.md):** Android-застосунок, прошивка, вебверсія.
+
 **М'язи.** Прилад має діяти й на м'язи: це міостимуляція. Струм збуджує [рухові нервові волокна](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) під електродом, а нерв змушує м'яз скоротитися. Для цього є режими M1 (окремі поштовхи) і M2 (скорочення з відпочинком). На тілі це ще не перевірено. Докладніше в [поясненнях](docs/poiasnennia.uk.md#міостимуляція).
 
 **Що саме він вимірює.** Повний опір між електродами: шкіру разом із тканинами під нею. За таких імпульсів найбільше на число впливає шкіра, тому прилад не бачить окремих органів. Чи дорівнює дія струму дії голки, не доведено; що показали дослідження для кожної точки, написано в застосунку.
@@ -72,6 +74,8 @@
 ## English
 
 An electrical stimulator that listens to the body. The author's idea is to act on points like an acupuncture needle, but with current and without piercing, and to measure the body's response on every pulse.
+
+**[Download the built files](downloads/README.md):** Android app, firmware, web version.
 
 **Muscles.** The device is also meant to act on muscles: this is myostimulation. The current excites the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. Modes M1 (separate twitches) and M2 (contractions with rest) are for this. It has not been tested on a body yet. More in the [guide](docs/guide.en.md#myostimulation).
 
