@@ -1,0 +1,11 @@
+short    hold +29.5 / -29.7 mA; peak 34 mA, over 31 mA for 2.50 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.66 Qnet 0.0 uC 
+500      hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.95 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.67 Qnet 0.0 uC 
+1k       hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 1.28 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.68 Qnet 0.0 uC 
+3k       hold +6.3 / -6.3 mA; peak 44 mA, over 31 mA for 0.46 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.65 Qnet 0.0 uC 
+5mA      hold +5.1 / -5.1 mA; peak 23 mA, over 31 mA for 0.00 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.11 Qnet 0.0 uC 
+300us    hold +9.9 / -10.0 mA; peak 30 mA, over 31 mA for 0.00 us; latch no, 24 V off no; gate-RC max 0.54 oc 0.22 Qnet 0.0 uC 
+tail     hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.26 us; latch 0.02 ms, 24 V off 2.06 ms; gate-RC max 0.19 oc 0.67 Qnet 1.0 uC 
+tail680  hold +19.3 / -19.6 mA; peak 151 mA, over 31 mA for 5.33 us; latch 0.02 ms, 24 V off 2.02 ms; gate-RC max 0.19 oc 0.67 Qnet 1.5 uC 
+stuck    hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.27 us; latch 1.02 ms, 24 V off 1.11 ms; gate-RC max 0.19 oc 0.67 Qnet 20.8 uC 
+hb0      hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 0.73 us; latch no, 24 V off 15.38 ms; gate-RC max 0.19 oc 0.68 Qnet 1.5 uC 
+hb1      hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 0.92 us; latch no, 24 V off 28.69 ms; gate-RC max 0.19 oc 0.68 Qnet 1.5 uC 

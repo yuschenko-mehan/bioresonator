@@ -1,0 +1,1 @@
+(fp_lib_table (version 7) (lib (name "bio")(type "KiCad")(uri "${KIPRJMOD}/bio.pretty")(options "")(descr "")))
