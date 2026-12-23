@@ -106,6 +106,7 @@ A medical electronics engineer must review the circuit before use on a person. D
 ```sh
 cargo test --workspace                       # core and app
 ./build-app.sh                               # web app into dist/
+node app/tests/buttons.mjs dist              # presses every button; needs Playwright
 cd firmware && cargo build --release         # needs target thumbv7em-none-eabihf
 llvm-objcopy -O binary target/thumbv7em-none-eabihf/release/bioreso-firmware bioresonator.bin
 dfu-util -a 0 -s 0x08000000:leave -D bioresonator.bin   # board in BOOT0 mode, over USB

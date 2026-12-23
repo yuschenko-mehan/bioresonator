@@ -378,7 +378,13 @@ pub fn Lab(app: App) -> impl IntoView {
                         </div>
                         <h3><label for="before">{move || app.t("Зараз", "Right now")}<output>{move || before.get()}</output></label></h3>
                         <Score app id="before" value=before/>
-                        <button class="main" on:click=begin>{move || app.t("Почати дослід", "Begin the trial")}</button>
+                        // The mode can only be set while the device is idle, so a trial
+                        // begun during a session would measure the wrong mode.
+                        <button class="main" disabled=move || !app.is(State::Idle) on:click=begin>{move || app.t("Почати дослід", "Begin the trial")}</button>
+                        <Show when=move || !app.is(State::Idle)>
+                            <p class="sent">{move || app.t("Прилад зараз зайнятий.", "The device is busy.")}" "
+                                <button on:click=move |_| app.send(Command::Stop)>{move || app.t("Зупинити сеанс", "Stop the session")}</button></p>
+                        </Show>
                         <p class="small">{move || app.t(
                             "Обидва електроди ставте поруч в одній зоні, ніколи не з різних боків тіла. «Без струму» потрібен, щоб відрізнити дію приладу від звичайного відпочинку.",
                             "Place both electrodes side by side in one zone, never on opposite sides of the body. “No current” separates the device's effect from plain rest.")}</p>

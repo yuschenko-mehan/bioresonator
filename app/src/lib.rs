@@ -331,7 +331,8 @@ impl App {
                 Link::Connecting => {}
             }
         }
-        if let Some(c) = canvas.get_untracked() {
+        // A last tick can come after the page was switched and the canvas is gone.
+        if let Some(c) = canvas.try_get_untracked().flatten() {
             let status = self.status.get_untracked();
             world(|w| match link {
                 Link::Demo => {
