@@ -45,8 +45,8 @@
 
 1. Осцилограф: обидві фази однакові за струмом і тривалістю, постійної складової немає.
 2. PB12: високий рівень означає спрацювання захисту. Обірваний дріт теж має зупиняти вихід.
-3. PB2: поріг USB (близько 1 В) не спрацьовує від підвищувального модуля 5 В.
-4. PB5 перемикається щомілісекунди. Якщо зупинити процесор, вихід вимикається.
+3. PB2: на платі WeAct немає дільника. Потрібен дріт від VBUS (анод D4) через 10 кОм / 4,7 кОм до PB2, перемичка SB1 розімкнена. З USB на піні близько 1,6 В, без USB близько 0 В. Обірваний дріт виглядає як «USB немає», тож це лише додатковий захист.
+4. PB5 перемикається щомілісекунди. Якщо зупинити процесор або викликати несправність, 24 В зникають.
 5. Апаратне обмеження струму спрацьовує без участі прошивки.
 6. Пороги опору в `core/src/limits.rs` попередні. Їх треба відкалібрувати.
 7. Орієнтація екрана й напрямок енкодера.
@@ -93,8 +93,8 @@ Use 500 Ω and 1 kΩ resistors only.
 
 1. Oscilloscope: both phases match in current and duration, with no DC component.
 2. PB12: high means the protection has tripped. A broken wire must also stop the output.
-3. PB2: the USB threshold (about 1 V) is not triggered by the 5 V boost module.
-4. PB5 toggles every millisecond. Halting the processor switches the output off.
+3. PB2: the WeAct board has no divider. It needs a wire from VBUS (anode of D4) through 10 kΩ / 4.7 kΩ to PB2, with solder bridge SB1 open. The pin reads about 1.6 V with USB and about 0 V without. A broken wire looks like "no USB", so this is a secondary protection only.
+4. PB5 toggles every millisecond. Halting the processor or causing a fault removes the 24 V.
 5. The hardware current limit trips without the firmware.
 6. The resistance thresholds in `core/src/limits.rs` are preliminary and need calibration.
 7. Screen orientation and encoder direction.

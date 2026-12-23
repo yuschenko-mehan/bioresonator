@@ -11,7 +11,10 @@ use embassy_stm32::{gpio::Level, peripherals::*, Peri, Peripherals};
 pub const TRIP_LEVEL: Level = Level::High;
 
 /// PB2 above this many ADC counts (about 1 V) means USB is plugged in.
-/// ASSUMPTION: check on the bench that the 5 V boost module does not raise it.
+/// The WeAct board has no divider of its own: this needs a wire from VBUS (anode
+/// of D4) through 10k / 4.7k to PB2, giving about 1.6 V. Without it the pin floats
+/// and the reading means nothing; if the wire breaks, it reads "no USB". So this
+/// is a secondary protection only.
 pub const USB_COUNTS: u16 = 1_240;
 
 /// Factory speed of the JDY-23.

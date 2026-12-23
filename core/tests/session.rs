@@ -194,9 +194,11 @@ fn usb_blocks_and_stops() {
 #[test]
 fn bad_rail_and_empty_battery_stop() {
     let mut r = Rig::running();
+    assert!(r.e.healthy());
     r.sense.rail_mv = 15_000;
     r.run(0.01);
     assert_eq!((r.e.state(), r.why()), (State::Fault, Why::Rail));
+    assert!(!r.e.healthy(), "a fault must also starve the external cut-off");
     let mut r = Rig::running();
     r.sense.battery_mv = 3_000;
     r.run(0.01);

@@ -301,6 +301,12 @@ impl Engine {
         }
     }
 
+    /// Whether to keep the external cut-off fed. A latched fault starves it,
+    /// so that 24 V goes away even if the output transistors no longer obey.
+    pub fn healthy(&self) -> bool {
+        self.state != State::Fault
+    }
+
     pub fn fault(&mut self, fault: Fault, now: u64) {
         if self.state != State::Fault {
             self.enter(State::Fault, fault.why(), now);

@@ -140,17 +140,19 @@ async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog
         });
         // The lock is free again: the pulse itself may take 0.7 ms.
         let sample = pulse.map(|p| (p, stage.emit(p)));
-        let (sound, on) = engine(|e, now| {
+        let (sound, on, healthy) = engine(|e, now| {
             if let Some((p, s)) = sample {
                 e.measured(p, s, now);
             }
             if let Some(s) = e.take_unsaved() {
                 UNSAVED.signal(s);
             }
-            (e.take_sound(), e.output_on())
+            (e.take_sound(), e.output_on(), e.healthy())
         });
         panel.sound(sound, on);
-        stage.beat();
+        if healthy {
+            stage.beat();
+        }
 
         // If the main thread hangs, let the watchdog restart everything.
         let now_ms = Instant::now().as_millis() as u32;
