@@ -115,6 +115,15 @@
 
 **Правила:** USB підключати тільки без батареї та без електродів. Батарею заряджати лише в окремому зарядному пристрої.
 
+## Що можна вдосконалити
+
+- Провести доріжки в [`kicad/`](kicad): суцільний шар мінуса, короткі лінії виміру, 24 В подалі від них.
+- Зібрати аркуші 3 і 4 на стенді та поділитися осцилограмами. Поки є лише симуляція.
+- Зробити апаратний контроль пробою Q1–Q4. Зараз його помічає тільки прошивка.
+- Уточнити розміри дисплея, MT3608, JDY-23, енкодера і гнізда за справжніми модулями.
+
+Після зміни схеми перевірте її в KiCad (ERC без помилок) і запустіть [`simulation/simulate.py`](simulation/simulate.py). Зміни, які підвищують струм або послаблюють захист, потребують вимірів, а не лише симуляції.
+
 ---
 
 # Schematic and board
@@ -222,3 +231,12 @@ The protection does **not** replace testing: a short in one of Q1–Q4 is notice
 5. Only then route the tracks and order the board.
 
 **Rules:** connect USB only with the battery out and the electrodes unplugged. Charge the battery only in a separate charger.
+
+## What can be improved
+
+- Route the tracks in [`kicad/`](kicad): a solid ground plane, short measuring lines, 24 V kept away from them.
+- Build sheets 3 and 4 on a bench and share oscilloscope captures. So far there is only a simulation.
+- Add hardware detection of a short in Q1–Q4. Only the firmware notices it now.
+- Correct the display, MT3608, JDY-23, encoder and jack dimensions from real modules.
+
+After changing the schematic, check it in KiCad (ERC with no errors) and run [`simulation/simulate.py`](simulation/simulate.py). Changes that raise the current or weaken the protection need measurements, not just a simulation.
