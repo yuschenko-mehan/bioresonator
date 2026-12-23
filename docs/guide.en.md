@@ -8,7 +8,7 @@
 2. The firmware sets the current level through the DAC (PA4), waits 30 µs for it to settle and starts timer TIM1.
 3. TIM1 alone produces two equal phases of opposite sign: plus (PA8), a 10 µs gap, minus (PA9). Even if the program hangs, a phase cannot get longer.
 4. During the phases the ADC measures current (PA1) and electrode voltage (PA0 and PA3), early and late.
-5. The firmware computes resistance, `Z = U / I`. The early value reflects the deeper layers; the rise towards the end reflects the outer skin.
+5. The firmware computes resistance, `Z = U / I`. This is the resistance of the body between the electrodes: skin and the tissue beneath. The early value mostly reflects tissue under the skin; the rise towards the end reflects the outer skin. Skin affects the number most.
 6. The firmware decides whether the next pulse is allowed.
 
 ## 2. What the firmware does on its own
@@ -27,7 +27,7 @@
 | USB connected | Start refused, session stopped | The body must not be connected to the mains |
 | Battery below 3.2 V | Session stopped | Protects the battery from deep discharge |
 | Phone silent for 3 s | A session controlled by the phone stops | The link is lost |
-| Resistance changed, then held within 2% for 20 s | A sound and "Settled" | A sign that the skin changed, not proof of treatment |
+| Resistance changed, then held within 2% for 20 s | A sound and "Settled" | A sign that the body's response changed, not proof of treatment |
 
 After a fault the PB5 signal also stops, and the external circuit removes the 24 V. The thresholds are preliminary and need calibrating on resistors.
 
@@ -64,6 +64,18 @@ During a session any button stops the current. This is deliberate.
 | M3 | 150 µs | 30–120 Hz | The rate sweeps smoothly |
 
 The modes are our own. The PS 705 parameters are unpublished, so no likeness is claimed.
+
+### Myostimulation
+
+The device is also meant to act on muscles. Current through the skin excites not the muscle itself but the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. This is easiest at the motor point, the place where the smallest current gives a twitch.
+
+- **M1:** separate twitches, 10 a second. Handy for finding the motor point: move the electrode slowly at a low current, switching off before each move.
+- **M2:** a 4 s contraction, then 8 s of rest.
+- **S1:** mostly tingling. At a higher current a muscle may twitch too.
+
+**What to expect.** With a 200 µs phase the device limits current to 15 mA, and by calculation the circuit gives about 14 mA into 1 kΩ. That may be enough for small muscles. We do not promise strong contractions of large ones such as the thigh. This is a conclusion from calculations: the device has not been tested on a body. A contraction does not by itself prove treatment.
+
+**Safety.** Not on the chest, neck or head, and never so that current crosses the chest. Not with a pacemaker or other implant, nor on fresh muscle, tendon or bone injuries. If it hurts or cramps, stop the session at once. Do not use it while driving or near machinery: an arm or leg may jerk.
 
 ## 5. The app
 

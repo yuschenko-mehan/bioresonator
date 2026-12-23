@@ -41,7 +41,7 @@ pub fn Start(app: App) -> impl IntoView {
         ["Контакт зник", "Струм падає до нуля. Далі йдуть лише слабкі пробні імпульси.", "Contact is lost", "Current drops to zero. Only weak test pulses follow."],
         ["Опір різко змінився", "Струм падає до нуля, контакт перевіряється знову.", "Resistance jumps", "Current drops to zero and contact is checked again."],
         ["Опір стабільний", "Струм лишається таким, як задала людина.", "Resistance is steady", "Current stays where the person set it."],
-        ["Опір змінився й вирівнявся", "Прилад подає звук. Це ознака зміни шкіри, а не доказ лікування.", "Resistance shifts, then levels off", "The device beeps. It is a sign that the skin changed, not proof of treatment."],
+        ["Опір змінився й вирівнявся", "Прилад подає звук. Це ознака, що відповідь тіла змінилася, а не доказ лікування.", "Resistance shifts, then levels off", "The device beeps. It is a sign that the body's response changed, not proof of treatment."],
     ];
     let limits: [[&str; 4]; 4] = [
         ["30 мА", "найбільший струм, і лише за фази до 100 мкс", "30 mA", "highest current, and only for phases up to 100 µs"],
@@ -52,10 +52,10 @@ pub fn Start(app: App) -> impl IntoView {
     view! {
         <section class="hero">
             <div>
-                <h1>{move || app.t("Стимулятор, який слухає шкіру", "A stimulator that listens to skin")}</h1>
+                <h1>{move || app.t("Стимулятор, який слухає тіло", "A stimulator that listens to the body")}</h1>
                 <p>{move || app.t(
-                    "Біорезонатор вимірює опір шкіри на кожному імпульсі. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
-                    "Bioresonator measures skin resistance on every pulse. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
+                    "За задумом він діє на точки тіла, як голка в акупунктурі, але струмом і без проколу, а також має діяти на м'язи. На тілі ще не перевірено. На кожному імпульсі він вимірює, як тіло відповідає. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
+                    "The idea is to act on points of the body like an acupuncture needle, but with current and without piercing, and it is also meant to act on muscles. It has not been tested on a body yet. On every pulse it measures how the body responds. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
                 <div class="row">
                     <button class="main" on:click=move |_| app.show(View::Control)>{move || app.t("Відкрити демо", "Open the demo")}</button>
                     <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
@@ -71,8 +71,8 @@ pub fn Start(app: App) -> impl IntoView {
             <div>
                 <h2>{move || app.t("Волога шкіра краще проводить струм", "Moist skin conducts better")}</h2>
                 <p>{move || app.t(
-                    "Прилад задає струм, а шкіра відповідає напругою. Стрибок на початку показує опір глибших шарів, плавне зростання показує верхній шар. Порухайте повзунки.",
-                    "The device sets the current and the skin answers with voltage. The jump at the start shows the deeper layers, the slow rise shows the outer one. Move the sliders.")}</p>
+                    "Прилад задає струм, а тіло між електродами відповідає напругою. Стрибок на початку показує переважно тканини під шкірою, плавне зростання показує верхній шар шкіри. Найбільше на число впливає саме шкіра. Порухайте повзунки.",
+                    "The device sets the current and the body between the electrodes answers with voltage. The jump at the start mostly shows the tissue under the skin, the slow rise shows the outer skin. Skin affects the number most. Move the sliders.")}</p>
                 <label for="moisture">{move || app.t("Вологість шкіри", "Skin moisture")}<output>{move || format!("{:.0} %", moisture.get())}</output></label>
                 <input id="moisture" type="range" min="0" max="100" prop:value=move || moisture.get()
                     on:input:target=move |e| moisture.set(e.target().value().parse().unwrap_or(30.0))/>
@@ -84,10 +84,10 @@ pub fn Start(app: App) -> impl IntoView {
                     <div><dt>{move || app.t("Провідність", "Conductance")}</dt><dd>{move || format!("{:.0}", 1e6 / traces(&skin()).2)}" "{move || app.t("мкСм", "µS")}</dd></div>
                 </dl>
             </div>
-            <svg viewBox="0 0 580 380" role="img" aria-label=move || app.t("Імпульс струму та напруга на шкірі", "Current pulse and skin voltage")>
+            <svg viewBox="0 0 580 380" role="img" aria-label=move || app.t("Імпульс струму та напруга між електродами", "Current pulse and voltage between the electrodes")>
                 <text x="8" y="24">{move || app.t("Струм, 5 мА", "Current, 5 mA")}</text>
                 <path class="i" d="M8 84H40V44H230V84H249V124H439V84H560"/>
-                <text x="8" y="166">{move || app.t("Напруга на шкірі", "Voltage on skin")}</text>
+                <text x="8" y="166">{move || app.t("Напруга між електродами", "Voltage between electrodes")}</text>
                 <path class="v" d=move || traces(&skin()).0/>
                 <text class="mark" x="135" y="70" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
                 <text class="mark" x="344" y="108" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
@@ -126,8 +126,8 @@ pub fn Start(app: App) -> impl IntoView {
                 </div>
             </div>
             <p>{move || app.t(
-                "Це дослідний прототип, а не медичний виріб. Він нічого не діагностує і не лікує. Режими M1–M3 власні: параметри PS 705 не опубліковані.",
-                "This is a research prototype, not a medical device. It does not diagnose or treat anything. Modes M1–M3 are our own: the PS 705 parameters are unpublished.")}</p>
+                "Це дослідний прототип, а не медичний виріб. Він нічого не діагностує і не лікує. Чи діє він так само, як голка, не доведено. Режими M1–M3 власні: параметри PS 705 не опубліковані.",
+                "This is a research prototype, not a medical device. It does not diagnose or treat anything. Whether it acts as a needle does is unproven. Modes M1–M3 are our own: the PS 705 parameters are unpublished.")}</p>
         </section>
     }
 }

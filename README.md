@@ -5,15 +5,21 @@
 > [!WARNING]
 > **Дослідний прототип, а не медичний виріб.** Його ще не вмикали на справжній платі. Він не лікує й не ставить діагнозів. Перші проби лише на резисторах 500 Ом і 1 кОм, **не на тілі**. До першого дотику до шкіри схему має перевірити інженер з медичної електроніки.
 >
-> **Не можна:** з кардіостимулятором чи іншим імплантом; під час вагітності; при епілепсії; на грудях, шиї й голові; на ранах, при інфекції, тромбозі чи пухлині в зоні дії; поки під'єднано USB.
+> **Не можна:** з кардіостимулятором чи іншим імплантом; під час вагітності; при епілепсії; на грудях, шиї й голові; на ранах, при інфекції, тромбозі чи пухлині в зоні дії; на свіжих травмах м'язів, сухожиль і кісток; поки під'єднано USB.
 >
 > **Research prototype, not a medical device.** It has not yet been powered up on a real board. It does not treat or diagnose anything. First tests on 500 Ω and 1 kΩ resistors only, **not on a body**. A medical electronics engineer must review the circuit before any skin contact.
 >
-> **Do not use:** with a pacemaker or other implant; during pregnancy; with epilepsy; on the chest, neck or head; on wounds, or with infection, thrombosis or a tumour in the area; while USB is connected.
+> **Do not use:** with a pacemaker or other implant; during pregnancy; with epilepsy; on the chest, neck or head; on wounds, or with infection, thrombosis or a tumour in the area; on fresh muscle, tendon or bone injuries; while USB is connected.
 
 ## Українською
 
-Електростимулятор, який вимірює опір шкіри на кожному імпульсі. Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
+Електростимулятор, який слухає тіло. За задумом автора він діє на точки, як голка в акупунктурі, але струмом і без проколу, а на кожному імпульсі вимірює відповідь тіла.
+
+**М'язи.** Прилад має діяти й на м'язи: це міостимуляція. Струм збуджує [рухові нервові волокна](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) під електродом, а нерв змушує м'яз скоротитися. Для цього є режими M1 (окремі поштовхи) і M2 (скорочення з відпочинком). На тілі це ще не перевірено. Докладніше в [поясненнях](docs/poiasnennia.uk.md#міостимуляція).
+
+**Що саме він вимірює.** Повний опір між електродами: шкіру разом із тканинами під нею. За таких імпульсів найбільше на число впливає шкіра, тому прилад не бачить окремих органів. Чи дорівнює дія струму дії голки, не доведено; що показали дослідження для кожної точки, написано в застосунку.
+
+**Безпека.** Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
 
 **Докладно, що для чого:** [пояснення українською](docs/poiasnennia.uk.md). Схема й деталі: [hardware/](hardware/README.md).
 
@@ -65,7 +71,13 @@
 
 ## English
 
-An electrical stimulator that measures skin resistance on every pulse. On its own, the firmware may only lower the current or switch it off. Only a person raises it.
+An electrical stimulator that listens to the body. The author's idea is to act on points like an acupuncture needle, but with current and without piercing, and to measure the body's response on every pulse.
+
+**Muscles.** The device is also meant to act on muscles: this is myostimulation. The current excites the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. Modes M1 (separate twitches) and M2 (contractions with rest) are for this. It has not been tested on a body yet. More in the [guide](docs/guide.en.md#myostimulation).
+
+**What it actually measures.** The total resistance between the electrodes: skin together with the tissue beneath. With pulses like these, skin affects the number most, so the device cannot see individual organs. Whether current equals the effect of a needle is unproven; the app says what studies found for each point.
+
+**Safety.** On its own, the firmware may only lower the current or switch it off. Only a person raises it.
 
 **What everything is for, in detail:** [guide in English](docs/guide.en.md). Schematic and parts: [hardware/](hardware/README.md).
 

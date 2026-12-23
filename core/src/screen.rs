@@ -331,7 +331,7 @@ fn text_width(font: &FontRenderer, s: &str) -> i32 {
 
 fn side<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
     fill(d, 190, 32, 130, 76, BG)?;
-    text(d, &BODY, s.lang.pick("Опір шкіри", "Resistance"), 310, 44, Right, DIM)?;
+    text(d, &BODY, s.lang.pick("Опір тіла", "Resistance"), 310, 44, Right, DIM)?;
     let mut t = heapless::String::<24>::new();
     let _ = match s.z_ohm.map(round) {
         Some(z) if z >= 1_000 => write!(t, "{}.{} {}", z / 1_000, z % 1_000 / 100, s.lang.pick("кОм", "kohm")),
