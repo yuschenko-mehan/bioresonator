@@ -1,0 +1,18 @@
+[package]
+name = "bioreso-app"
+version = "0.1.0"
+edition = "2021"
+description = "Phone and web app: start page, demo on a virtual skin, Bluetooth control"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+bioreso-core = { path = "../core", features = ["sim"] }
+leptos = { version = "0.8", features = ["csr"] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+embedded-graphics = "0.8"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "Storage", "Navigator", "Performance", "Event", "CustomEvent", "HtmlInputElement", "AudioContext", "OscillatorNode", "GainNode", "AudioParam", "AudioNode", "AudioDestinationNode", "AudioScheduledSourceNode", "Clipboard", "MediaQueryList", "ScrollIntoViewOptions", "ScrollBehavior", "HtmlDialogElement", "OscillatorType", "AudioContextState"] }

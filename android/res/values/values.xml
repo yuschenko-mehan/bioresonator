@@ -1,0 +1,1 @@
+<resources><string name="name">Біорезонатор</string><style name="App" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">#ff8068</item><item name="android:windowLightStatusBar">true</item><item name="android:windowBackground">@color/coral</item></style><color name="coral">#ff8068</color></resources>

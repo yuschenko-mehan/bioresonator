@@ -1,0 +1,627 @@
+//! The session state machine and the feedback loop.
+//!
+//! One rule shapes everything here: **the device may lower or stop the current
+//! by itself; only a person may raise it.** `raise` has exactly two callers,
+//! the encoder and a phone command that is limited to one small step.
+use crate::{limits::*, modes::Beat, protocol::*, screen::Page, settings::*};
+
+macro_rules! coded {
+    ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $v:ident = $s:literal),+ $(,)? }) => {
+        $(#[$m])*
+        #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+        pub enum $name { $($(#[$vm])* $v),+ }
+        impl $name {
+            pub const ALL: &'static [$name] = &[$($name::$v),+];
+            pub const fn code(self) -> &'static str { match self { $($name::$v => $s),+ } }
+            pub fn parse(s: &str) -> Option<Self> { Self::ALL.iter().copied().find(|v| v.code() == s) }
+        }
+    };
+}
+
+coded!(State {
+    Idle = "IDLE",
+    /// A phone asked to start; waiting for a press on the device itself.
+    Confirm = "CONFIRM",
+    /// Weak test pulses only, until contact is good and steady.
+    Probing = "PROBE",
+    Running = "RUN",
+    /// Latched off until the fault is acknowledged (or power is cycled).
+    Fault = "FAULT",
+});
+
+coded!(
+/// Why the device is in its present state.
+Why {
+    Nothing = "-",
+    Stopped = "STOPPED",
+    TimeUp = "TIME_UP",
+    NoContact = "NO_CONTACT",
+    Touching = "TOUCHING",
+    Jump = "JUMP",
+    LinkLost = "LINK_LOST",
+    NotConfirmed = "NOT_CONFIRMED",
+    Usb = "USB",
+    BatteryLow = "BATTERY",
+    Rail = "RAIL",
+    HardwareTrip = "HW_TRIP",
+    OverCurrent = "OVERCURRENT",
+    Imbalance = "IMBALANCE",
+    NoReading = "NO_READING",
+});
+
+/// Conditions that latch the output off.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Fault {
+    HardwareTrip,
+    OverCurrent,
+    Imbalance,
+    NoReading,
+    Rail,
+}
+
+impl Fault {
+    const fn why(self) -> Why {
+        match self {
+            Fault::HardwareTrip => Why::HardwareTrip,
+            Fault::OverCurrent => Why::OverCurrent,
+            Fault::Imbalance => Why::Imbalance,
+            Fault::NoReading => Why::NoReading,
+            Fault::Rail => Why::Rail,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Button {
+    Menu,
+    Back,
+    /// Encoder press.
+    Ok,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sound {
+    Click { volume: u8 },
+    Key,
+    Settled,
+    End,
+    Alarm,
+}
+
+/// One biphasic pulse: `ua` for `width_us`, a gap, then the exact mirror.
+/// Fields are private so that only the engine can create one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Pulse {
+    ua: u32,
+    width_us: u16,
+    probe: bool,
+}
+
+impl Pulse {
+    pub const fn ua(&self) -> u32 { self.ua }
+    pub const fn width_us(&self) -> u16 { self.width_us }
+    pub const fn is_probe(&self) -> bool { self.probe }
+}
+
+/// What was measured during one pulse.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Sample {
+    pub i_plus_ua: u32,
+    pub i_minus_ua: u32,
+    /// Voltage between the electrodes at the start and the end of phase one.
+    pub v_early_mv: u32,
+    pub v_late_mv: u32,
+}
+
+/// Slow supervision signals.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Sense {
+    pub battery_mv: u32,
+    pub rail_mv: u32,
+    pub usb: bool,
+    pub trip: bool,
+}
+
+impl Sense {
+    pub const GOOD: Sense = Sense { battery_mv: 3_900, rail_mv: 24_000, usb: false, trip: false };
+}
+
+pub struct Engine {
+    pub(crate) settings: Settings,
+    pub(crate) page: Page,
+    /// Contraindications acknowledged since power-up.
+    pub(crate) ready: bool,
+    state: State,
+    why: Why,
+    amp_ua: u32,
+    sense: Sense,
+    entered_us: u64,
+    /// Therapy time already used, so that a lost contact does not refill it.
+    used_us: u64,
+    resumed_us: u64,
+    next_pulse_us: u64,
+    good_probes: u8,
+    bad_pulses: u8,
+    remote: bool,
+    heard_us: u64,
+    raised_us: u64,
+    z: Option<u32>,
+    rs: Option<u32>,
+    /// Running average of Z in 1/16 Ω, and the pulse it was taken with.
+    average: Option<(u32, Pulse)>,
+    trend: Trend,
+    sound: Option<Sound>,
+    dirty: bool,
+}
+
+impl Engine {
+    pub fn new(settings: Settings) -> Engine {
+        Engine {
+            settings,
+            page: Page::Splash,
+            ready: false,
+            state: State::Idle,
+            why: Why::Nothing,
+            amp_ua: 0,
+            sense: Sense::GOOD,
+            entered_us: 0,
+            used_us: 0,
+            resumed_us: 0,
+            next_pulse_us: 0,
+            good_probes: 0,
+            bad_pulses: 0,
+            remote: false,
+            heard_us: 0,
+            raised_us: 0,
+            z: None,
+            rs: None,
+            average: None,
+            trend: Trend::new(),
+            sound: None,
+            dirty: false,
+        }
+    }
+
+    // ---- what the outside may look at ------------------------------------
+
+    pub fn state(&self) -> State { self.state }
+    pub fn settings(&self) -> &Settings { &self.settings }
+    pub fn page(&self) -> Page { self.page }
+    pub fn take_sound(&mut self) -> Option<Sound> {
+        let s = self.sound.take();
+        s.filter(|s| self.settings.sound || *s == Sound::Alarm)
+    }
+    /// Settings to store, once, and only while the output is off: writing
+    /// flash stalls the processor.
+    pub fn take_unsaved(&mut self) -> Option<Settings> {
+        let quiet = matches!(self.state, State::Idle | State::Fault);
+        (quiet && core::mem::take(&mut self.dirty)).then_some(self.settings)
+    }
+    pub fn output_on(&self) -> bool { matches!(self.state, State::Probing | State::Running) }
+
+    pub fn status(&self, now_us: u64) -> Status {
+        let p = &self.settings.now;
+        Status {
+            state: self.state,
+            why: self.why,
+            mode: p.mode,
+            amp_ua: self.amp_ua,
+            max_ua: ceiling_ua(p.width_us),
+            width_us: p.width_us,
+            hz: p.hz,
+            z_ohm: self.z,
+            rs_ohm: self.rs,
+            battery: self.battery_percent(),
+            left_s: self.left_s(now_us),
+            minutes: p.minutes,
+            settled: self.trend.settled,
+            sound: self.settings.sound,
+            lang: self.settings.lang,
+        }
+    }
+
+    fn battery_percent(&self) -> u8 {
+        let mv = self.sense.battery_mv.clamp(BATT_EMPTY_MV, BATT_FULL_MV) - BATT_EMPTY_MV;
+        (mv * 100 / (BATT_FULL_MV - BATT_EMPTY_MV)) as u8
+    }
+
+    fn total_used_us(&self, now: u64) -> u64 {
+        self.used_us + if self.state == State::Running { now.saturating_sub(self.resumed_us) } else { 0 }
+    }
+
+    fn left_s(&self, now: u64) -> u16 {
+        let whole = self.settings.now.minutes as u64 * 60_000_000;
+        whole.saturating_sub(self.total_used_us(now)).div_ceil(1_000_000) as u16
+    }
+
+    // ---- transitions -----------------------------------------------------
+
+    fn enter(&mut self, state: State, why: Why, now: u64) {
+        self.used_us = self.total_used_us(now);
+        if self.state == State::Running && self.amp_ua > 0 {
+            self.settings.last_ua = self.amp_ua as u16;
+            self.dirty = true;
+        }
+        self.state = state;
+        self.why = why;
+        self.entered_us = now;
+        // Every change of state starts again from zero current.
+        self.amp_ua = 0;
+        self.good_probes = 0;
+        self.bad_pulses = 0;
+        self.average = None;
+        match state {
+            State::Running => self.resumed_us = now,
+            State::Probing => self.next_pulse_us = now,
+            State::Idle | State::Fault => {
+                self.remote = false;
+                self.z = None;
+                self.rs = None;
+            }
+            State::Confirm => {}
+        }
+        if state != State::Idle {
+            self.page = Page::Main;
+        }
+    }
+
+    fn begin(&mut self, now: u64) {
+        self.used_us = 0;
+        self.trend = Trend::new();
+        self.enter(State::Probing, Why::Nothing, now);
+    }
+
+    fn can_start(&self) -> Result<(), CommandError> {
+        if !self.ready {
+            Err(CommandError::NotReady)
+        } else if self.state != State::Idle {
+            Err(CommandError::Busy)
+        } else if self.blocked().is_some() {
+            Err(CommandError::Blocked)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Conditions that forbid output but clear by themselves.
+    fn blocked(&self) -> Option<Why> {
+        if self.sense.usb {
+            Some(Why::Usb)
+        } else if self.sense.battery_mv < BATT_EMPTY_MV {
+            Some(Why::BatteryLow)
+        } else {
+            None
+        }
+    }
+
+    pub fn stop(&mut self, now: u64) {
+        if self.output_on() || self.state == State::Confirm {
+            self.enter(State::Idle, Why::Stopped, now);
+            self.sound = Some(Sound::End);
+        }
+    }
+
+    pub fn fault(&mut self, fault: Fault, now: u64) {
+        if self.state != State::Fault {
+            self.enter(State::Fault, fault.why(), now);
+            self.sound = Some(Sound::Alarm);
+        }
+    }
+
+    fn raise(&mut self, by_ua: u32) {
+        self.amp_ua = (self.amp_ua + by_ua).min(ceiling_ua(self.settings.now.width_us));
+    }
+
+    fn lower(&mut self, to_ua: u32) {
+        self.amp_ua = self.amp_ua.min(to_ua);
+    }
+
+    // ---- person at the device --------------------------------------------
+
+    pub fn button(&mut self, button: Button, now: u64) {
+        self.sound = Some(Sound::Key);
+        match self.state {
+            // While current flows, every button means stop.
+            State::Probing | State::Running => self.stop(now),
+            State::Confirm => match button {
+                Button::Ok if self.blocked().is_none() => self.begin(now),
+                _ => self.stop(now),
+            },
+            State::Fault => {
+                // A hardware trip clears only by removing the battery.
+                if button == Button::Back && !self.sense.trip && self.why != Why::HardwareTrip {
+                    self.enter(State::Idle, Why::Nothing, now);
+                }
+            }
+            State::Idle => {
+                if self.page_button(button) && self.can_start().is_ok() {
+                    self.begin(now);
+                }
+            }
+        }
+    }
+
+    pub fn rotate(&mut self, clicks: i8) {
+        match self.state {
+            State::Running if clicks > 0 => self.raise(clicks as u32 * STEP_UA),
+            State::Running => {
+                self.lower(self.amp_ua.saturating_sub(clicks.unsigned_abs() as u32 * STEP_UA))
+            }
+            State::Idle => self.page_rotate(clicks),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn edit(&mut self, change: impl FnOnce(&mut Settings)) {
+        let before = self.settings;
+        change(&mut self.settings);
+        self.dirty |= before != self.settings;
+    }
+
+    // ---- person at the phone ---------------------------------------------
+
+    pub fn command(&mut self, command: Command, now: u64) -> Result<(), CommandError> {
+        use CommandError::*;
+        self.heard_us = now;
+        let idle = self.state == State::Idle;
+        let when_idle = |ok: bool| if ok { Ok(()) } else { Err(Busy) };
+        match command {
+            Command::Ping | Command::GetStatus => {}
+            Command::Stop => self.stop(now),
+            Command::Start => {
+                self.can_start()?;
+                self.enter(State::Confirm, Why::Nothing, now);
+                self.remote = true;
+                self.sound = Some(Sound::Key);
+            }
+            Command::SetAmp(ua) => {
+                if self.state != State::Running {
+                    return Err(Busy);
+                }
+                if ua <= self.amp_ua {
+                    self.lower(ua);
+                } else {
+                    let step = ua - self.amp_ua;
+                    if step > STEP_UA || now < self.raised_us + REMOTE_RAISE_GAP_US {
+                        return Err(TooFast);
+                    }
+                    if ua > ceiling_ua(self.settings.now.width_us) {
+                        return Err(Bad);
+                    }
+                    self.raised_us = now;
+                    // From here on the session depends on this phone.
+                    self.remote = true;
+                    self.raise(step);
+                }
+            }
+            Command::SetMode(mode) => {
+                when_idle(idle)?;
+                self.edit(|s| {
+                    let minutes = s.now.minutes;
+                    s.now = Profile { minutes, ..Profile::preset(mode) };
+                });
+            }
+            Command::SetWidth(v) => {
+                when_idle(idle)?;
+                self.edit(|s| s.now.width_us = v);
+            }
+            Command::SetFreq(v) => {
+                when_idle(idle && !self.settings.now.mode.rate_is_fixed())?;
+                self.edit(|s| s.now.hz = v);
+            }
+            Command::SetTime(v) => {
+                when_idle(idle)?;
+                self.edit(|s| s.now.minutes = v);
+            }
+            Command::SetSound(v) => self.edit(|s| s.sound = v),
+            Command::SetLang(v) => self.edit(|s| s.lang = v),
+            Command::SaveProfile(n) => {
+                when_idle(idle)?;
+                self.edit(|s| s.slots[n as usize - 1] = s.now);
+            }
+            Command::LoadProfile(n) => {
+                when_idle(idle)?;
+                self.edit(|s| s.now = s.slots[n as usize - 1]);
+            }
+        }
+        Ok(())
+    }
+
+    // ---- hardware --------------------------------------------------------
+
+    /// Supervision. Call every few milliseconds.
+    pub fn tick(&mut self, sense: Sense, now: u64) {
+        self.sense = sense;
+        if sense.trip {
+            self.fault(Fault::HardwareTrip, now);
+        }
+        if self.output_on() || self.state == State::Confirm {
+            if let Some(why) = self.blocked() {
+                self.enter(State::Idle, why, now);
+                self.sound = Some(Sound::Alarm);
+            }
+        }
+        if self.output_on() && !(RAIL_MIN_MV..=RAIL_MAX_MV).contains(&sense.rail_mv) {
+            self.fault(Fault::Rail, now);
+        }
+        if self.remote && self.output_on() && now > self.heard_us + LINK_TIMEOUT_US {
+            self.enter(State::Idle, Why::LinkLost, now);
+            self.sound = Some(Sound::Alarm);
+        }
+        let waited = now.saturating_sub(self.entered_us);
+        match self.state {
+            State::Confirm if waited > CONFIRM_TIMEOUT_US => {
+                self.enter(State::Idle, Why::NotConfirmed, now)
+            }
+            State::Probing if waited > PROBE_TIMEOUT_US => {
+                let why = if self.why == Why::Touching { Why::Touching } else { Why::NoContact };
+                self.enter(State::Idle, why, now);
+                self.sound = Some(Sound::End);
+            }
+            State::Running if self.left_s(now) == 0 => {
+                self.enter(State::Idle, Why::TimeUp, now);
+                self.sound = Some(Sound::End);
+            }
+            State::Idle => {
+                // Show a blocking condition as soon as it exists, and drop it
+                // from the screen as soon as it is gone.
+                match self.blocked() {
+                    Some(why) => self.why = why,
+                    None if matches!(self.why, Why::Usb | Why::BatteryLow) => self.why = Why::Nothing,
+                    None => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The pulse to emit now, if one is due.
+    pub fn next_pulse(&mut self, now: u64) -> Option<Pulse> {
+        if !self.output_on() || now < self.next_pulse_us {
+            return None;
+        }
+        let probe = Pulse { ua: PROBE_UA, width_us: PROBE_WIDTH_US, probe: true };
+        let p = self.settings.now;
+        let (pulse, hz) = if self.state == State::Running {
+            let t_ms = (now.saturating_sub(self.resumed_us) / 1_000) as u32;
+            let Beat { hz, envelope } = p.mode.beat(p.hz, t_ms);
+            let ua = (self.amp_ua * envelope as u32 / 100).min(ceiling_ua(p.width_us));
+            if ua < PROBE_UA {
+                (probe, PROBE_HZ)
+            } else {
+                (Pulse { ua, width_us: p.width_us, probe: false }, hz)
+            }
+        } else {
+            (probe, PROBE_HZ)
+        };
+        let period = 1_000_000 / hz.clamp(MIN_HZ, MAX_HZ) as u64;
+        // Keep the rhythm, but never try to catch up on missed pulses.
+        self.next_pulse_us = (self.next_pulse_us + period).max(now + period * 3 / 4);
+        if !pulse.probe {
+            self.sound = self.sound.or(Some(Sound::Click { volume: (pulse.ua * 100 / MAX_UA) as u8 }));
+        }
+        Some(pulse)
+    }
+
+    /// Feedback. Call once after every pulse, with `None` if measuring failed.
+    pub fn measured(&mut self, pulse: Pulse, sample: Option<Sample>, now: u64) {
+        if !self.output_on() {
+            return;
+        }
+        let Some(s) = sample else {
+            return self.count_bad(Fault::NoReading, now);
+        };
+        let largest = s.i_plus_ua.max(s.i_minus_ua);
+        // More current than asked for means the regulator has failed: no retry.
+        if largest > pulse.ua + pulse.ua / 4 + 1_000 {
+            return self.fault(Fault::OverCurrent, now);
+        }
+        // Hardly any current means nothing is connected.
+        if largest < pulse.ua / 5 {
+            self.z = None;
+            self.rs = None;
+            return self.lost(Why::NoContact, now);
+        }
+        // Both phases last equally long, so comparing currents compares charge.
+        let gap = s.i_plus_ua.abs_diff(s.i_minus_ua);
+        if gap > IMBALANCE_FLOOR_UA && gap * 100 > largest * IMBALANCE_PERCENT {
+            return self.count_bad(Fault::Imbalance, now);
+        }
+        self.bad_pulses = 0;
+
+        let ohm = |mv: u32| (mv as u64 * 1_000 / s.i_plus_ua.max(1) as u64) as u32;
+        let z = ohm(s.v_late_mv);
+        self.z = Some(z);
+        self.rs = Some(ohm(s.v_early_mv));
+        if z > OPEN_OHM {
+            return self.lost(Why::NoContact, now);
+        }
+        if z < SHORT_OHM {
+            return self.lost(Why::Touching, now);
+        }
+
+        // Skin resistance depends on the current, and the reading on the phase
+        // width, so only similar pulses are compared.
+        let average = match self.average {
+            Some((avg, like)) if like.width_us == pulse.width_us && like.ua.abs_diff(pulse.ua) * 4 <= like.ua => {
+                if (z * 16).abs_diff(avg) * 100 > avg * JUMP_PERCENT {
+                    return self.lost(Why::Jump, now);
+                }
+                (avg - avg / 16 + z, like)
+            }
+            _ => (z * 16, pulse),
+        };
+        self.average = Some(average);
+
+        if self.state == State::Probing {
+            self.good_probes += 1;
+            if self.good_probes >= PROBES_NEEDED {
+                self.enter(State::Running, Why::Nothing, now);
+            }
+        } else if self.trend.push(average.0 / 16, pulse, self.total_used_us(now)) {
+            self.sound = Some(Sound::Settled);
+        }
+    }
+
+    fn count_bad(&mut self, fault: Fault, now: u64) {
+        self.bad_pulses += 1;
+        if self.bad_pulses >= BAD_PULSES {
+            self.fault(fault, now);
+        }
+    }
+
+    /// Contact is lost or doubtful: back to weak test pulses and zero current.
+    fn lost(&mut self, why: Why, now: u64) {
+        if self.state == State::Running {
+            self.enter(State::Probing, why, now);
+            self.sound = Some(Sound::Alarm);
+        } else {
+            self.why = why;
+            self.good_probes = 0;
+            self.average = None;
+        }
+    }
+}
+
+/// Watches for the resistance to drift and then level off. A sign that the
+/// skin has changed, not evidence of any treatment effect.
+struct Trend {
+    ring: [u32; SETTLE_WINDOW_S],
+    count: usize,
+    last_s: u64,
+    level_ua: u32,
+    first: u32,
+    settled: bool,
+}
+
+impl Trend {
+    const fn new() -> Trend {
+        Trend { ring: [0; SETTLE_WINDOW_S], count: 0, last_s: 0, level_ua: 0, first: 0, settled: false }
+    }
+
+    /// True exactly once, when the resistance settles.
+    fn push(&mut self, z: u32, pulse: Pulse, used_us: u64) -> bool {
+        if pulse.probe || self.settled {
+            return false;
+        }
+        // A changed current restarts the comparison (ramps restart it too).
+        if self.level_ua != pulse.ua {
+            *self = Trend { level_ua: pulse.ua, last_s: used_us / 1_000_000, first: z, ..Trend::new() };
+            return false;
+        }
+        let s = used_us / 1_000_000;
+        if s == self.last_s {
+            return false;
+        }
+        self.last_s = s;
+        self.ring[self.count % SETTLE_WINDOW_S] = z;
+        self.count += 1;
+        if self.count < SETTLE_WINDOW_S {
+            return false;
+        }
+        let (lo, hi) = self.ring.iter().fold((u32::MAX, 0), |(l, h), v| (l.min(*v), h.max(*v)));
+        self.settled = (hi - lo) * 100 <= hi * SETTLE_PERCENT
+            && z.abs_diff(self.first) * 100 >= self.first * SETTLE_MIN_CHANGE_PERCENT;
+        self.settled
+    }
+}

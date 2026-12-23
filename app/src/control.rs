@@ -1,0 +1,260 @@
+//! Controls: the same screen for the demo and for a real device.
+use crate::{App, Device, Link, Point};
+use bioreso_core::{limits::*, protocol::{Command, Ma}, Lang, Mode, State, Status, Why};
+use leptos::prelude::*;
+
+/// One small chart. `y` returns nothing where there was no reading, and the
+/// line breaks there instead of inventing values.
+fn line(h: &[Point], top: f64, height: f64, max: f64, y: impl Fn(&Point) -> Option<f64>) -> String {
+    let end = h.last().map_or(0.0, |p| p.t);
+    let mut d = String::new();
+    let mut pen = false;
+    for p in h {
+        let x = 600.0 - (end - p.t) * 5.0;
+        match y(p) {
+            Some(v) if x >= 0.0 => {
+                d += &format!("{}{x:.1} {:.1}", if pen { 'L' } else { 'M' }, top + height - v.min(max) / max * height);
+                pen = true;
+            }
+            _ => pen = false,
+        }
+    }
+    d
+}
+
+fn csv(h: &[Point]) -> String {
+    h.iter().fold("second,z_ohm,current_ma\n".to_string(), |s, p| {
+        s + &format!("{:.1},{},{}\n", p.t, p.z.map_or(String::new(), |z| z.to_string()), Ma(p.ua))
+    })
+}
+
+#[component]
+pub fn Control(app: App) -> impl IntoView {
+    let status = move || app.status.get();
+    let get = move |f: fn(&Status) -> u32| Memo::new(move |_| app.status.with(|s| s.as_ref().map_or(0, f)));
+    let amp = get(|s| s.amp_ua);
+    let ceiling = get(|s| s.max_ua);
+    let left = get(|s| s.left_s as u32);
+    let width = get(|s| s.width_us as u32);
+    let hz = get(|s| s.hz as u32);
+    let minutes = get(|s| s.minutes as u32);
+    let mode = Memo::new(move |_| status().map(|s| s.mode));
+    let running = Memo::new(move |_| app.is(State::Running));
+    let idle = Memo::new(move |_| app.is(State::Idle));
+    let active = Memo::new(move |_| app.is(State::Running) || app.is(State::Probing) || app.is(State::Confirm));
+    let number = move |s: String| if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s };
+    let peak = Memo::new(move |_| {
+        let most = app.history.with(|h| h.iter().filter_map(|p| p.z).max().unwrap_or(0));
+        most.div_ceil(2_000).max(1) * 2_000
+    });
+    let copied = RwSignal::new(false);
+    let slider = move |id: &'static str, uk: &'static str, en: &'static str, unit: (&'static str, &'static str), lo: u32, hi: u32, step: u32, value: Memo<u32>, off: Signal<bool>, make: fn(u32) -> Command| view! {
+        <label for=id>{move || app.t(uk, en)}<output>{move || value.get()}" "{move || app.t(unit.0, unit.1)}</output></label>
+        <input id=id type="range" min=lo max=hi step=step prop:value=move || value.get() disabled=move || off.get()
+            on:change:target=move |e| if let Ok(v) = e.target().value().parse() { app.send(make(v)) }/>
+    };
+    let busy = Signal::derive(move || !idle.get());
+
+    view! {
+        <section class="bar">
+            <p>{move || match app.link.get() {
+                Link::Demo => app.t("Демо зі змодельованою шкірою", "Demo on simulated skin"),
+                Link::Connecting => app.t("З'єднуюся…", "Connecting…"),
+                Link::Device => app.t("Прилад під'єднано", "Device connected"),
+            }}</p>
+            <Show when=move || app.link.get() == Link::Demo fallback=move || view! {
+                <button on:click=move |_| app.leave()>{move || app.t("Від'єднати", "Disconnect")}</button>
+            }>
+                <button aria-pressed=move || app.audible.get().to_string() on:click=move |_| app.audible.update(|a| *a = !*a)>{move || app.t("Звук імпульсів", "Pulse sound")}</button>
+                <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
+            </Show>
+        </section>
+
+        {move || app.active.get().filter(|a| !a.finished).map(|a| view! {
+            <p class="trial"><strong>{app.t("Дослід", "Trial")}": "{a.trial.zone.title(app.lang.get())}</strong>" "
+                {if a.trial.arm.is_none() {
+                    app.t("Запустіть сеанс і залиште струм на нулі.", "Start the session and leave the current at zero.")
+                } else {
+                    app.t("Запустіть сеанс і підніміть струм до виразного, але не болісного відчуття.", "Start the session and raise the current to a clear but painless sensation.")
+                }}</p>
+        })}
+
+        <section class="desk">
+            <div class="col">
+                <Device app/>
+                <Show when=move || app.link.get() == Link::Demo><Hands app/></Show>
+            </div>
+
+            <div class="col">
+                <div class="now" class:on=move || running.get() class:bad=move || app.is(State::Fault)>
+                    <p class="state" role="status">
+                        <strong>{move || status().map(|s| app.lang.get().state(s.state))}</strong>
+                        <span>{move || status().map(|s| app.lang.get().why(s.why))}</span>
+                    </p>
+                    <div class="amp">
+                        <button aria-label=move || app.t("Зменшити струм", "Lower the current")
+                            disabled=move || !running.get() || amp.get() == 0
+                            on:click=move |_| app.send(Command::SetAmp(amp.get().saturating_sub(STEP_UA)))>"−"</button>
+                        <p><b>{move || number(Ma(amp.get()).to_string())}</b>" "{move || app.t("мА", "mA")}
+                            <small>{move || app.t("межа", "limit")}" "{move || number(Ma(ceiling.get()).to_string())}</small></p>
+                        <button aria-label=move || app.t("Збільшити струм", "Raise the current")
+                            disabled=move || { !running.get() || amp.get() >= ceiling.get() }
+                            on:click=move |_| app.send(Command::SetAmp((amp.get() + STEP_UA).min(ceiling.get())))>"+"</button>
+                    </div>
+                    {move || if active.get() {
+                        view! { <button class="stop" on:click=move |_| app.send(Command::Stop)>{move || app.t("Стоп", "Stop")}</button> }.into_any()
+                    } else {
+                        view! { <button class="go" disabled=move || !idle.get() on:click=move |_| app.send(Command::Start)>{move || app.t("Старт", "Start")}</button> }.into_any()
+                    }}
+                    <p class="hint">{move || status().map(|s| match s.state {
+                        State::Confirm => app.t("Тепер натисніть ручку на приладі, щоб дозволити старт.", "Now press the knob on the device to allow the start."),
+                        State::Running if s.amp_ua == 0 => app.t("Контакт є. Піднімайте струм кнопкою «+».", "Contact is good. Raise the current with “+”."),
+                        State::Probing => app.t("Іде перевірка контакту слабкими імпульсами.", "Checking contact with weak pulses."),
+                        State::Fault if s.why == Why::HardwareTrip => app.t("Вийміть батарею та перевірте плату.", "Remove the battery and check the board."),
+                        State::Fault => app.t("Усуньте причину й натисніть «Назад» на приладі.", "Fix the cause and press Back on the device."),
+                        _ => "",
+                    })}</p>
+                </div>
+
+                <dl class="facts">
+                    <div><dt>{move || app.t("Залишилось", "Time left")}</dt><dd>{move || format!("{}:{:02}", left.get() / 60, left.get() % 60)}</dd></div>
+                    <div><dt>{move || app.t("Опір", "Resistance")}</dt><dd>{move || match status().and_then(|s| s.z_ohm) {
+                        Some(z) => format!("{} {}", number(format!("{:.1}", z as f32 / 1e3)), app.t("кОм", "kΩ")),
+                        None => "—".into(),
+                    }}</dd></div>
+                    <div><dt>{move || app.t("Контакт", "Contact")}</dt><dd>{move || match status().and_then(|s| s.z_ohm).map_or(0, contact_bars) {
+                        4 => app.t("добрий", "good"),
+                        3 => app.t("достатній", "fair"),
+                        1 | 2 => app.t("слабкий", "weak"),
+                        _ => "—",
+                    }}</dd></div>
+                    <div><dt>{move || app.t("Заряд фази", "Phase charge")}</dt><dd>{move || format!("{} {}", number(format!("{:.2}", amp.get() as f32 * width.get() as f32 / 1e6)), app.t("мкКл", "µC"))}</dd></div>
+                    <div><dt>{move || app.t("Батарея", "Battery")}</dt><dd>{move || status().map(|s| format!("{} %", s.battery))}</dd></div>
+                </dl>
+
+                <figure>
+                    <figcaption><span>{move || app.t("Останні дві хвилини", "Last two minutes")}</span>
+                        <button on:click=move |_| {
+                            let text = app.history.with_untracked(|h| csv(h));
+                            let promise = window().navigator().clipboard().write_text(&text);
+                            leptos::task::spawn_local(async move {
+                                copied.set(wasm_bindgen_futures::JsFuture::from(promise).await.is_ok());
+                            });
+                        }>{move || if copied.get() { app.t("Скопійовано", "Copied") } else { app.t("Копіювати CSV", "Copy CSV") }}</button>
+                    </figcaption>
+                    <svg viewBox="0 0 640 250" role="img" aria-label=move || app.t("Графіки опору та струму", "Resistance and current charts")>
+                        <text x="0" y="16">{move || app.t("Опір, кОм", "Resistance, kΩ")}</text>
+                        <path class="grid" d="M0 30H600M0 80H600M0 130H600"/>
+                        <text x="606" y="35">{move || peak.get() / 1_000}</text><text x="606" y="85">{move || peak.get() / 2_000}</text><text x="606" y="135">"0"</text>
+                        <path class="z" d=move || app.history.with(|h| line(h, 30.0, 100.0, peak.get() as f64, |p| p.z.map(f64::from)))/>
+                        <text x="0" y="168">{move || app.t("Струм, мА", "Current, mA")}</text>
+                        <path class="grid" d="M0 180H600M0 240H600"/>
+                        <text x="606" y="185">{move || ceiling.get() / 1_000}</text><text x="606" y="245">"0"</text>
+                        <path class="a" d=move || app.history.with(|h| line(h, 180.0, 60.0, ceiling.get().max(1) as f64, |p| Some(p.ua as f64)))/>
+                    </svg>
+                </figure>
+            </div>
+
+            <div class="col">
+                <fieldset disabled=move || busy.get()>
+                    <legend>{move || app.t("Режим", "Mode")}</legend>
+                    <div class="modes">{Mode::ALL.map(|m| view! {
+                        <button aria-pressed=move || (mode.get() == Some(m)).to_string() on:click=move |_| app.send(Command::SetMode(m))>
+                            <b>{m.code()}</b><span>{move || app.lang.get().mode(m)}</span>
+                        </button>
+                    })}</div>
+                    {slider("width", "Довжина фази", "Phase width", ("мкс", "µs"), MIN_WIDTH_US as u32, MAX_WIDTH_US as u32, 10, width, busy, |v| Command::SetWidth(v as u16))}
+                    <Show when=move || mode.get() != Some(Mode::M3) fallback=move || view! { <p class="hint">{move || app.t("Частота сама змінюється від 30 до 120 Гц.", "The frequency sweeps from 30 to 120 Hz.")}</p> }>
+                        {slider("hz", "Частота", "Frequency", ("Гц", "Hz"), MIN_HZ as u32, MAX_HZ as u32, 5, hz, busy, |v| Command::SetFreq(v as u16))}
+                    </Show>
+                    {slider("minutes", "Час сеансу", "Session time", ("хв", "min"), MIN_MINUTES as u32, MAX_MINUTES as u32, 1, minutes, busy, |v| Command::SetTime(v as u8))}
+                    <div class="slots">{[1u8, 2, 3].map(|n| view! {
+                        <div><span>{move || app.t("Профіль", "Profile")}" "{n}</span>
+                            <button on:click=move |_| app.send(Command::LoadProfile(n))>{move || app.t("Взяти", "Load")}</button>
+                            <button on:click=move |_| app.send(Command::SaveProfile(n))>{move || app.t("Записати", "Save")}</button></div>
+                    })}</div>
+                </fieldset>
+                <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
+
+                <Spots app/>
+
+                <h2>{move || app.t("Журнал", "Log")}</h2>
+                <ol class="log">{move || app.events.with(|v| v.iter().rev().take(12).map(|e| view! {
+                    <li><time>{format!("{}:{:02}", e.second / 60, e.second % 60)}</time>
+                        <span>{app.lang.get().state(e.state)}{(e.why != Why::Nothing).then(|| format!(": {}", app.lang.get().why(e.why).to_lowercase()))}</span></li>
+                }).collect_view())}</ol>
+            </div>
+        </section>
+    }
+}
+
+/// Compares resistance between spots, as DiaDENS and PS 705 do, but shows how
+/// far the readings scatter and names a difference only when it is larger.
+#[component]
+fn Spots(app: App) -> impl IntoView {
+    const READINGS: usize = 5;
+    let spots = RwSignal::new(Vec::<(f64, f64)>::new());
+    // Resistance depends on the current, so only zero-current readings count.
+    let ready = Memo::new(move |_| app.is(State::Running) && app.history.with(|h| {
+        h.len() >= READINGS && h[h.len() - READINGS..].iter().all(|p| p.ua == 0 && p.z.is_some())
+    }));
+    let take = move |_| {
+        let z: Vec<f64> = app.history.with_untracked(|h| h.iter().rev().take(READINGS).filter_map(|p| p.z).map(f64::from).collect());
+        let mean = z.iter().sum::<f64>() / z.len().max(1) as f64;
+        let spread = z.iter().fold(0.0f64, |m, v| m.max((v - mean).abs()));
+        spots.update(|s| s.push((mean, spread)));
+    };
+    let number = move |v: f64| { let s = format!("{:.1}", v / 1e3); if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s } };
+    view! {
+        <div class="spots">
+            <h2>{move || app.t("Порівняння точок", "Compare spots")}</h2>
+            <p class="small">{move || app.t(
+                "Запустіть сеанс, лишіть струм на нулі, торкніться точки й запишіть замір. Різниця залежить від поту й притиску, тож це підказка, а не діагноз.",
+                "Start a session, leave the current at zero, touch a spot and record it. Differences depend on sweat and pressure, so this is a hint, not a diagnosis.")}</p>
+            <div class="row">
+                <button disabled=move || !ready.get() on:click=take>{move || app.t("Записати замір", "Record a reading")}</button>
+                <Show when=move || spots.with(|s| !s.is_empty())>
+                    <button on:click=move |_| spots.set(vec![])>{move || app.t("Очистити", "Clear")}</button>
+                </Show>
+            </div>
+            <ol>{move || spots.with(|s| {
+                let max = s.iter().map(|p| p.0).fold(1.0, f64::max);
+                let (first, noise) = s.first().copied().unwrap_or_default();
+                s.iter().enumerate().map(|(i, (z, spread))| view! {
+                    <li><b>{i + 1}</b><i><span style=format!("width:{:.0}%", z / max * 100.0)></span></i>
+                        <span>{number(*z)}" "{app.t("кОм", "kΩ")}</span>
+                        <small>{if i == 0 { app.t("точка для порівняння", "reference spot") }
+                            // 10 %: ordinary drift of the same spot between touches.
+                            else if (z - first).abs() <= (spread + noise).max(first * 0.1) { app.t("як перша", "same as the first") }
+                            else if *z < first { app.t("нижчий опір", "lower resistance") }
+                            else { app.t("вищий опір", "higher resistance") }}</small></li>
+                }).collect_view()
+            })}</ol>
+        </div>
+    }
+}
+
+/// What a person's hands would do to a real device.
+#[component]
+fn Hands(app: App) -> impl IntoView {
+    let contact = RwSignal::new(80u32);
+    let (short, usb, broken) = (RwSignal::new(false), RwSignal::new(false), RwSignal::new(false));
+    view! {
+        <div class="hands">
+            <h2>{move || app.t("Спробуйте завадити приладу", "Try to upset the device")}</h2>
+            <label for="contact">{move || app.t("Притиск електродів", "Electrode pressure")}<output>{move || contact.get()}" %"</output></label>
+            <input id="contact" type="range" min="0" max="100" prop:value=move || contact.get()
+                on:input:target=move |e| {
+                    contact.set(e.target().value().parse().unwrap_or(80));
+                    app.touch(|d| d.skin.contact = contact.get_untracked() as f32 / 100.0);
+                }/>
+            <div class="row">
+                <button on:click=move |_| { contact.set(0); app.touch(|d| d.skin.contact = 0.0) }>{move || app.t("Відірвати електрод", "Lift an electrode")}</button>
+                <button on:click=move |_| { contact.set(80); app.touch(|d| d.skin.contact = 0.8) }>{move || app.t("Притиснути", "Press it back")}</button>
+                <button aria-pressed=move || short.get().to_string() on:click=move |_| { short.update(|s| *s = !*s); app.touch(|d| d.skin.touching = short.get_untracked()) }>{move || app.t("Замкнути електроди", "Touch electrodes together")}</button>
+                <button aria-pressed=move || usb.get().to_string() on:click=move |_| { usb.update(|s| *s = !*s); app.touch(|d| d.usb = usb.get_untracked()) }>{move || app.t("Увімкнути USB", "Plug in USB")}</button>
+                <button aria-pressed=move || broken.get().to_string() on:click=move |_| { broken.update(|s| *s = !*s); app.touch(|d| d.broken = broken.get_untracked()) }>{move || app.t("Зламати транзистор", "Break a transistor")}</button>
+            </div>
+        </div>
+    }
+}

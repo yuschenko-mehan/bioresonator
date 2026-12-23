@@ -1,0 +1,130 @@
+# Біорезонатор / Bioresonator
+
+[Українською](#українською) · [English](#english)
+
+> **Дослідний прототип, а не медичний виріб. / Research prototype, not a medical device.**
+> Прошивку ще не запускали на справжній платі. / The firmware has not yet run on a real board.
+
+## Українською
+
+Електростимулятор, який вимірює опір шкіри на кожному імпульсі. Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
+
+### Що тут є
+
+| Папка | Що це |
+| :--- | :--- |
+| `core/` | Спільна логіка на Rust: межі, протокол, зворотний зв'язок, екран приладу, модель шкіри для тестів |
+| `firmware/` | Прошивка на Rust для WeAct STM32G431CBU6 |
+| `app/` | Застосунок на Rust (WebAssembly): демо, керування, карта точок, база імпульсів, лабораторія |
+| `android/` | Тонка обгортка на Java: вікно з застосунком і Bluetooth. Логіки приладу в ній немає |
+| `docs/` | Карта пінів, підключення, розміщення деталей |
+
+### Межі
+
+- Струм до 30 мА, заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц, сеанс 1–20 хв.
+- Імпульс двофазний і симетричний. Кожен сеанс починається з нуля.
+- Струм росте кроками по 0,5 мА. З телефона не частіше ніж раз на 0,25 с.
+- Запуск із телефона треба підтвердити кнопкою на приладі.
+- Якщо телефон мовчить 3 с, сеанс зупиняється.
+- Поки підключено USB, вихід заблоковано.
+
+### Чим відрізняється від попередників
+
+- Показує справжні мА, мкс, кОм і мкКл, а не умовні поділки.
+- Оцінює якість контакту до того, як людина підніме струм.
+- Порівнює точки шкіри й показує різницю лише тоді, коли вона більша за розкид замірів.
+- Лабораторія має контрольні сеанси без струму, щоб відрізнити дію від очікування.
+- Імпульси в базі мають посилання на відкриті публікації.
+- Карта з 10 точок окремо показує традицію й докази.
+
+Режими S1, M1, M2 і M3 власні. Параметри режимів PS 705 не опубліковані.
+
+### Перевірити на стенді до першого дотику до шкіри
+
+Працювати лише на резисторах 500 Ом і 1 кОм.
+
+1. Осцилограф: обидві фази однакові за струмом і тривалістю, постійної складової немає.
+2. PB12: високий рівень означає спрацювання захисту. Обірваний дріт теж має зупиняти вихід.
+3. PB2: поріг USB (близько 1 В) не спрацьовує від підвищувального модуля 5 В.
+4. PB5 перемикається щомілісекунди. Якщо зупинити процесор, вихід вимикається.
+5. Апаратне обмеження струму спрацьовує без участі прошивки.
+6. Пороги опору в `core/src/limits.rs` попередні. Їх треба відкалібрувати.
+7. Орієнтація екрана й напрямок енкодера.
+
+Перед використанням на людині схему має перевірити інженер з медичної електроніки. Не можна використовувати з кардіостимулятором чи іншим імплантом, при епілепсії, під час вагітності, на грудях, шиї та голові.
+
+## English
+
+An electrical stimulator that measures skin resistance on every pulse. On its own, the firmware may only lower the current or switch it off. Only a person raises it.
+
+### What is here
+
+| Folder | Contents |
+| :--- | :--- |
+| `core/` | Shared Rust logic: limits, protocol, feedback, device screen, simulated skin for tests |
+| `firmware/` | Rust firmware for the WeAct STM32G431CBU6 |
+| `app/` | Rust app (WebAssembly): demo, control, point map, pulse library, lab |
+| `android/` | Thin Java wrapper: a window for the app, and Bluetooth. It holds no device logic |
+| `docs/` | Pin map, wiring, part placement (in Ukrainian) |
+
+### Limits
+
+- Up to 30 mA and 3 µC per phase, phase 50–300 µs, 10–150 Hz, sessions of 1–20 min.
+- Pulses are biphasic and symmetric. Every session starts at zero.
+- Current rises in 0.5 mA steps; from the phone, at most once per 0.25 s.
+- A start from the phone must be confirmed with the knob on the device.
+- If the phone is silent for 3 s, the session stops.
+- The output is blocked while USB is connected.
+
+### What differs from earlier devices
+
+- Shows real mA, µs, kΩ and µC instead of arbitrary marks.
+- Rates contact quality before the person raises the current.
+- Compares skin spots and names a difference only when it exceeds the scatter of the readings.
+- The lab includes sessions without current, to separate effect from expectation.
+- Pulses in the library link to open publications.
+- A map of 10 points shows tradition and evidence apart.
+
+Modes S1, M1, M2 and M3 are our own. The PS 705 mode parameters are unpublished.
+
+### Bench checks before any skin contact
+
+Use 500 Ω and 1 kΩ resistors only.
+
+1. Oscilloscope: both phases match in current and duration, with no DC component.
+2. PB12: high means the protection has tripped. A broken wire must also stop the output.
+3. PB2: the USB threshold (about 1 V) is not triggered by the 5 V boost module.
+4. PB5 toggles every millisecond. Halting the processor switches the output off.
+5. The hardware current limit trips without the firmware.
+6. The resistance thresholds in `core/src/limits.rs` are preliminary and need calibration.
+7. Screen orientation and encoder direction.
+
+A medical electronics engineer must review the circuit before use on a person. Do not use with a pacemaker or other implant, with epilepsy, during pregnancy, or on the chest, neck or head.
+
+## Build
+
+```sh
+cargo test --workspace                       # core and app
+./build-app.sh                               # web app into dist/
+cd firmware && cargo build --release         # needs target thumbv7em-none-eabihf
+llvm-objcopy -O binary target/thumbv7em-none-eabihf/release/bioreso-firmware bioresonator.bin
+dfu-util -a 0 -s 0x08000000:leave -D bioresonator.bin   # board in BOOT0 mode, over USB
+```
+
+`build-apk.sh` packs `dist/` into an Android package; its header lists what it needs. Keep the signing key out of the repository.
+
+## Bluetooth
+
+JDY-23, 9600 baud, service `FFE0`, characteristic `FFE1`. One text command per line:
+
+```
+PING  GET_STATUS  START  STOP
+SET_AMP:5.5  SET_MODE:S1  SET_WIDTH:100  SET_FREQ:80  SET_TIME:10
+SET_SOUND:1  SET_LANG:UK  SAVE_PROFILE:1  LOAD_PROFILE:1
+```
+
+`SET_WAVE` from the first spec answers `UNSUPPORTED`: arbitrary waves cannot guarantee equal phase charge.
+
+## Fonts
+
+Unbounded and Golos Text, SIL Open Font License; licence texts are in `app/assets/fonts/`.

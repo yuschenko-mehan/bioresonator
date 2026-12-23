@@ -1,0 +1,18 @@
+[package]
+name = "bioreso-core"
+version = "0.1.0"
+edition = "2021"
+description = "Shared, hardware-free logic: safety limits, feedback loop, protocol, device screen"
+
+[features]
+default = []
+# Virtual skin used by the app demo and by the tests. Never enabled in firmware.
+sim = []
+
+[dependencies]
+heapless = "0.9"
+embedded-graphics = "0.8"
+u8g2-fonts = { version = "0.9", features = ["embedded_graphics_textstyle"] }
+
+[dev-dependencies]
+bioreso-core = { path = ".", features = ["sim"] }

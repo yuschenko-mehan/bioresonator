@@ -1,0 +1,78 @@
+//! Hard limits. Nothing else in the project may define a larger number.
+//!
+//! The thresholds marked PRELIMINARY are engineering guesses. They must be
+//! calibrated on resistors before the device touches a person.
+
+/// Absolute ceiling, also the full scale of the DAC and its divider.
+pub const MAX_UA: u32 = 30_000;
+/// Largest charge in one phase: 30 mA for 100 µs, the corner of the spec.
+pub const MAX_PHASE_NC: u32 = 3_000;
+/// One encoder click, and the largest raise a single phone command may ask for.
+pub const STEP_UA: u32 = 500;
+/// Shortest pause between two raises coming from the phone.
+pub const REMOTE_RAISE_GAP_US: u64 = 250_000;
+
+/// Shorter phases leave no time to measure, and at 30 mA are hardly felt.
+pub const MIN_WIDTH_US: u16 = 50;
+pub const MAX_WIDTH_US: u16 = 300;
+/// Both switches are off between the phases, so the bridge cannot shoot through.
+pub const GAP_US: u16 = 10;
+pub const MIN_HZ: u16 = 10;
+pub const MAX_HZ: u16 = 150;
+pub const MIN_MINUTES: u8 = 1;
+pub const MAX_MINUTES: u8 = 20;
+
+/// Test pulse used to look for contact.
+pub const PROBE_UA: u32 = 1_000;
+pub const PROBE_WIDTH_US: u16 = 100;
+pub const PROBE_HZ: u16 = 10;
+
+/// PRELIMINARY. Above this there is no usable contact.
+pub const OPEN_OHM: u32 = 15_000;
+/// PRELIMINARY. Contact quality, 0 to 4 bars. Dry or lightly touched skin has
+/// a high resistance, and current then crowds into small spots and stings.
+pub const fn contact_bars(z_ohm: u32) -> u8 {
+    match z_ohm {
+        0..=2_999 => 4,
+        3_000..=5_999 => 3,
+        6_000..=9_999 => 2,
+        10_000..=OPEN_OHM => 1,
+        _ => 0,
+    }
+}
+/// PRELIMINARY. Below this the electrodes touch each other.
+pub const SHORT_OHM: u32 = 150;
+/// PRELIMINARY. A jump this large against the running average is "abrupt".
+pub const JUMP_PERCENT: u32 = 35;
+/// PRELIMINARY. Drift under this over [`SETTLE_WINDOW_S`] counts as settled...
+pub const SETTLE_PERCENT: u32 = 2;
+/// ...if the resistance has first moved at least this much.
+pub const SETTLE_MIN_CHANGE_PERCENT: u32 = 5;
+pub const SETTLE_WINDOW_S: usize = 20;
+
+/// Good probe pulses in a row before the output is released.
+pub const PROBES_NEEDED: u8 = 8;
+pub const PROBE_TIMEOUT_US: u64 = 15_000_000;
+/// The person has this long to confirm, on the device, a start sent by phone.
+pub const CONFIRM_TIMEOUT_US: u64 = 15_000_000;
+/// A phone that has taken control must be heard from at least this often.
+pub const LINK_TIMEOUT_US: u64 = 3_000_000;
+
+/// Phase charges may differ by this much before the output is latched off.
+pub const IMBALANCE_PERCENT: u32 = 10;
+/// ADC noise floor for the comparison above.
+pub const IMBALANCE_FLOOR_UA: u32 = 300;
+pub const BAD_PULSES: u8 = 3;
+
+pub const RAIL_MIN_MV: u32 = 20_000;
+pub const RAIL_MAX_MV: u32 = 27_000;
+pub const BATT_EMPTY_MV: u32 = 3_200;
+pub const BATT_FULL_MV: u32 = 4_150;
+
+/// Highest current allowed for a phase of this length.
+pub const fn ceiling_ua(width_us: u16) -> u32 {
+    let w = if width_us == 0 { 1 } else { width_us as u32 };
+    // nC * 1000 / µs = µA; rounded down to a whole step.
+    let by_charge = MAX_PHASE_NC * 1_000 / w / STEP_UA * STEP_UA;
+    if by_charge < MAX_UA { by_charge } else { MAX_UA }
+}

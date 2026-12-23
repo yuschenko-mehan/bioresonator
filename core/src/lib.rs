@@ -1,0 +1,24 @@
+//! Shared brain of the bioresonator.
+//!
+//! Everything that decides *whether* and *how much* current flows lives here,
+//! free of hardware, so the same code runs in the STM32 firmware, in the phone
+//! app's demo and in ordinary `cargo test`.
+#![cfg_attr(not(feature = "sim"), no_std)]
+#![forbid(unsafe_code)]
+
+pub mod analog;
+pub mod engine;
+pub mod limits;
+pub mod modes;
+pub mod protocol;
+pub mod screen;
+pub mod settings;
+#[cfg(feature = "sim")]
+pub mod sim;
+pub mod text;
+
+pub use engine::{Button, Engine, Fault, Pulse, Sample, Sense, Sound, State, Why};
+pub use modes::Mode;
+pub use protocol::{Command, CommandError, Status};
+pub use settings::Settings;
+pub use text::Lang;

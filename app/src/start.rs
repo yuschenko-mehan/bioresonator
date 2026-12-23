@@ -1,0 +1,133 @@
+//! Start page: what this is, how the loop works, and what is not done yet.
+use crate::{App, Device, View};
+use bioreso_core::sim::Skin;
+use leptos::prelude::*;
+
+/// Current above, skin voltage below, for one phase pair of 5 mA × 100 µs.
+fn traces(skin: &Skin) -> (String, f32, f32) {
+    const MA: f32 = 5.0;
+    const X0: f32 = 40.0;
+    const PX_US: f32 = 1.9;
+    const ZERO: f32 = 250.0;
+    const PX_V: f32 = 3.4;
+    let (rs, rp, c) = skin.model();
+    let tau = rp * c * 1e6;
+    let mut d = format!("M8 {ZERO}H{X0}");
+    let mut cap = 0.0f32; // voltage on the outer skin layer
+    let mut z_end = 0.0;
+    for us in 0..=270 {
+        let i = match us { 0..=99 => MA, 110..=209 => -MA, _ => 0.0 } / 1e3;
+        cap += (i * rp - cap) * (1.0 - (-1.0 / tau).exp());
+        let v = i * rs + cap;
+        if us == 99 {
+            z_end = v / (MA / 1e3);
+        }
+        d += &format!("L{:.1} {:.1}", X0 + us as f32 * PX_US, ZERO - v * PX_V);
+    }
+    (d, rs, z_end)
+}
+
+fn kohm(z: f32) -> String {
+    format!("{:.1}", z / 1e3)
+}
+
+#[component]
+pub fn Start(app: App) -> impl IntoView {
+    let moisture = RwSignal::new(30.0f32);
+    let press = RwSignal::new(70.0f32);
+    let skin = move || Skin::with(press.get() / 100.0, moisture.get() / 100.0);
+    let comma = move |s: String| if app.lang.get() == bioreso_core::Lang::Uk { s.replace('.', ",") } else { s };
+    let rules: [[&str; 4]; 4] = [
+        ["Контакт зник", "Струм падає до нуля. Далі йдуть лише слабкі пробні імпульси.", "Contact is lost", "Current drops to zero. Only weak test pulses follow."],
+        ["Опір різко змінився", "Струм падає до нуля, контакт перевіряється знову.", "Resistance jumps", "Current drops to zero and contact is checked again."],
+        ["Опір стабільний", "Струм лишається таким, як задала людина.", "Resistance is steady", "Current stays where the person set it."],
+        ["Опір змінився й вирівнявся", "Прилад подає звук. Це ознака зміни шкіри, а не доказ лікування.", "Resistance shifts, then levels off", "The device beeps. It is a sign that the skin changed, not proof of treatment."],
+    ];
+    let limits: [[&str; 4]; 4] = [
+        ["30 мА", "найбільший струм, і лише за фази до 100 мкс", "30 mA", "highest current, and only for phases up to 100 µs"],
+        ["3 мкКл", "найбільший заряд однієї фази", "3 µC", "largest charge in one phase"],
+        ["0,5 мА", "один крок угору, і лише рукою людини", "0.5 mA", "one step up, and only by a person"],
+        ["10 мс", "до перезапуску, якщо прошивка зависла", "10 ms", "until restart if the firmware hangs"],
+    ];
+    view! {
+        <section class="hero">
+            <div>
+                <h1>{move || app.t("Стимулятор, який слухає шкіру", "A stimulator that listens to skin")}</h1>
+                <p>{move || app.t(
+                    "Біорезонатор вимірює опір шкіри на кожному імпульсі. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
+                    "Bioresonator measures skin resistance on every pulse. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
+                <div class="row">
+                    <button class="main" on:click=move |_| app.show(View::Control)>{move || app.t("Відкрити демо", "Open the demo")}</button>
+                    <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
+                </div>
+                <p class="small">{move || app.t(
+                    "На малюнку працює та сама програма, що й у приладі, зі змодельованою шкірою.",
+                    "The picture runs the same program as the device, on simulated skin.")}</p>
+            </div>
+            <Device app/>
+        </section>
+
+        <section class="skin">
+            <div>
+                <h2>{move || app.t("Волога шкіра краще проводить струм", "Moist skin conducts better")}</h2>
+                <p>{move || app.t(
+                    "Прилад задає струм, а шкіра відповідає напругою. Стрибок на початку показує опір глибших шарів, плавне зростання показує верхній шар. Порухайте повзунки.",
+                    "The device sets the current and the skin answers with voltage. The jump at the start shows the deeper layers, the slow rise shows the outer one. Move the sliders.")}</p>
+                <label for="moisture">{move || app.t("Вологість шкіри", "Skin moisture")}<output>{move || format!("{:.0} %", moisture.get())}</output></label>
+                <input id="moisture" type="range" min="0" max="100" prop:value=move || moisture.get()
+                    on:input:target=move |e| moisture.set(e.target().value().parse().unwrap_or(30.0))/>
+                <label for="press">{move || app.t("Притиск електродів", "Electrode pressure")}<output>{move || format!("{:.0} %", press.get())}</output></label>
+                <input id="press" type="range" min="10" max="100" prop:value=move || press.get()
+                    on:input:target=move |e| press.set(e.target().value().parse().unwrap_or(70.0))/>
+                <dl>
+                    <div><dt>{move || app.t("Опір", "Resistance")}</dt><dd>{move || comma(kohm(traces(&skin()).2))}" "{move || app.t("кОм", "kΩ")}</dd></div>
+                    <div><dt>{move || app.t("Провідність", "Conductance")}</dt><dd>{move || format!("{:.0}", 1e6 / traces(&skin()).2)}" "{move || app.t("мкСм", "µS")}</dd></div>
+                </dl>
+            </div>
+            <svg viewBox="0 0 580 380" role="img" aria-label=move || app.t("Імпульс струму та напруга на шкірі", "Current pulse and skin voltage")>
+                <text x="8" y="24">{move || app.t("Струм, 5 мА", "Current, 5 mA")}</text>
+                <path class="i" d="M8 84H40V44H230V84H249V124H439V84H560"/>
+                <text x="8" y="166">{move || app.t("Напруга на шкірі", "Voltage on skin")}</text>
+                <path class="v" d=move || traces(&skin()).0/>
+                <text class="mark" x="135" y="70" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
+                <text class="mark" x="344" y="108" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
+            </svg>
+        </section>
+
+        <section class="rules">
+            <h2>{move || app.t("Що прошивка робить сама", "What the firmware does by itself")}</h2>
+            <ul>{rules.map(|r| view! {
+                <li><strong>{move || app.t(r[0], r[2])}</strong><span>{move || app.t(r[1], r[3])}</span></li>
+            })}</ul>
+            <h2>{move || app.t("Межі, які не можна обійти з телефона", "Limits the phone cannot override")}</h2>
+            <dl class="limits">{limits.map(|r| view! {
+                <div><dd>{move || app.t(r[0], r[2])}</dd><dt>{move || app.t(r[1], r[3])}</dt></div>
+            })}</dl>
+        </section>
+
+        <section class="honest">
+            <h2>{move || app.t("Що вже є, а чого ще немає", "What exists and what does not yet")}</h2>
+            <div class="two">
+                <div>
+                    <h3>{move || app.t("Готово", "Done")}</h3>
+                    <ul>
+                        <li>{move || app.t("Одна програма на Rust для приладу й застосунку", "One Rust program for the device and the app")}</li>
+                        <li>{move || app.t("Правила безпеки перевірено автоматичними тестами на комп'ютері", "Safety rules checked by automated tests on a computer")}</li>
+                        <li>{move || app.t("Прошивка збирається для плати WeAct STM32G431CBU6", "Firmware builds for the WeAct STM32G431CBU6 board")}</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>{move || app.t("Попереду", "Ahead")}</h3>
+                    <ul>
+                        <li>{move || app.t("Перший запуск на справжній платі", "First run on a real board")}</li>
+                        <li>{move || app.t("Вимірювання осцилографом на резисторах 500 Ом і 1 кОм", "Oscilloscope measurements on 500 Ω and 1 kΩ resistors")}</li>
+                        <li>{move || app.t("Перевірка схеми інженером з медичної електроніки", "Review of the circuit by a medical electronics engineer")}</li>
+                    </ul>
+                </div>
+            </div>
+            <p>{move || app.t(
+                "Це дослідний прототип, а не медичний виріб. Він нічого не діагностує і не лікує. Режими M1–M3 власні: параметри PS 705 не опубліковані.",
+                "This is a research prototype, not a medical device. It does not diagnose or treat anything. Modes M1–M3 are our own: the PS 705 parameters are unpublished.")}</p>
+        </section>
+    }
+}
