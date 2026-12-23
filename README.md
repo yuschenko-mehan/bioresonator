@@ -2,8 +2,14 @@
 
 [Українською](#українською) · [English](#english)
 
-> **Дослідний прототип, а не медичний виріб. / Research prototype, not a medical device.**
-> Прошивку ще не запускали на справжній платі. / The firmware has not yet run on a real board.
+> [!WARNING]
+> **Дослідний прототип, а не медичний виріб.** Його ще не вмикали на справжній платі. Він не лікує й не ставить діагнозів. Перші проби лише на резисторах 500 Ом і 1 кОм, **не на тілі**. До першого дотику до шкіри схему має перевірити інженер з медичної електроніки.
+>
+> **Не можна:** з кардіостимулятором чи іншим імплантом; під час вагітності; при епілепсії; на грудях, шиї й голові; на ранах, при інфекції, тромбозі чи пухлині в зоні дії; поки під'єднано USB.
+>
+> **Research prototype, not a medical device.** It has not yet been powered up on a real board. It does not treat or diagnose anything. First tests on 500 Ω and 1 kΩ resistors only, **not on a body**. A medical electronics engineer must review the circuit before any skin contact.
+>
+> **Do not use:** with a pacemaker or other implant; during pregnancy; with epilepsy; on the chest, neck or head; on wounds, or with infection, thrombosis or a tumour in the area; while USB is connected.
 
 ## Українською
 
@@ -19,7 +25,8 @@
 | `firmware/` | Прошивка на Rust для WeAct STM32G431CBU6 |
 | `app/` | Застосунок на Rust (WebAssembly): демо, керування, карта точок, база імпульсів, лабораторія |
 | `android/` | Тонка обгортка на Java: вікно з застосунком і Bluetooth. Логіки приладу в ній немає |
-| `docs/` | Карта пінів, підключення, розміщення деталей |
+| `hardware/` | Схема KiCad, карта пінів, розміщення, перелік деталей, симуляція |
+| `docs/` | Докладні пояснення двома мовами |
 
 ### Межі
 
@@ -70,7 +77,8 @@ An electrical stimulator that measures skin resistance on every pulse. On its ow
 | `firmware/` | Rust firmware for the WeAct STM32G431CBU6 |
 | `app/` | Rust app (WebAssembly): demo, control, point map, pulse library, lab |
 | `android/` | Thin Java wrapper: a window for the app, and Bluetooth. It holds no device logic |
-| `docs/` | Pin map, wiring, part placement (in Ukrainian) |
+| `hardware/` | KiCad schematic, pin map, placement, parts list, simulation |
+| `docs/` | Detailed explanations in both languages |
 
 ### Limits
 
