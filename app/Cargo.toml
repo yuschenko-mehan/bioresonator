@@ -2,6 +2,8 @@
 name = "bioreso-app"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/yuschenko-mehan/bioresonator"
 description = "Phone and web app: start page, demo on a virtual skin, Bluetooth control"
 
 [lib]

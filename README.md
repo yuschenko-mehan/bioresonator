@@ -144,6 +144,14 @@ SET_SOUND:1  SET_LANG:UK  SAVE_PROFILE:1  LOAD_PROFILE:1
 
 Unbounded and Golos Text, SIL Open Font License; licence texts are in `app/assets/fonts/`.
 
+## Ліцензія та участь / Licence and contributing
+
+- Код, застосунок і тексти / Code, app and texts: [MIT](LICENSE).
+- Схема, плата й малюнки в `hardware/` / Schematic, board and drawings in `hardware/`: [CERN-OHL-P-2.0](hardware/LICENSE).
+- Шрифти / Fonts: SIL Open Font License.
+
+Можна вільно використовувати, змінювати й поширювати, зберігши текст ліцензії. Як допомогти: [CONTRIBUTING.md](CONTRIBUTING.md). / You may freely use, change and share it, keeping the licence text. How to help: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## На каву / Buy the author a coffee
 
 Якщо проєкт вам корисний, можна пригостити автора кавою. / If this project is useful to you, you can buy the author a coffee.

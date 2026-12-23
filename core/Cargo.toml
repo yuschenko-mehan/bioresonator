@@ -2,6 +2,8 @@
 name = "bioreso-core"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/yuschenko-mehan/bioresonator"
 description = "Shared, hardware-free logic: safety limits, feedback loop, protocol, device screen"
 
 [features]

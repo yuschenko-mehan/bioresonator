@@ -240,3 +240,7 @@ The protection does **not** replace testing: a short in one of Q1–Q4 is notice
 - Correct the display, MT3608, JDY-23, encoder and jack dimensions from real modules.
 
 After changing the schematic, check it in KiCad (ERC with no errors) and run [`simulation/simulate.py`](simulation/simulate.py). Changes that raise the current or weaken the protection need measurements, not just a simulation.
+
+## Ліцензія / Licence
+
+Усе в цій папці поширюється за ліцензією [CERN-OHL-P-2.0](LICENSE). / Everything in this folder is licensed under [CERN-OHL-P-2.0](LICENSE).
