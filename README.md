@@ -9,6 +9,8 @@
 
 Електростимулятор, який вимірює опір шкіри на кожному імпульсі. Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
 
+**Докладно, що для чого:** [пояснення українською](docs/poiasnennia.uk.md). Схема й деталі: [hardware/](hardware/README.md).
+
 ### Що тут є
 
 | Папка | Що це |
@@ -21,7 +23,7 @@
 
 ### Межі
 
-- Струм до 30 мА, заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц, сеанс 1–20 хв.
+- Струм до 30 мА (за розрахунком схеми реально близько 19 мА на 500 Ом і 14 мА на 1 кОм), заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц, сеанс 1–20 хв.
 - Імпульс двофазний і симетричний. Кожен сеанс починається з нуля.
 - Струм росте кроками по 0,5 мА. З телефона не частіше ніж раз на 0,25 с.
 - Запуск із телефона треба підтвердити кнопкою на приладі.
@@ -30,7 +32,7 @@
 
 ### Чим відрізняється від попередників
 
-- Показує справжні мА, мкс, кОм і мкКл, а не умовні поділки.
+- Показує струм у мА, фазу в мкс, опір у кОм і заряд у мкКл, а не умовні поділки.
 - Оцінює якість контакту до того, як людина підніме струм.
 - Порівнює точки шкіри й показує різницю лише тоді, коли вона більша за розкид замірів.
 - Лабораторія має контрольні сеанси без струму, щоб відрізнити дію від очікування.
@@ -57,6 +59,8 @@
 
 An electrical stimulator that measures skin resistance on every pulse. On its own, the firmware may only lower the current or switch it off. Only a person raises it.
 
+**What everything is for, in detail:** [guide in English](docs/guide.en.md). Schematic and parts: [hardware/](hardware/README.md).
+
 ### What is here
 
 | Folder | Contents |
@@ -69,7 +73,7 @@ An electrical stimulator that measures skin resistance on every pulse. On its ow
 
 ### Limits
 
-- Up to 30 mA and 3 µC per phase, phase 50–300 µs, 10–150 Hz, sessions of 1–20 min.
+- Up to 30 mA (by calculation the circuit can really hold about 19 mA into 500 Ω and 14 mA into 1 kΩ) and 3 µC per phase, phase 50–300 µs, 10–150 Hz, sessions of 1–20 min.
 - Pulses are biphasic and symmetric. Every session starts at zero.
 - Current rises in 0.5 mA steps; from the phone, at most once per 0.25 s.
 - A start from the phone must be confirmed with the knob on the device.
@@ -78,7 +82,7 @@ An electrical stimulator that measures skin resistance on every pulse. On its ow
 
 ### What differs from earlier devices
 
-- Shows real mA, µs, kΩ and µC instead of arbitrary marks.
+- Shows current in mA, phase in µs, resistance in kΩ and charge in µC instead of arbitrary marks.
 - Rates contact quality before the person raises the current.
 - Compares skin spots and names a difference only when it exceeds the scatter of the readings.
 - The lab includes sessions without current, to separate effect from expectation.
@@ -129,3 +133,11 @@ SET_SOUND:1  SET_LANG:UK  SAVE_PROFILE:1  LOAD_PROFILE:1
 ## Fonts
 
 Unbounded and Golos Text, SIL Open Font License; licence texts are in `app/assets/fonts/`.
+
+## На каву / Buy the author a coffee
+
+Якщо проєкт вам корисний, можна пригостити автора кавою. / If this project is useful to you, you can buy the author a coffee.
+
+**ПриватБанк, IBAN / PrivatBank (Ukraine), IBAN:** `UA183052990000026209884907769` (гривня / UAH)
+
+<img src="docs/img/donate-qr.png" width="200" alt="QR-код для донату / Donate QR code">

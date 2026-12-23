@@ -535,6 +535,14 @@ impl Engine {
         }
         self.bad_pulses = 0;
 
+        // The skin's resistance uses up the 24 V before the set current is
+        // reached. Left alone, the current would leap to the setting as soon as
+        // contact improves, so the setting comes down to what really flows.
+        if !pulse.probe && largest + SHORTFALL_FLOOR_UA < pulse.ua && largest * 100 < pulse.ua * (100 - SHORTFALL_PERCENT) {
+            let flows = self.amp_ua as u64 * largest as u64 / pulse.ua as u64;
+            self.amp_ua = (flows as u32 / STEP_UA * STEP_UA).clamp(STEP_UA, self.amp_ua.max(STEP_UA));
+        }
+
         let ohm = |mv: u32| (mv as u64 * 1_000 / s.i_plus_ua.max(1) as u64) as u32;
         let z = ohm(s.v_late_mv);
         self.z = Some(z);

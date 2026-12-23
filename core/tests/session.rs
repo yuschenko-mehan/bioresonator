@@ -358,3 +358,23 @@ fn dac_never_exceeds_the_request() {
     }
     assert!(analog::sense_ua(819) > 29_900 && analog::sense_ua(819) < 30_100);
 }
+
+#[test]
+fn setting_never_waits_above_the_current_that_flows() {
+    let mut r = Rig::running();
+    r.skin = Skin::with(0.3, 0.1); // dry and loose: 24 V cannot push 30 mA here
+    r.e.rotate(10);
+    r.run(3.0);
+    let mut last = r.amp();
+    for _ in 0..40 {
+        r.e.rotate(1);
+        r.run(0.5);
+        last = r.amp();
+    }
+    assert_eq!(r.e.state(), State::Running);
+    assert!(last < 20_000, "setting {last} is far above what can flow");
+    let set = last;
+    r.skin.contact = 0.5; // contact improves a little, nobody touches the knob
+    r.run(1.0);
+    assert!(r.amp() <= set, "the current must not rise by itself");
+}

@@ -62,6 +62,10 @@ pub const LINK_TIMEOUT_US: u64 = 3_000_000;
 pub const IMBALANCE_PERCENT: u32 = 10;
 /// ADC noise floor for the comparison above.
 pub const IMBALANCE_FLOOR_UA: u32 = 300;
+/// How far the real current may fall short of the setting before the setting
+/// is lowered to match.
+pub const SHORTFALL_PERCENT: u32 = 15;
+pub const SHORTFALL_FLOOR_UA: u32 = 300;
 pub const BAD_PULSES: u8 = 3;
 
 pub const RAIL_MIN_MV: u32 = 20_000;
