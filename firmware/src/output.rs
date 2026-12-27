@@ -11,17 +11,20 @@
 //!
 //! Channel 5 gates channel 1 while CNT = 0, so a stopped timer means both
 //! switches are off. PB12 is the timer's break input: a trip kills the outputs
-//! in hardware.
+//! in hardware. On board 0.4 a rising edge of the range switch (PA10) does the
+//! same from an interrupt: moved during a pulse, it would triple the current.
 use crate::board;
 use bioreso_core::{analog::{self, Scale}, board::{SENSORY, STRONG}, limits, Pulse, Sample, Sense};
 use embassy_stm32::{
     adc::{Adc, AdcChannel, AnyAdcChannel, SampleTime},
     dac::{DacChannel, Value},
+    interrupt::{self, InterruptExt, Priority},
     gpio::{AfType, Flex, Input, Level, Output, OutputType, Pull, Speed},
     mode::Blocking,
     pac::{self, timer::vals},
     peripherals::{ADC1, ADC2},
 };
+use core::sync::atomic::{AtomicBool, Ordering};
 use embassy_time::{block_for, Duration, Instant};
 
 const T: pac::timer::TimAdv = pac::TIM1;
@@ -33,6 +36,34 @@ const SAMPLE: SampleTime = SampleTime::CYCLES47_5;
 const SETTLE_US: u64 = 30;
 /// Head start for three conversions, so that they finish inside the phase.
 const LEAD_US: u16 = 14;
+
+/// The range switch cut the outputs off; `sense` reports it and re-arms.
+static SWITCHED: AtomicBool = AtomicBool::new(false);
+const RANGE_LINE: usize = 10;
+
+fn cut() {
+    T.bdtr().modify(|w| w.set_moe(false));
+    SWITCHED.store(true, Ordering::Release);
+}
+
+/// The switch opens its PA10 contact before it bridges R63, so this runs while
+/// the old range still holds.
+#[embassy_stm32::interrupt]
+unsafe fn EXTI15_10() {
+    cut();
+    pac::EXTI.pr(0).write(|w| w.set_line(RANGE_LINE, true));
+}
+
+/// Above every other interrupt of ours, including the one that emits pulses.
+fn watch_range() {
+    pac::SYSCFG.exticr(RANGE_LINE / 4).modify(|w| w.set_exti(RANGE_LINE % 4, 0)); // port A
+    pac::EXTI.rtsr(0).modify(|w| w.set_line(RANGE_LINE, true));
+    pac::EXTI.pr(0).write(|w| w.set_line(RANGE_LINE, true));
+    pac::EXTI.imr(0).modify(|w| w.set_line(RANGE_LINE, true));
+    interrupt::EXTI15_10.set_priority(Priority::P0);
+    // Safe: the handler touches only the timer's registers and an atomic.
+    unsafe { interrupt::EXTI15_10.enable() };
+}
 
 pub struct Stage {
     dac: DacChannel<'static, Blocking>,
@@ -107,6 +138,13 @@ impl Stage {
             pin.set_as_af_unchecked(6, AfType::output(OutputType::PushPull, Speed::Low));
         }
 
+        // A broken wire reads as the strong position, which keeps points off.
+        let range = p.range.map(|r| Input::new(r, Pull::Up));
+        if range.is_some() {
+            // The pull-up needs a moment, or it would count as a move.
+            block_for(Duration::from_micros(50));
+            watch_range();
+        }
         let mut dac = DacChannel::new_blocking(p.dac, p.level);
         dac.set(Value::Bit12Right(0));
         Stage {
@@ -123,8 +161,7 @@ impl Stage {
             relay: Output::new(p.relay, Level::Low, Speed::Low),
             trip,
             muscle: p.muscle.map(|m| m.degrade_adc()),
-            // A broken wire reads as the strong position, which keeps points off.
-            range: p.range.map(|r| Input::new(r, Pull::Up)),
+            range,
             _tim: p.tim,
             _phases: [plus, minus],
         }
@@ -149,8 +186,22 @@ impl Stage {
         self.muscle.as_mut().map(|m| self.adc1.blocking_read(m, SAMPLE))
     }
 
+    /// Takes note of a moved switch and lets the outputs work again. The engine
+    /// ends the session on this same reading, before another pulse is asked for.
+    fn rearm(&mut self) -> bool {
+        cortex_m::interrupt::free(|_| {
+            let moved = SWITCHED.swap(false, Ordering::AcqRel);
+            // After a trip the outputs stay off, whatever the switch did.
+            if moved && !T.sr().read().bif(0) && !T.cr1().read().cen() {
+                T.bdtr().modify(|w| w.set_moe(true));
+            }
+            moved
+        })
+    }
+
     pub fn sense(&mut self) -> Sense {
         Sense {
+            moved: self.rearm(),
             strong: self.strong(),
             battery_mv: analog::battery_mv(self.adc1.blocking_read(&mut self.battery, SAMPLE)),
             rail_mv: self.scale().rail_mv(self.adc2.blocking_read(&mut self.rail, SAMPLE)),
@@ -187,7 +238,7 @@ impl Stage {
         T.arr().write(|r| r.set_arr(end - 1));
         T.cr1().modify(|r| r.set_cen(true));
 
-        let sample = self.measure(w, minus_at);
+        let sample = self.measure(w, minus_at, strong);
         let deadline = Instant::now() + Duration::from_micros(2 * end as u64);
         while T.cr1().read().cen() && Instant::now() < deadline {}
         self.dac.set(Value::Bit12Right(0));
@@ -195,7 +246,7 @@ impl Stage {
         sample
     }
 
-    fn measure(&mut self, w: u16, minus_at: u16) -> Option<Sample> {
+    fn measure(&mut self, w: u16, minus_at: u16, strong: bool) -> Option<Sample> {
         reach(5)?;
         let i_early = self.current();
         let v_early = self.voltage(false);
@@ -204,6 +255,11 @@ impl Stage {
         let v_late = self.voltage(false);
         // A reading taken after the phase would be worthless.
         if T.cnt().read().cnt() > 1 + w {
+            return None;
+        }
+        // The interrupt should have caught this; look again before phase two.
+        if self.strong() != strong {
+            cut();
             return None;
         }
         reach(minus_at + w - LEAD_US)?;

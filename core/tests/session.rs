@@ -869,6 +869,18 @@ fn moving_the_switch_stops_a_session() {
 }
 
 #[test]
+fn a_switch_that_moved_and_came_back_stops_a_session() {
+    let mut r = strong(true, Mode::E3);
+    r.e.button(Button::Ok, r.now);
+    r.run(3.0);
+    r.sense.moved = true;
+    r.run(0.001);
+    r.sense.moved = false;
+    r.run(0.001);
+    assert_eq!((r.e.state(), r.why(), r.amp()), (State::Idle, Why::RangeMoved, 0));
+}
+
+#[test]
 fn strong_check_pulses_never_reach_skin() {
     // The relay has stuck: the "inner load" is a person.
     for moisture in [0.1, 0.4, 0.7, 1.0] {

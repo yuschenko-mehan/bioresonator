@@ -26,7 +26,8 @@ pub const TRIP_LEVEL: Level = Level::High;
 /// is a secondary protection only.
 pub const USB_COUNTS: u16 = 1_240;
 
-/// The board has a relay on PB6 and a 1 kΩ load behind it, and the firmware
+/// The board has a relay on PB6 and a load behind it (1 kΩ on board 0.3,
+/// 470 Ω on board 0.4), and the firmware
 /// checks the output stage on that load before every session. Set to false only
 /// for a breadboard without them, and then use resistors only, never a body.
 pub const SELF_CHECK: bool = true;

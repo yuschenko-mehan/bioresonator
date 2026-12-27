@@ -138,10 +138,12 @@ pub struct Sense {
     pub trip: bool,
     /// The switch of board 0.4 stands at 100 mA.
     pub strong: bool,
+    /// The switch moved since the last look, even if it has come back.
+    pub moved: bool,
 }
 
 impl Sense {
-    pub const GOOD: Sense = Sense { battery_mv: 3_900, rail_mv: 24_000, usb: false, trip: false, strong: false };
+    pub const GOOD: Sense = Sense { battery_mv: 3_900, rail_mv: 24_000, usb: false, trip: false, strong: false, moved: false };
 }
 
 /// Steps of the self-check, in order.
@@ -647,7 +649,7 @@ impl Engine {
             self.fault(Fault::HardwareTrip, now);
         }
         if self.output_on() || matches!(self.state, State::Confirm | State::Listening) {
-            let moved = self.output_on() && sense.strong != self.strong;
+            let moved = self.output_on() && (sense.moved || sense.strong != self.strong);
             let why = if self.listening() { self.unpowered() } else if moved { Some(Why::RangeMoved) } else { self.blocked() };
             if let Some(why) = why {
                 self.enter(State::Idle, why, now);

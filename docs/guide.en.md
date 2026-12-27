@@ -28,7 +28,7 @@
 | Supply outside 20–27 V | Fault | The boost converter has failed |
 | Hardware protection tripped (PB12) | Fault, cleared only by removing the battery | It acts without the program |
 | The switch of the new board is at 100 mA but the mode is not for muscles | Start refused | Points do not need such a current |
-| The switch is moved during a session | Session stopped | The same signal would give another current |
+| The switch is moved during a session | Session stopped | The same signal would give another current. The firmware cuts the output at once, even during a pulse |
 | USB connected | Start refused, session stopped | The body must not be connected to the mains |
 | Battery below 3.2 V | Session stopped | Protects the battery from deep discharge |
 | Phone silent for 3 s | A session controlled by the phone stops | The link is lost |
