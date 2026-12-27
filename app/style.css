@@ -276,9 +276,15 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--
 .write label{display:block;margin-bottom:6px}.write .main{width:100%}
 .notes li{border-top:1px solid var(--line);padding-block:12px;overflow-wrap:anywhere}.notes p{white-space:pre-line;margin:4px 0 8px}.notes time{color:var(--soft);font-size:15px}
 .notes .where{display:block;width:100%;text-align:left;margin-bottom:6px}
-.tabs{padding:18px 0 0 max(0px,var(--side,0px))}
+.tabs{padding:18px max(5vw,16px) 0}
 .code{font:600 34px/1.2 ui-monospace,monospace;letter-spacing:.22em;text-align:center;width:100%;min-height:64px;margin-top:16px;color:inherit;background:var(--field);border:2px solid var(--line);border-radius:12px}
 .record{margin-bottom:36px}.record .main{width:100%}.read,.copy{font-weight:600}
 .file{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}
 .file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
 .file:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.effort .big{text-align:center;margin:0 0 10px}.effort .big b{font:600 clamp(38px,9vw,60px)/1.1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.bar-of{height:28px;border-radius:14px;background:var(--bg);overflow:hidden}.bar-of span{display:block;height:100%;background:var(--coral);transition:width .1s linear}
+.effort svg{width:100%;height:80px;margin-block:14px}.effort svg path{stroke-width:3;vector-effect:non-scaling-stroke}.effort>button+button{width:100%;margin-top:10px}
+.listen .hands{margin-top:18px}.listen h2{margin-top:28px}.spots-of{display:grid;gap:10px;margin-bottom:18px}.spots-of strong{display:block}
+.outcome ul{margin-block:8px}.outcome li{padding-block:4px}
+.muscles>h2{margin-top:32px}.muscles>.pick{margin-bottom:24px}

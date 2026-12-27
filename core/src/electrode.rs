@@ -1,5 +1,5 @@
 //! How large the electrodes are, and how much current that size allows.
-use crate::{limits::*, Lang};
+use crate::{board::Range, limits::*, Lang};
 
 /// The smaller of the two counts. Ordered by area; the smallest comes first,
 /// so a device that was never told assumes the most careful answer.
@@ -48,13 +48,13 @@ impl Size {
 
     /// Highest current for this size at this phase width and rate, in whole
     /// steps. The r.m.s. of two equal phases is I · √(2 · width · rate).
-    pub const fn ceiling_ua(self, width_us: u16, hz: u16) -> u32 {
+    pub const fn ceiling_ua(self, width_us: u16, hz: u16, range: Range) -> u32 {
         // √(2wf) with w in µs is 1000 times too large; one more thousand keeps
         // three digits, and the extra 1 rounds the current down.
         let root = (2 * width_us as u64 * hz as u64 * 1_000_000).isqrt() + 1;
         let rms_ua = MAX_RMS_UA_PER_CM2 as u64 * self.area_mm2() as u64 / 100;
         let ua = rms_ua * 1_000_000 / root;
-        let cap = ceiling_ua(width_us) as u64;
+        let cap = range.ceiling_ua(width_us) as u64;
         (if ua < cap { ua } else { cap }) as u32 / STEP_UA * STEP_UA
     }
 }

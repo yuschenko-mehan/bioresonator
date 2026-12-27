@@ -44,6 +44,7 @@
 ### Межі
 
 - Струм до 30 мА (за розрахунком схеми реально близько 19 мА на 500 Ом і 14 мА на 1 кОм), заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц (у режимах E1 і P1 від 1–2 Гц), сеанс 1–20 хв.
+- Плата 0.4 (поки лише розрахована) додає діапазон до 100 мА і 30 мкКл, тільки для режимів м'язів. У прошивці його замкнено до перевірки на стенді: `STRONG_RANGE_TESTED` у `firmware/src/board.rs`.
 - Імпульс двофазний і симетричний. Кожен сеанс починається з нуля.
 - Поки м'яз відпочиває між скороченнями, додати струм не можна, зменшити можна завжди.
 - Струм росте кроками по 0,5 мА. З телефона не частіше ніж раз на 0,25 с.
@@ -64,6 +65,8 @@
 - Карта всіх 361 точки стандарту ВООЗ на об'ємних моделях чоловіка й жінки. Струм дозволено для 137 точок на руках, ногах, попереку, крижах і сідницях. Решту 224 позначено як заборонені або замалі, з причиною. Дослідження струму, голок чи натискання зібрано для 18 точок.
 - Підказка «Де стимулювати?»: 10 скарг, зокрема поліневропатія ніг. Показує місця по порядку, пояснює, як ставити електроди й чому саме там, чи допоміг струм, і не передає налаштувань, доки не перевірено чутливість та заборони.
 - Замітки людини на будь-якому місці тіла, і імітація іншого приладу за його записом (без форми й струму).
+- Показує роботу м'яза у відсотках власного зусилля (плата 0.4, вихід вимкнено).
+- Сліпе порівняння двох режимів: назви сховано до десятого оціненого сеансу.
 - Енергетичні центри (даньтянь, чакри) показано лише як традицію: такої енергії не виміряли, струм туди не подають.
 
 Режими S1, M1, M2 і M3 власні; E1–E5 і P1 узяли ритм із відкритих робіт. Параметри режимів PS 705 не опубліковані.
@@ -116,6 +119,7 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 ### Limits
 
 - Up to 30 mA (by calculation the circuit can really hold about 19 mA into 500 Ω and 14 mA into 1 kΩ) and 3 µC per phase, phase 50–300 µs, 10–150 Hz (from 1–2 Hz in modes E1 and P1), sessions of 1–20 min.
+- Board 0.4 (only calculated so far) adds a range of up to 100 mA and 30 µC, for muscle modes only. The firmware keeps it locked until a bench test: `STRONG_RANGE_TESTED` in `firmware/src/board.rs`.
 - Pulses are biphasic and symmetric. Every session starts at zero.
 - While a muscle rests between contractions the current cannot be raised; it can always be lowered.
 - Current rises in 0.5 mA steps; from the phone, at most once per 0.25 s.
@@ -162,7 +166,8 @@ cargo test --workspace                       # core and app
 ./build-app.sh                               # web app into dist/
 node app/tests/buttons.mjs dist              # presses every button; needs Playwright
 node app/tests/phone.mjs dist                # walks the app on a phone-sized touch screen
-cd firmware && cargo build --release         # needs target thumbv7em-none-eabihf
+cd firmware && cargo build --release         # board 0.3; needs target thumbv7em-none-eabihf
+cargo build --release --features board04     # board 0.4 instead
 llvm-objcopy -O binary target/thumbv7em-none-eabihf/release/bioreso-firmware bioresonator.bin
 dfu-util -a 0 -s 0x08000000:leave -D bioresonator.bin   # board in BOOT0 mode, over USB
 ```
@@ -176,7 +181,7 @@ JDY-23, 9600 baud, service `FFE0`, characteristic `FFE1`. One text command per l
 ```
 PING  GET_STATUS  START  STOP
 SET_AMP:5.5  SET_MODE:S1  SET_WIDTH:100  SET_FREQ:80  SET_TIME:10
-SET_SOUND:1  SET_LANG:UK  SET_SIZE:4  SET_INNER:0  SAVE_PROFILE:1  LOAD_PROFILE:1
+SET_SOUND:1  SET_LANG:UK  SET_SIZE:4  SET_INNER:0  SET_HIDDEN:0  LISTEN  SAVE_PROFILE:1  LOAD_PROFILE:1
 HELLO:1a2b3c4d   then every command as COMMAND#number#tag
 ```
 

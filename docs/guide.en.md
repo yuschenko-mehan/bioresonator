@@ -21,20 +21,24 @@
 | Real current 15% below the setting | The setting drops to the real current | Otherwise the current would leap by itself once contact improved |
 | Current above the setting | Fault, output off | The current regulator has failed |
 | Phase charges differ by over 10% three times running | Fault | Unequal phases irritate and can burn skin |
-| The self-check before a session failed | Fault, "Self-check failed" or "Output switch has failed" | With the electrodes disconnected by a relay, the device checks that 24 V can be cut and sends five pulses into its own 1 kΩ resistor. The check repeats every minute, during the rest in modes that have one |
+| The self-check before a session failed | Fault, "Self-check failed" or "Output switch has failed" | With the electrodes disconnected by a relay, the device checks that the output supply can be cut and sends five pulses into its own resistor. The check repeats every minute, during the rest in modes that have one |
 | Current too high for the chosen electrode | A lower limit | The device keeps under 2 mA r.m.s. per cm². Until a size is chosen it assumes the smallest electrodes |
 | A command from the phone without a valid signature | Refused with `LOCKED` | A stranger's phone nearby cannot control the current |
 | No measurement three times running | Fault | It must not work blind |
 | Supply outside 20–27 V | Fault | The boost converter has failed |
 | Hardware protection tripped (PB12) | Fault, cleared only by removing the battery | It acts without the program |
+| The switch of the new board is at 100 mA but the mode is not for muscles | Start refused | Points do not need such a current |
+| The switch is moved during a session | Session stopped | The same signal would give another current |
 | USB connected | Start refused, session stopped | The body must not be connected to the mains |
 | Battery below 3.2 V | Session stopped | Protects the battery from deep discharge |
 | Phone silent for 3 s | A session controlled by the phone stops | The link is lost |
 | Resistance changed, then held within 2% for 20 s | A sound and "Settled" | A sign that the body's response changed, not proof of treatment |
 
-After a fault the PB5 signal also stops, and the external circuit removes the 24 V. The thresholds are preliminary and need calibrating on resistors.
+After a fault the PB5 signal also stops, and the external circuit removes the output supply. The thresholds are preliminary and need calibrating on resistors.
 
 **How much current is really possible.** By calculation, 24 V is enough for about 19 mA into 500 Ω and 14 mA into 1 kΩ. 30 mA is the upper limit of the setting, not a promise.
+
+**Board 0.4.** It exists only in calculations so far. A manual switch selects up to 30 or up to 100 mA. In simulation 100 mA holds up to 500 Ω, with about 62 mA into 1 kΩ. The strong range works in muscle modes only, with up to 30 µC per phase. The constant `STRONG_RANGE_TESTED` keeps it locked in the firmware until the protection has passed the bench plan. Points and complaints keep 30 mA and 3 µC on both boards.
 
 ## 3. Buttons on the device
 
@@ -89,7 +93,7 @@ The device is also meant to act on muscles. Current through the skin excites not
 
 **Slow modes.** Between the rare pulses of E1 and P1 the device keeps sending 1 mA test pulses 10 times a second, so it notices a lifted electrode just as fast.
 
-**What to expect.** With a 200 µs phase the device limits current to 15 mA, with 250 µs to 12 mA, and by calculation the circuit gives about 14 mA into 1 kΩ. That may be enough for small muscles. We do not promise strong contractions of large ones such as the thigh. This is a conclusion from calculations: the device has not been tested on a body. A contraction does not by itself prove treatment.
+**What to expect.** With a 200 µs phase the device limits current to 15 mA, with 250 µs to 12 mA, and by calculation the circuit gives about 14 mA into 1 kΩ. That may be enough for small muscles. The thigh needs the new board with its 100 mA range. This is a conclusion from calculations: the device has not been tested on a body. A contraction does not by itself prove treatment.
 
 **Safety.** Not on the chest, neck or head, and never so that current crosses the chest. Not with a pacemaker or other implant, nor on fresh muscle, tendon or bone injuries. If it hurts or cramps, stop the session at once. Do not use it while driving or near machinery: an arm or leg may jerk.
 
@@ -123,9 +127,13 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 
 **Demo.** Without a device the app runs the same logic as the firmware on simulated skin. "Lift an electrode", "Touch electrodes together", "Plug in USB", "Break a transistor", "Short a switch", "Break the safety cut-off" and "Try to raise the current" from a stranger's phone show the protection at work.
 
-**Mock body.** The device can disconnect the electrodes and send the current into its own 1 kΩ resistor. The demo also offers dry, ordinary and moist skin.
+**Mock body.** The device can disconnect the electrodes and send the current into its own resistor. The demo also offers dry, ordinary and moist skin.
 
-**What the device cannot do.** It does not read signals of muscles or the heart: that needs a separate low-noise input. It does not replay an arbitrary foreign shape: the output makes equal rectangular phases only.
+**Muscle signal.** “Muscles”, “See a muscle work”. Board 0.4 has a separate socket for three electrodes. While reading, the output is off, its supply is gone and the relay is open. The device asks you to relax for 3 s and squeeze for 4 s, then shows effort as a percentage of that squeeze. The number is not force in kilograms and cannot be compared between days or people. On battery only.
+
+**Blind comparison.** The app alternates two chosen modes in a random order and hides their names on the phone and on the device. After ten rated sessions it shows which was which and whether a difference is visible. It cannot hide how they feel. Turning the knob on the device uncovers the name, and then the session does not count.
+
+**What the device cannot do.** It does not read the heart, and another stimulator must never be read through the body. It does not replay an arbitrary foreign shape: the output makes equal rectangular phases only.
 
 **The diary promises no miracles.** A mode is called better only after five sessions in it, five without current, and a statistical check. Records stay on the phone.
 
@@ -135,6 +143,8 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | :--- | :--- |
 | `core/src/limits.rs` | Every limit and threshold in one place |
 | `core/src/engine.rs` | Device states, safety rules, feedback |
+| `core/src/board.rs` | How boards 0.3 and 0.4 differ |
+| `core/src/muscle.rs` | Processing of the muscle signal |
 | `core/src/electrode.rs` | Electrode sizes and the current each allows |
 | `core/src/pairing.rs` | The code and the signature of Bluetooth commands |
 | `core/src/modes.rs` | Every mode and rhythm |
@@ -171,6 +181,8 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | `SET_TIME:10` | Time, 1–20 min |
 | `SET_SIZE:4` | The smaller electrode: 0 round 1 cm, 1 round 2 cm, 2 round 3.2 cm, 3 4×4, 4 5×5, 5 5×9 cm |
 | `SET_INNER:1` | Mock body: current only inside the device |
+| `SET_HIDDEN:1` | Hide the mode for a blind comparison |
+| `LISTEN` | Read a muscle signal (board 0.4) |
 | `SET_SOUND:1`, `SET_LANG:UK` | Sound (0 alarms only, 1 all, 2 no clicks), language |
 | `SAVE_PROFILE:1`, `LOAD_PROFILE:1` | Profiles 1–3 |
 

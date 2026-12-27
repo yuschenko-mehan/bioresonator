@@ -3,7 +3,7 @@
 //! The microcontroller has 32 KB of RAM and a full frame needs 150 KB, so the
 //! screen is split into zones and only a zone whose content changed is sent.
 //! The app runs the very same code on a canvas.
-use crate::{engine::*, limits::*, protocol::*, Lang, Mode, Volume};
+use crate::{engine::*, limits::*, muscle::{Reading, Step}, protocol::*, Lang, Mode, Volume};
 use core::fmt::Write;
 use embedded_graphics::{
     pixelcolor::Rgb565,
@@ -27,11 +27,11 @@ pub enum Page {
     Code(u32),
 }
 
-const ROWS: u8 = 7;
+const ROWS: u8 = 8;
 
 impl Engine {
-    /// A button on a page while nothing is running. True asks for a start.
-    pub(crate) fn page_button(&mut self, button: Button) -> bool {
+    /// A button on a page while nothing is running.
+    pub(crate) fn page_button(&mut self, button: Button) -> Wish {
         self.page = match (self.page, button) {
             (Page::Splash, Button::Ok) => Page::Safety,
             (Page::Safety, Button::Ok) => Page::Electrodes,
@@ -41,15 +41,16 @@ impl Engine {
             }
             (Page::Electrodes, Button::Back) => Page::Safety,
             (Page::Safety, Button::Back) => Page::Splash,
-            (Page::Main, Button::Ok) => return true,
+            (Page::Main, Button::Ok) => return Wish::Start,
             (Page::Main, Button::Menu) => Page::Menu { row: 0, editing: false },
             (Page::Main, Button::Back) => Page::Safety,
+            (Page::Menu { row: 7, .. }, Button::Ok) => return Wish::Listen,
             (Page::Menu { row, editing }, Button::Ok) => Page::Menu { row, editing: !editing },
             (Page::Menu { row, editing: true }, Button::Back) => Page::Menu { row, editing: false },
             (Page::Menu { .. }, _) => Page::Main,
             (page, _) => page,
         };
-        false
+        Wish::Nothing
     }
 
     pub(crate) fn page_rotate(&mut self, clicks: i8) {
@@ -60,6 +61,8 @@ impl Engine {
             Page::Splash => self.edit(|s| if clicks % 2 != 0 { s.lang = s.lang.other() }),
             Page::Safety | Page::Code(_) => {}
             Page::Electrodes => self.edit(|s| s.size = s.size.shifted(clicks)),
+            // The first turn only gives the secret away.
+            Page::Main if self.hidden => self.hidden = false,
             Page::Main => {
                 let mode = self.settings.now.mode.shifted(clicks);
                 self.edit(|s| {
@@ -73,6 +76,8 @@ impl Engine {
             }
             // Not a setting to keep: a device just switched on always means a body.
             Page::Menu { row: 6, editing: true } => self.inner ^= clicks % 2 != 0 && self.has_self_check(),
+            // Two of these are part of the secret.
+            Page::Menu { row: 1 | 2, editing: true } if self.hidden => {}
             Page::Menu { row, editing: true } => self.edit(|s| match row {
                 0 => s.now.minutes = step(s.now.minutes as u16, 1, MIN_MINUTES as u16, MAX_MINUTES as u16) as u8,
                 1 => s.now.width_us = step(s.now.width_us, 10, MIN_WIDTH_US, MAX_WIDTH_US),
@@ -127,6 +132,8 @@ struct Shown {
     sound: Volume,
     size: crate::Size,
     inner: bool,
+    hidden: bool,
+    muscle: Option<Reading>,
 }
 
 /// Resistance chart: a sweep, like a bedside monitor, so each new point costs
@@ -160,6 +167,8 @@ impl Screen {
             sound: s.sound,
             size: s.size,
             inner: s.inner,
+            hidden: s.hidden,
+            muscle: s.muscle,
         };
         let old = self.shown;
         let live = |st: State| matches!(st, State::Checking | State::Probing | State::Running);
@@ -185,8 +194,12 @@ impl Screen {
                 if changed(|a, b| a.top == b.top) {
                     top(d, s)?;
                 }
+                if let Some(r) = s.muscle {
+                    let step = fresh || old.and_then(|o| o.muscle).is_none_or(|o| o.step != r.step);
+                    return if changed(|a, b| a.muscle == b.muscle) { listening(d, s.lang, &r, step) } else { Ok(()) };
+                }
                 if !live(s.state) {
-                    if changed(|a, b| a.middle == b.middle && a.bottom == b.bottom && a.inner == b.inner) {
+                    if changed(|a, b| a.middle == b.middle && a.bottom == b.bottom && a.inner == b.inner && a.hidden == b.hidden) {
                         resting(d, s)?;
                     }
                     return Ok(());
@@ -337,15 +350,23 @@ fn resting<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D
         }
         _ => {}
     }
-    text(d, &BODY, l.group(s.mode.group()), 160, 43, Mid, DIM)?;
-    text(d, &LARGE, s.mode.code(), 160, 68, Mid, CORAL)?;
-    text(d, &HEAD, l.mode(s.mode), 160, 98, Mid, INK)?;
     let mut t = heapless::String::<48>::new();
-    let us = l.pick("мкс", "us");
-    let _ = write!(t, "{} {us}   {}   {} {}", s.width_us, rate(s), s.minutes, l.pick("хв", "min"));
+    let min = l.pick("хв", "min");
+    if s.hidden {
+        text(d, &LARGE, "?", 160, 60, Mid, CORAL)?;
+        text(d, &HEAD, l.pick("Сліпе порівняння", "Blind comparison"), 160, 92, Mid, INK)?;
+        text(d, &BODY, l.pick("Оберт ручки покаже режим", "Turn the knob to see the mode"), 160, 180, Mid, DIM)?;
+        let _ = write!(t, "{} {min}", s.minutes);
+    } else {
+        text(d, &BODY, l.group(s.mode.group()), 160, 43, Mid, DIM)?;
+        text(d, &LARGE, s.mode.code(), 160, 68, Mid, CORAL)?;
+        text(d, &HEAD, l.mode(s.mode), 160, 98, Mid, INK)?;
+        let us = l.pick("мкс", "us");
+        let _ = write!(t, "{} {us}   {}   {} {min}", s.width_us, rate(s), s.minutes);
+    }
     text(d, &BODY, &t, 160, 128, Mid, DIM)?;
     text(d, &BODY, l.why(s.why), 160, 156, Mid, INK)?;
-    if s.inner {
+    if s.inner && !s.hidden {
         text(d, &BODY, l.pick("Імітація тіла: електроди вимкнено", "Mock body: electrodes are off"), 160, 182, Mid, BLUE)?;
     }
     fill(d, 0, 200, WIDTH, 40, CORAL)?;
@@ -366,15 +387,45 @@ fn rate(s: &Status) -> heapless::String<16> {
 fn current<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
     fill(d, 0, 32, 190, 76, BG)?;
     let mut t = heapless::String::<48>::new();
-    let _ = write!(t, "{}", Ma(s.amp_ua));
+    let _ = if s.amp_ua < 100_000 { write!(t, "{}", Ma(s.amp_ua)) } else { write!(t, "{}", s.amp_ua / 1_000) };
     let w = text_width(&HUGE, &t);
     text(d, &HUGE, &t, 10, 66, Left, INK)?;
     text(d, &HEAD, s.lang.pick("мА", "mA"), 18 + w, 80, Left, DIM)?;
+    if s.hidden {
+        return Ok(());
+    }
     t.clear();
     // Charge per phase is what the skin feels; the older devices never show it.
     let nc = s.amp_ua * s.width_us as u32 / 1_000;
     let _ = write!(t, "{} {}.{:02} {}", s.mode.code(), nc / 1_000, nc % 1_000 / 10, s.lang.pick("мкКл", "uC"));
     text(d, &BODY, &t, 10, 101, Left, DIM)
+}
+
+/// How hard the muscle works, against its own rest and strongest squeeze.
+fn listening<D: DrawTarget<Color = Rgb565>>(d: &mut D, l: Lang, r: &Reading, step: bool) -> Result<(), D::Error> {
+    if step {
+        fill(d, 0, 30, WIDTH, HEIGHT - 30, BG)?;
+        text(d, &HEAD, l.step(r.step), 160, 54, Mid, if r.step == Step::Squeeze { CORAL } else { INK })?;
+        text(d, &BODY, l.pick("Струму немає", "No current"), 160, 184, Mid, DIM)?;
+        fill(d, 0, 200, WIDTH, 40, PANEL)?;
+        text(d, &HEAD, l.pick("Кнопка: закінчити", "Any button: finish"), 160, 220, Mid, INK)?;
+    }
+    let mut t = heapless::String::<16>::new();
+    // Before there is a scale of one's own, a full bar is a usual strong squeeze.
+    let share = match r.percent() {
+        Some(p) => {
+            let _ = write!(t, "{p} %");
+            p as u32
+        }
+        None => {
+            let _ = write!(t, "{} {}", r.uv, l.pick("мкВ", "uV"));
+            (r.uv as u32 * 100 / 300).min(100)
+        }
+    };
+    fill(d, 60, 76, 200, 44, BG)?;
+    text(d, &LARGE, &t, 160, 98, Mid, CORAL)?;
+    fill(d, 20, 130, share * 280 / 100, 30, CORAL)?;
+    fill(d, 20 + (share * 280 / 100) as i32, 130, 280 - share * 280 / 100, 30, PANEL)
 }
 
 fn text_width(font: &FontRenderer, s: &str) -> i32 {
@@ -426,24 +477,27 @@ fn menu<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status, row: u8, editing: 
     fill(d, 0, 0, WIDTH, HEIGHT, BG)?;
     text(d, &HEAD, l.pick("Налаштування", "Settings"), 12, 18, Left, CORAL)?;
     for i in 0..ROWS {
-        let y = 36 + i as i32 * 25;
+        let y = 32 + i as i32 * 23;
         let on = i == row;
         if on {
-            fill(d, 0, y, WIDTH, 24, if editing { BLUE } else { PANEL })?;
+            fill(d, 0, y, WIDTH, 22, if editing { BLUE } else { PANEL })?;
         }
         let ink = if on && editing { BG } else { INK };
         let mut t = heapless::String::<24>::new();
         let (name, _) = match i {
             0 => (l.pick("Час сеансу", "Session time"), write!(t, "{} {}", s.minutes, l.pick("хв", "min"))),
+            1 if s.hidden => (l.pick("Довжина фази", "Phase width"), write!(t, "?")),
+            2 if s.hidden => (l.pick("Частота", "Frequency"), write!(t, "?")),
             1 => (l.pick("Довжина фази", "Phase width"), write!(t, "{} {}", s.width_us, l.pick("мкс", "us"))),
             2 => (l.pick("Частота", "Frequency"), t.push_str(&rate(s)).map_err(|_| core::fmt::Error)),
             3 => (l.pick("Електроди", "Electrodes"), write!(t, "{}", s.size.name(l))),
             4 => (l.pick("Звук", "Sound"), write!(t, "{}", l.volume(s.sound))),
             6 => (l.pick("Струм іде", "Current goes"), write!(t, "{}", if s.inner { l.pick("в імітацію тіла", "into a mock body") } else { l.pick("в електроди", "to electrodes") })),
+            7 => (l.pick("Сигнал м'яза", "Muscle signal"), write!(t, "{}", if s.can_listen { l.pick("почати", "start") } else { l.pick("немає входу", "no input") })),
             _ => (l.pick("Мова", "Language"), write!(t, "{}", l.pick("Українська", "English"))),
         };
-        text(d, &HEAD, name, 12, y + 12, Left, ink)?;
-        text(d, &HEAD, &t, 308, y + 12, Right, ink)?;
+        text(d, &HEAD, name, 12, y + 11, Left, ink)?;
+        text(d, &HEAD, &t, 308, y + 11, Right, ink)?;
     }
     text(d, &BODY, l.pick("Ручка: змінити   Меню: вийти", "Knob: change   Menu: exit"), 160, 224, Mid, DIM)
 }
@@ -480,11 +534,15 @@ mod tests {
                 fits(&LARGE, s.name(l), 312);
                 fits(&HEAD, s.name(l), 180);
             }
+            for s in Step::ALL {
+                fits(&HEAD, l.step(s), 312);
+            }
             for w in l.warnings() {
                 fits(&BODY, w, 286);
             }
         }
         fits(&LARGE, "Біорезонатор", 312);
+        fits(&LARGE, "65535 мкВ", 200);
         fits(&HUGE, "30.0", 140);
         fits(&HUGE, "000 000", 312);
     }

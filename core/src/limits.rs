@@ -3,10 +3,16 @@
 //! The thresholds marked PRELIMINARY are engineering guesses. They must be
 //! calibrated on resistors before the device touches a person.
 
-/// Absolute ceiling, also the full scale of the DAC and its divider.
+/// Ceiling for everything but the strong range below.
 pub const MAX_UA: u32 = 30_000;
 /// Largest charge in one phase: 30 mA for 100 µs, the corner of the spec.
 pub const MAX_PHASE_NC: u32 = 3_000;
+/// The strong range of board 0.4, for muscle programs. Hardware stops the
+/// output above 120 mA by itself. Commercial stimulators give 100 mA or more.
+pub const STRONG_MAX_UA: u32 = 100_000;
+/// 100 mA for the longest phase, 300 µs.
+pub const STRONG_PHASE_NC: u32 = 30_000;
+pub const STRONG_MAX_HZ: u16 = 100;
 /// Largest r.m.s. current for each cm² of the smaller electrode. IEC 60601-2-10
 /// asks for special attention above 2 mA/cm²; this device does not go there.
 pub const MAX_RMS_UA_PER_CM2: u32 = 2_000;
@@ -59,17 +65,21 @@ pub const SETTLE_PERCENT: u32 = 2;
 pub const SETTLE_MIN_CHANGE_PERCENT: u32 = 5;
 pub const SETTLE_WINDOW_S: usize = 20;
 
-/// The load inside the device that the self-check drives, 1 %.
-pub const CHECK_OHM: u32 = 1_000;
-/// Only after a pulse of [`PROBE_UA`] has read [`CHECK_OHM`]: on a board without
+/// Only after a pulse of [`PROBE_UA`] has read the inner load: on a board without
 /// the relay the electrodes are always connected, and must not get this.
 pub const CHECK_UA: u32 = 5_000;
+/// The strong range is also checked higher up, but only after the pulses
+/// before have shown a plain resistor: skin would betray its capacitance.
+pub const CHECK_STRONG_UA: [u32; 2] = [30_000, STRONG_MAX_UA];
+/// PRELIMINARY. Rise during a phase that a resistor may show.
+pub const CHECK_FLAT_PERCENT: u32 = 5;
+pub const CHECK_FLAT_FLOOR_MV: u32 = 80;
 pub const CHECK_HZ: u16 = 50;
 pub const CHECK_PULSES: u8 = 5;
 pub const CHECK_PERCENT: u32 = 10;
 /// Noise of the voltage dividers, for the comparison above.
 pub const CHECK_FLOOR_MV: u32 = 150;
-/// PRELIMINARY. Starved of its signal, the cut-off must bring 24 V below this...
+/// PRELIMINARY. Starved of its signal, the cut-off must bring the supply below this...
 pub const RAIL_OFF_MV: u32 = 10_000;
 /// ...and back up, within this time each.
 pub const CUTOFF_TIMEOUT_US: u64 = 2_000_000;
@@ -90,8 +100,14 @@ pub const CONFIRM_TIMEOUT_US: u64 = 15_000_000;
 /// A phone that has taken control must be heard from at least this often.
 pub const LINK_TIMEOUT_US: u64 = 3_000_000;
 
+/// Reading a muscle ends by itself, to spare the battery.
+pub const LISTEN_TIMEOUT_US: u64 = 600_000_000;
+
 /// Phase charges may differ by this much before the output is latched off.
 pub const IMBALANCE_PERCENT: u32 = 10;
+/// More current than asked for by a quarter plus 1 mA, but never by more than
+/// this, means that the regulator has failed.
+pub const EXCESS_MAX_UA: u32 = 8_500;
 /// ADC noise floor for the comparison above.
 pub const IMBALANCE_FLOOR_UA: u32 = 300;
 /// How far the real current may fall short of the setting before the setting
@@ -100,17 +116,10 @@ pub const SHORTFALL_PERCENT: u32 = 15;
 pub const SHORTFALL_FLOOR_UA: u32 = 300;
 pub const BAD_PULSES: u8 = 3;
 
-pub const RAIL_MIN_MV: u32 = 20_000;
-pub const RAIL_MAX_MV: u32 = 27_000;
 pub const BATT_EMPTY_MV: u32 = 3_200;
 /// PRELIMINARY. One warning sound before the battery is really empty.
 pub const BATT_LOW_MV: u32 = 3_400;
 pub const BATT_FULL_MV: u32 = 4_150;
 
-/// Highest current allowed for a phase of this length.
-pub const fn ceiling_ua(width_us: u16) -> u32 {
-    let w = if width_us == 0 { 1 } else { width_us as u32 };
-    // nC * 1000 / µs = µA; rounded down to a whole step.
-    let by_charge = MAX_PHASE_NC * 1_000 / w / STEP_UA * STEP_UA;
-    if by_charge < MAX_UA { by_charge } else { MAX_UA }
-}
+/// Highest current allowed for a phase of this length, outside the strong range.
+pub const fn ceiling_ua(width_us: u16) -> u32 { crate::board::SENSORY.ceiling_ua(width_us) }

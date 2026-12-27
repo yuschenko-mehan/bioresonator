@@ -13,11 +13,11 @@
 //! switches are off. PB12 is the timer's break input: a trip kills the outputs
 //! in hardware.
 use crate::board;
-use bioreso_core::{analog, limits, Pulse, Sample, Sense};
+use bioreso_core::{analog::{self, Scale}, board::{SENSORY, STRONG}, limits, Pulse, Sample, Sense};
 use embassy_stm32::{
     adc::{Adc, AdcChannel, AnyAdcChannel, SampleTime},
     dac::{DacChannel, Value},
-    gpio::{AfType, Flex, Level, Output, OutputType, Pull, Speed},
+    gpio::{AfType, Flex, Input, Level, Output, OutputType, Pull, Speed},
     mode::Blocking,
     pac::{self, timer::vals},
     peripherals::{ADC1, ADC2},
@@ -47,6 +47,8 @@ pub struct Stage {
     alive: Output<'static>,
     relay: Output<'static>,
     trip: Flex<'static>,
+    muscle: Option<AnyAdcChannel<'static, ADC1>>,
+    range: Option<Input<'static>>,
     _tim: embassy_stm32::Peri<'static, embassy_stm32::peripherals::TIM1>,
     _phases: [Flex<'static>; 2],
 }
@@ -120,12 +122,15 @@ impl Stage {
             alive: Output::new(p.alive, Level::Low, Speed::Low),
             relay: Output::new(p.relay, Level::Low, Speed::Low),
             trip,
+            muscle: p.muscle.map(|m| m.degrade_adc()),
+            // A broken wire reads as the strong position, which keeps points off.
+            range: p.range.map(|r| Input::new(r, Pull::Up)),
             _tim: p.tim,
             _phases: [plus, minus],
         }
     }
 
-    /// The external cut-off removes 24 V when this stops toggling.
+    /// The external cut-off removes the supply when this stops toggling.
     pub fn beat(&mut self) {
         self.alive.toggle();
     }
@@ -135,10 +140,20 @@ impl Stage {
         self.relay.set_level(if electrodes { Level::High } else { Level::Low });
     }
 
+    fn strong(&self) -> bool { self.range.as_ref().is_some_and(|r| r.is_high()) }
+
+    fn scale(&self) -> Scale { board::VERSION.scale(self.strong()) }
+
+    /// One quick reading of the muscle amplifier, in converter counts.
+    pub fn muscle(&mut self) -> Option<u16> {
+        self.muscle.as_mut().map(|m| self.adc1.blocking_read(m, SAMPLE))
+    }
+
     pub fn sense(&mut self) -> Sense {
         Sense {
+            strong: self.strong(),
             battery_mv: analog::battery_mv(self.adc1.blocking_read(&mut self.battery, SAMPLE)),
-            rail_mv: analog::divider_24v_mv(self.adc2.blocking_read(&mut self.rail, SAMPLE)),
+            rail_mv: self.scale().rail_mv(self.adc2.blocking_read(&mut self.rail, SAMPLE)),
             usb: self.adc2.blocking_read(&mut self.usb, SAMPLE) > board::USB_COUNTS,
             // The break flag remembers a trip shorter than one loop.
             trip: self.trip.get_level() == board::TRIP_LEVEL || T.sr().read().bif(0),
@@ -150,15 +165,22 @@ impl Stage {
         // Limits were applied by the engine; apply them once more next to the
         // hardware, so that no future caller can get around them.
         let w = pulse.width_us().clamp(limits::MIN_WIDTH_US, limits::MAX_WIDTH_US);
-        let ua = pulse.ua().min(limits::ceiling_ua(w));
-        let minus_at = 1 + w + limits::GAP_US;
+        let strong = self.strong();
+        let range = if strong && board::STRONG_RANGE_TESTED { STRONG } else { SENSORY };
+        let ua = pulse.ua().min(range.ceiling_ua(w));
+        let minus_at = 1 + w + board::VERSION.gap_us();
         let end = minus_at + w;
         if T.cr1().read().cen() || !T.bdtr().read().moe() {
             return None;
         }
 
-        self.dac.set(Value::Bit12Right(analog::dac_code(ua)));
+        self.dac.set(Value::Bit12Right(board::VERSION.scale(strong).dac_code(ua)));
         block_for(Duration::from_micros(SETTLE_US));
+        // Moved just now: the same DAC voltage would mean another current.
+        if self.strong() != strong {
+            self.dac.set(Value::Bit12Right(0));
+            return None;
+        }
         T.ccr(0).write(|r| r.set_ccr(1 + w));
         T.ccr(1).write(|r| r.set_ccr(minus_at));
         // The counter runs 0..=ARR, so phase two covers minus_at..end.
@@ -197,13 +219,13 @@ impl Stage {
     }
 
     fn current(&mut self) -> u32 {
-        analog::sense_ua(self.adc1.blocking_read(&mut self.current, SAMPLE))
+        self.scale().sense_ua(self.adc1.blocking_read(&mut self.current, SAMPLE))
     }
 
     fn voltage(&mut self, reversed: bool) -> u32 {
         let a = self.adc2.blocking_read(&mut self.a, SAMPLE);
         let b = self.adc1.blocking_read(&mut self.b, SAMPLE);
-        analog::divider_24v_mv(if reversed { b.saturating_sub(a) } else { a.saturating_sub(b) })
+        self.scale().electrode_mv(if reversed { b.saturating_sub(a) } else { a.saturating_sub(b) })
     }
 }
 

@@ -43,9 +43,10 @@ pub fn Start(app: App) -> impl IntoView {
         ["Опір стабільний", "Струм лишається таким, як задала людина.", "Resistance is steady", "Current stays where the person set it."],
         ["Опір змінився й вирівнявся", "Прилад подає звук. Це ознака, що відповідь тіла змінилася, а не доказ лікування.", "Resistance shifts, then levels off", "The device beeps. It is a sign that the body's response changed, not proof of treatment."],
     ];
-    let limits: [[&str; 4]; 4] = [
+    let limits: [[&str; 4]; 5] = [
         ["30 мА", "найбільший струм, і лише за фази до 100 мкс", "30 mA", "highest current, and only for phases up to 100 µs"],
-        ["3 мкКл", "найбільший заряд однієї фази", "3 µC", "largest charge in one phase"],
+        ["100 мА", "лише режими м'язів на новій платі, і лише після перевірки на стенді", "100 mA", "muscle modes on the new board only, and only after a bench test"],
+        ["3 мкКл", "найбільший заряд однієї фази, у сильному діапазоні 30", "3 µC", "largest charge in one phase, 30 in the strong range"],
         ["0,5 мА", "один крок угору, і лише рукою людини", "0.5 mA", "one step up, and only by a person"],
         ["10 мс", "до перезапуску, якщо прошивка зависла", "10 ms", "until restart if the firmware hangs"],
     ];

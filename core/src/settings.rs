@@ -1,5 +1,5 @@
 //! What survives a power cycle, packed into one 32-byte flash record.
-use crate::{limits::*, Lang, Mode, Size, Volume};
+use crate::{board::Range, limits::*, Lang, Mode, Size, Volume};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
@@ -68,8 +68,8 @@ impl Settings {
 
     /// Highest current with these electrodes, this width and the fastest
     /// moment of this program.
-    pub const fn ceiling_ua(&self) -> u32 {
-        self.size.ceiling_ua(self.now.width_us, self.now.mode.rates(self.now.hz).1)
+    pub const fn ceiling_ua(&self, range: Range) -> u32 {
+        self.size.ceiling_ua(self.now.width_us, self.now.mode.rates(self.now.hz).1, range)
     }
 
     pub fn pack(&self) -> [u8; Self::BYTES] {
@@ -92,7 +92,6 @@ impl Settings {
         if b[0] != MAGIC || crc16(&b[..30]) != u16::from_le_bytes([b[30], b[31]]) {
             return None;
         }
-        let last_ua = u16::from_le_bytes([b[2], b[3]]);
         Some(Settings {
             lang: if b[1] & 1 == 0 { Lang::Uk } else { Lang::En },
             sound: Volume::from_number(b[1] >> 1)?,
@@ -102,7 +101,7 @@ impl Settings {
                 Profile::unpack(&b[16..22])?,
                 Profile::unpack(&b[22..28])?,
             ],
-            last_ua: (last_ua as u32 <= MAX_UA).then_some(last_ua)?,
+            last_ua: u16::from_le_bytes([b[2], b[3]]),
             // Zero in records of older firmware: the smallest, so the most careful.
             size: Size::from_number(b[28])?,
         })

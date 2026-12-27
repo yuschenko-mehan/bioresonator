@@ -95,11 +95,18 @@ impl Trial {
     }
 }
 
+impl Active {
+    pub fn new(trial: Trial, blind: bool) -> Active { Active { trial, finished: false, blind, shown: false, last_t: 0.0 } }
+}
+
 /// A trial that has been set up and is waiting for, or in, its session.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Active {
     pub trial: Trial,
     pub finished: bool,
+    /// Only the app knows the mode. Turned off when the device has shown it.
+    pub blind: bool,
+    pub shown: bool,
     last_t: f64,
 }
 
@@ -109,6 +116,7 @@ impl Active {
         if self.finished {
             return;
         }
+        self.shown |= self.blind && !s.hidden;
         match s.state {
             State::Running => {
                 let dt = t - self.last_t;
@@ -152,20 +160,23 @@ pub enum Verdict {
     Worse,
 }
 
-fn mean(v: &[f64]) -> f64 {
+pub fn mean(v: &[f64]) -> f64 {
     if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }
 }
 
-fn random(seed: &mut u32) -> u32 {
+pub fn random(seed: &mut u32) -> u32 {
     *seed ^= *seed << 13;
     *seed ^= *seed >> 17;
     *seed ^= *seed << 5;
     *seed
 }
 
+/// Four modes are compared with one control.
+const ONE_OF_FOUR: f64 = 0.05 / 4.0;
+
 /// Two-sided permutation test: how often would shuffled labels give a gap this
-/// large? Four modes are compared with one control, hence 0.05 / 4.
-pub fn verdict(arm: &[f64], control: &[f64]) -> Verdict {
+/// large? `limit` is the chance of a false alarm that is accepted.
+pub fn verdict(arm: &[f64], control: &[f64], limit: f64) -> Verdict {
     if arm.len() < NEEDED || control.len() < NEEDED {
         return Verdict::TooFew;
     }
@@ -180,7 +191,7 @@ pub fn verdict(arm: &[f64], control: &[f64]) -> Verdict {
         let (a, b) = all.split_at(arm.len());
         as_large += ((mean(a) - mean(b)).abs() >= gap.abs() - 1e-9) as u32;
     }
-    if as_large as f64 / (rounds + 1) as f64 >= 0.05 / 4.0 {
+    if as_large as f64 / (rounds + 1) as f64 >= limit {
         Verdict::NoDifference
     } else if gap > 0.0 {
         Verdict::Better
@@ -235,7 +246,7 @@ fn table(all: &[Trial]) -> String {
 }
 
 /// False if the browser refused to keep the journal.
-fn store(all: &[Trial]) -> bool {
+pub fn store(all: &[Trial]) -> bool {
     crate::storage().is_some_and(|s| s.set_item("lab", &table(all)).is_ok())
 }
 
@@ -257,7 +268,7 @@ pub const SHAPES: [(Zone, &str); 13] = [
 
 /// A person seen from behind. Zones are buttons; the hatched parts are not.
 #[component]
-fn Body(app: App, zone: RwSignal<Zone>, off: Signal<bool>) -> impl IntoView {
+pub fn Body(app: App, zone: RwSignal<Zone>, off: Signal<bool>) -> impl IntoView {
     view! {
         <svg class="body" viewBox="0 0 240 490" role="img" aria-label=move || app.t("Зони тіла, вигляд ззаду", "Body zones, seen from behind")>
             <defs><pattern id="no" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" class="flesh"/><rect width="3" height="8" class="no"/></pattern></defs>
@@ -275,7 +286,7 @@ fn Body(app: App, zone: RwSignal<Zone>, off: Signal<bool>) -> impl IntoView {
 }
 
 #[component]
-fn Score(app: App, id: &'static str, value: RwSignal<u8>) -> impl IntoView {
+pub fn Score(app: App, id: &'static str, value: RwSignal<u8>) -> impl IntoView {
     view! {
         <input id=id type="range" min="0" max="10" prop:value=move || value.get()
             on:input:target=move |e| value.set(e.target().value().parse().unwrap_or(5))/>
@@ -283,14 +294,30 @@ fn Score(app: App, id: &'static str, value: RwSignal<u8>) -> impl IntoView {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Diary {
+    Notes,
+    Trials,
+    Blind,
+}
+
 /// The diary: notes on places of the body, and trials that compare modes.
 #[component]
 pub fn Lab(app: App) -> impl IntoView {
+    // The other pages must not name the mode of a blind session under way.
+    let secret = Memo::new(move |_| app.active.with(|a| a.is_some_and(|a| a.blind)));
+    let tab = Memo::new(move |_| if secret.get() { Diary::Blind } else { app.diary.get() });
     view! {
-        <div class="pick tabs" role="group">{[(true, "Мої точки", "My points"), (false, "Порівняння режимів", "Compare modes")].map(|(on, uk, en)| view! {
-            <button aria-pressed=move || (app.noting.get() == on).to_string() on:click=move |_| app.noting.set(on)>{move || app.t(uk, en)}</button>
+        <div class="pick tabs" role="group">{[
+            (Diary::Notes, "Мої точки", "My points"), (Diary::Trials, "Порівняння режимів", "Compare modes"), (Diary::Blind, "Сліпе порівняння", "Blind comparison"),
+        ].map(|(d, uk, en)| view! {
+            <button aria-pressed=move || (tab.get() == d).to_string() disabled=move || secret.get() && d != Diary::Blind on:click=move |_| app.diary.set(d)>{move || app.t(uk, en)}</button>
         })}</div>
-        <Show when=move || app.noting.get() fallback=move || view! { <Trials app/> }><crate::notes::Notes app/></Show>
+        {move || match tab.get() {
+            Diary::Notes => view! { <crate::notes::Notes app/> }.into_any(),
+            Diary::Trials => view! { <Trials app/> }.into_any(),
+            Diary::Blind => view! { <crate::blind::Compare app/> }.into_any(),
+        }}
     }
 }
 
@@ -314,14 +341,10 @@ fn Trials(app: App) -> impl IntoView {
         let mode = chosen.unwrap_or(Mode::S1);
         let (width_us, hz) = mode.preset();
         app.send(Command::SetMode(mode));
-        app.active.set(Some(Active {
-            trial: Trial {
+        app.active.set(Some(Active::new(Trial {
                 at: js_sys::Date::now(), zone: zone.get(), measure: measure.get(), arm: chosen, width_us, hz,
                 peak_ua: 0, seconds: 0, z_first: 0, z_last: 0, before: before.get(), after: 0,
-            },
-            finished: false,
-            last_t: 0.0,
-        }));
+        }, false)));
         after.set(before.get());
         app.show(View::Control);
     };
@@ -409,7 +432,7 @@ fn Trials(app: App) -> impl IntoView {
                 <p>{move || app.t("На скільки балів стало легше після сеансу", "Points of relief after a session")}</p>
                 <ul class="arms">{ARMS.map(|a| {
                     let g = Memo::new(move |_| shown.with(|t| gains(t, zone.get(), measure.get(), a)));
-                    let v = Memo::new(move |_| (a.is_some()).then(|| verdict(&g.get(), &shown.with(|t| gains(t, zone.get(), measure.get(), None)))));
+                    let v = Memo::new(move |_| (a.is_some()).then(|| verdict(&g.get(), &shown.with(|t| gains(t, zone.get(), measure.get(), None)), ONE_OF_FOUR)));
                     view! {
                         <li class:win=move || v.get() == Some(Verdict::Better)>
                             <b>{move || arm_title(a, app.lang.get())}</b>
@@ -491,11 +514,11 @@ mod tests {
     #[test]
     fn verdict_is_reluctant() {
         let none = [1.0, 0.0, 1.0, 0.0, 1.0, 1.0];
-        assert_eq!(verdict(&[3.0, 4.0, 3.0, 4.0, 3.0, 3.0], &none), Verdict::Better);
-        assert_eq!(verdict(&[-3.0, -4.0, -3.0, -4.0, -3.0, -3.0], &none), Verdict::Worse);
-        assert_eq!(verdict(&[2.0, 0.0, 1.0, 2.0, 0.0], &none), Verdict::NoDifference);
-        assert_eq!(verdict(&[9.0, 9.0, 9.0, 9.0], &none), Verdict::TooFew);
-        assert_eq!(verdict(&[1.0; 6], &[1.0; 6]), Verdict::NoDifference);
+        assert_eq!(verdict(&[3.0, 4.0, 3.0, 4.0, 3.0, 3.0], &none, ONE_OF_FOUR), Verdict::Better);
+        assert_eq!(verdict(&[-3.0, -4.0, -3.0, -4.0, -3.0, -3.0], &none, ONE_OF_FOUR), Verdict::Worse);
+        assert_eq!(verdict(&[2.0, 0.0, 1.0, 2.0, 0.0], &none, ONE_OF_FOUR), Verdict::NoDifference);
+        assert_eq!(verdict(&[9.0, 9.0, 9.0, 9.0], &none, ONE_OF_FOUR), Verdict::TooFew);
+        assert_eq!(verdict(&[1.0; 6], &[1.0; 6], ONE_OF_FOUR), Verdict::NoDifference);
     }
 
     #[test]
@@ -505,7 +528,7 @@ mod tests {
         let wrong = (0..300)
             .filter(|_| {
                 let (a, b): (Vec<_>, Vec<_>) = ((0..8).map(|_| draw()).collect(), (0..8).map(|_| draw()).collect());
-                verdict(&a, &b) != Verdict::NoDifference
+                verdict(&a, &b, ONE_OF_FOUR) != Verdict::NoDifference
             })
             .count();
         assert!(wrong <= 9, "{wrong} false alarms in 300");
@@ -524,7 +547,7 @@ mod tests {
     fn a_trial_follows_its_session() {
         let mut d = crate::demo::Demo::in_session();
         let trial = Trial { arm: Some(Mode::S1), peak_ua: 0, seconds: 0, z_first: 0, z_last: 0, ..example()[0] };
-        let mut a = Active { trial, finished: false, last_t: 0.0 };
+        let mut a = Active::new(trial, false);
         d.sent.clear();
         d.advance(90_000_000);
         d.press(bioreso_core::Button::Back);

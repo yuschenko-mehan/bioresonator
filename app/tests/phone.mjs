@@ -38,7 +38,9 @@ async function walk(width,scheme){
  ok(width+' stop in view',await p.locator('.stop').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-60}),'hidden');
  await tap(p.locator('.stop'));ok(width+' stops',await st()==='Готовий',await st());
  await tap(p.locator('nav button').nth(2));await look('7muscles');
+ await tap(B("Побачити роботу м'яза"));await look('7read');await tap(B('Почати вимір'));await p.waitForTimeout(5200);await p.locator('#effort').fill('100');await p.waitForTimeout(4300);await look('7effort');ok(width+' effort shown',parseInt(await p.innerText('.effort .big'))>70,await p.innerText('.effort .big'));await tap(B('Закінчити'));
  await tap(p.locator('nav button').nth(4));await look('8more');await tap(B(/Щоденник/));await look('9lab');
+ await tap(B('Сліпе порівняння'));await look('9blind');
  // a note on a place of one's own: one tap on the body, some words, save
  await tap(B('Мої точки'));const me=p.locator('.viewer canvas');await me.scrollIntoViewIfNeeded();const m=await me.boundingBox();await p.touchscreen.tap(m.x+m.width*.44,m.y+m.height*.62);await p.waitForTimeout(400);
  ok(width+' own place',(await p.innerText('.place')).startsWith('Своє місце'),await p.innerText('.place'));

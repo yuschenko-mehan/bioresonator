@@ -17,7 +17,8 @@ mod panel;
 mod storage;
 
 use bioreso_core::{
-    protocol::{CommandError, LineReader, Reply},
+    analog,
+    protocol::{encode_reading, CommandError, LineReader, Reply},
     screen::{Page, Screen},
     Engine, Settings, State, Status,
 };
@@ -43,7 +44,7 @@ use embassy_sync::{
     blocking_mutex::{raw::CriticalSectionRawMutex, Mutex},
     signal::Signal,
 };
-use embassy_time::{with_timeout, Delay, Duration, Instant, Ticker};
+use embassy_time::{with_timeout, Delay, Duration, Instant, Ticker, Timer};
 use embedded_hal_bus::spi::ExclusiveDevice;
 use embedded_io_async::{Read, Write};
 use static_cell::{ConstStaticCell, StaticCell};
@@ -102,7 +103,10 @@ async fn main(spawner: Spawner) {
     let stage = output::Stage::new(board.output);
     let panel = panel::Panel::new(board.panel);
     let (mut storage, settings) = storage::Storage::open(board.flash);
-    let mut brain = Engine::new(settings);
+    let mut brain = Engine::new(settings, board::VERSION);
+    if board::STRONG_RANGE_TESTED {
+        brain.release_strong_range();
+    }
     if !board::SELF_CHECK {
         brain.skip_self_check();
     }
@@ -127,8 +131,23 @@ async fn main(spawner: Spawner) {
 async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog: IndependentWatchdog<'static, embassy_stm32::peripherals::IWDG>) {
     watchdog.unleash();
     let mut tick = Ticker::every(Duration::from_millis(1));
+    // Four readings a millisecond, averaged: the amplifier's filter is gentle,
+    // and one reading would fold faster noise into the signal.
+    let mut heard = (0u32, 0u32);
     loop {
+        if engine(|e, _| e.listening()) {
+            for _ in 0..3 {
+                Timer::after_micros(250).await;
+                heard = (heard.0 + stage.muscle().unwrap_or(0) as u32, heard.1 + 1);
+            }
+        }
         tick.next().await;
+        if heard.1 > 0 {
+            let sum = heard.0 + stage.muscle().unwrap_or(0) as u32;
+            let uv = analog::muscle_uv(sum as f32 / (heard.1 + 1) as f32);
+            engine(|e, _| e.heard(uv));
+            heard = (0, 0);
+        }
         let sense = stage.sense();
         let button = panel.button();
         let clicks = panel.clicks();
@@ -184,8 +203,16 @@ async fn slow(d: board::Display, card: board::Card) {
     let dc = Output::new(d.dc, Level::Low, Speed::VeryHigh);
     let interface = mipidsi::interface::SpiInterface::new(device, dc, BUFFER.take());
     use mipidsi::options::{ColorOrder, Orientation, Rotation};
+    if let Some(reset) = d.reset {
+        // Low for a moment, then time to wake up. Without the pin the display
+        // gets a reset command instead, which `init` always sends.
+        let mut reset = Output::new(reset, Level::Low, Speed::Low);
+        Timer::after_millis(1).await;
+        reset.set_high();
+        core::mem::forget(reset);
+        Timer::after_millis(120).await;
+    }
     let mut display = mipidsi::Builder::new(mipidsi::models::ILI9341Rgb565, interface)
-        .reset_pin(Output::new(d.reset, Level::High, Speed::Low))
         .color_order(ColorOrder::Bgr)
         .orientation(Orientation::new().rotate(Rotation::Deg90).flip_horizontal())
         .init(&mut Delay)
@@ -220,7 +247,8 @@ async fn bluetooth(p: board::Bluetooth, random: embassy_stm32::Peri<'static, emb
     let (mut tx, mut rx) = uart.split();
     let mut reader = LineReader::new();
     let mut dice = Rng::new(random, Irqs);
-    let mut tick = Ticker::every(Duration::from_millis(500));
+    let mut tick = Ticker::every(Duration::from_millis(100));
+    let mut turn = 0u8;
     let mut heard: Option<Instant> = None;
     let mut chunk = [0u8; 32];
     loop {
@@ -256,8 +284,14 @@ async fn bluetooth(p: board::Bluetooth, random: embassy_stm32::Peri<'static, emb
                 // Silent until the paired phone speaks, so the module never sees text
                 // it could take for a setting.
                 if heard.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+                    // A whole status twice a second, and only the reading in between.
+                    turn = (turn + 1) % 5;
                     let (_, status, _) = snapshot();
-                    send(&mut tx, &status.encode()).await;
+                    if turn == 0 {
+                        send(&mut tx, &status.encode()).await;
+                    } else if let Some(r) = status.muscle {
+                        send(&mut tx, &encode_reading(&r)).await;
+                    }
                 }
             }
         }
@@ -271,7 +305,7 @@ async fn send(tx: &mut impl Write, line: &str) {
 
 const _: () = {
     // The states the output may be on in; a new one must be thought about.
-    assert!(State::ALL.len() == 6);
+    assert!(State::ALL.len() == 7);
 };
 
 #[panic_handler]

@@ -1,6 +1,6 @@
 [package]
 name = "bioreso-firmware"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/yuschenko-mehan/bioresonator"
@@ -26,6 +26,10 @@ heapless = "0.9"
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 static_cell = "2"
+
+[features]
+# The board with the 100 mA range and the muscle input. Without it: board 0.3.
+board04 = []
 
 [profile.release]
 opt-level = "z"

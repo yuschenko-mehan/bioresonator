@@ -1,5 +1,5 @@
 //! Ukrainian and English strings shown by the device and shared with the app.
-use crate::{Group, Mode, Sound, State, Volume, Why};
+use crate::{muscle::Step, Group, Mode, Sound, State, Volume, Why};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Lang {
@@ -27,6 +27,7 @@ impl Lang {
             State::Checking => self.pick("Самоперевірка", "Self-check"),
             State::Probing => self.pick("Шукаю контакт", "Finding contact"),
             State::Running => self.pick("Працює", "Running"),
+            State::Listening => self.pick("Слухаю м'яз", "Reading muscle"),
             State::Fault => self.pick("Аварія", "Fault"),
         }
     }
@@ -43,7 +44,9 @@ impl Lang {
             Why::NotConfirmed => self.pick("Старт не підтверджено", "Start was not confirmed"),
             Why::Usb => self.pick("Від'єднайте USB", "Disconnect USB"),
             Why::BatteryLow => self.pick("Замініть батарею", "Replace the battery"),
-            Why::Rail => self.pick("Збій живлення 24 В", "24 V supply failure"),
+            Why::Rail => self.pick("Збій живлення виходу", "Output supply failure"),
+            Why::Range => self.pick("Перемкніть вихід на 30 мА", "Set the switch to 30 mA"),
+            Why::RangeMoved => self.pick("Перемикач струму зсунуто", "Current switch was moved"),
             Why::HardwareTrip => self.pick("Захист: вийміть батарею", "Tripped: remove battery"),
             Why::OverCurrent => self.pick("Струм вищий за заданий", "Current above setting"),
             Why::Imbalance => self.pick("Заряди фаз не рівні", "Phase charges differ"),
@@ -72,6 +75,18 @@ impl Lang {
         match g {
             Group::Points => self.pick("Точки й відчуття", "Points and sensation"),
             Group::Muscles => self.pick("Міостимуляція", "Myostimulation"),
+        }
+    }
+
+    /// What to do at each step of reading a muscle.
+    pub const fn step(self, s: Step) -> &'static str {
+        match s {
+            Step::Settle => self.pick("Зачекайте", "Wait"),
+            Step::Rest => self.pick("Розслабте м'яз", "Relax the muscle"),
+            Step::Squeeze => self.pick("Стисніть щосили", "Squeeze hard"),
+            Step::Show => self.pick("Ваше зусилля", "Your effort"),
+            Step::Unclear => self.pick("Сигнал заслабкий", "Signal too weak"),
+            Step::Loose => self.pick("Електрод відійшов", "Electrode is off"),
         }
     }
 

@@ -5,12 +5,17 @@ use bioreso_core::{Button, State};
 use leptos::{html::Canvas, prelude::*};
 use std::time::Duration;
 
+/// Runs the demo, or stays in touch with the device, while a page is open.
+pub fn keep_time(app: App, canvas: NodeRef<Canvas>) {
+    let timer = set_interval_with_handle(move || app.frame(canvas), Duration::from_millis(33));
+    on_cleanup(move || if let Ok(t) = timer { t.clear() });
+}
+
 #[component]
 pub fn Device(app: App) -> impl IntoView {
     let canvas = NodeRef::<Canvas>::new();
     canvas.on_load(|_| world(|w| w.mirror.refresh()));
-    let timer = set_interval_with_handle(move || app.frame(canvas), Duration::from_millis(33));
-    on_cleanup(move || if let Ok(t) = timer { t.clear() });
+    keep_time(app, canvas);
     let still = move || app.link.get() != Link::Demo;
     view! {
         <div class="device" class:live=move || app.is(State::Running)>

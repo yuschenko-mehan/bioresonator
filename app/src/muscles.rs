@@ -1,7 +1,7 @@
 //! Myostimulation: its programs with their evidence, what became of the
 //! "waves of a healthy cell", and the sounds of the device.
 use crate::{Both, Fold, App, View};
-use bioreso_core::{limits::ceiling_ua, protocol::{Command, Ma}, Lang, Mode, Sound, State};
+use bioreso_core::{protocol::{Command, Ma}, Board, Lang, Mode, Size, Sound, State};
 use leptos::prelude::*;
 
 
@@ -132,8 +132,24 @@ fn minute(m: Mode) -> String {
 
 #[component]
 pub fn Muscles(app: App) -> impl IntoView {
+    view! {
+        <div class="pick tabs" role="group">{[(false, "Тренувати", "Train"), (true, "Побачити роботу м'яза", "See a muscle work")].map(|(on, uk, en)| view! {
+            <button aria-pressed=move || (app.reading.get() == on).to_string() on:click=move |_| app.reading.set(on)>{move || app.t(uk, en)}</button>
+        })}</div>
+        <Show when=move || app.reading.get() fallback=move || view! { <Programs app/> }><crate::listen::Listen app/></Show>
+    }
+}
+
+#[component]
+fn Programs(app: App) -> impl IntoView {
     let idle = Memo::new(move |_| app.is(State::Idle));
-    let mode = Memo::new(move |_| app.status.get().map(|s| s.mode));
+    let mode = Memo::new(move |_| app.mode());
+    // With the electrodes and the switch of the device as they are now.
+    let top = move |m: Mode| {
+        let (width, hz) = m.preset();
+        let (size, strong) = app.status.with(|s| s.map_or((Size::default(), false), |s| (s.size, s.strong)));
+        size.ceiling_ua(width, hz, Board::V04.range(strong, m.group(), hz))
+    };
     let number = move |s: String| if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s };
     view! {
         <section class="muscles">
@@ -144,10 +160,6 @@ pub fn Muscles(app: App) -> impl IntoView {
             <p class="stopped">{move || app.t(
                 "Не на грудях, шиї, голові й животі; не з кардіостимулятором чи іншим імплантом; не під час вагітності, при епілепсії, на свіжих травмах. Болить або зводить м'яз: зупиніть.",
                 "Not on the chest, neck, head or abdomen; not with a pacemaker or other implant; not during pregnancy, with epilepsy or on fresh injuries. If it hurts or cramps, stop.")}</p>
-            <p>{move || app.t(
-                "Сили приладу вистачить радше для малих м'язів, як-от кисті й передпліччя. Для тренування стегна в дослідженні потрібно було близько 56 мА, а цей прилад за розрахунком дає до 14 мА. Очікування для малих м'язів на тілі ще не перевірено.",
-                "The device is strong enough for small muscles at best, such as the hand and forearm. A study needed about 56 mA to train the thigh, and by calculation this device gives up to 14 mA. What to expect of small muscles has not been tested on a body.")}" "
-                <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2554670" target="_blank" rel="noopener">{move || app.t("Дослідження", "The study")}</a></p>
             <Show when=move || !idle.get()>
                 <p class="sent">{move || app.t("Щоб вибрати режим, зупиніть сеанс.", "Stop the session to choose a mode.")}" "
                     <button on:click=move |_| app.send(Command::Stop)>{move || app.t("Зупинити сеанс", "Stop the session")}</button></p>
@@ -164,7 +176,7 @@ pub fn Muscles(app: App) -> impl IntoView {
                             <path class="work" d=minute(p.mode)/><path class="grid" d="M0 45H600"/>
                         </svg>
                         <p class="nums">{move || format!("{hz} {}, {width} {}, {} {} {}", app.t("Гц", "Hz"), app.t("мкс", "µs"),
-                            app.t("до", "up to"), number(Ma(ceiling_ua(width)).to_string()), app.t("мА", "mA"))}</p>
+                            app.t("до", "up to"), number(Ma(top(p.mode)).to_string()), app.t("мА", "mA"))}</p>
                         <p class="small">{move || app.say(p.evidence)}" "
                             <a href=p.url target="_blank" rel="noopener">{move || app.say(p.source)}</a></p>
                         <button aria-pressed=move || chosen().to_string() disabled=move || !idle.get()
@@ -174,6 +186,18 @@ pub fn Muscles(app: App) -> impl IntoView {
                     </li>
                 }
             }).collect_view()}</ul>
+            <h2>{move || app.t("Скільки струму треба", "How much current it takes")}</h2>
+            <p>{move || app.t(
+                "Для стегна в дослідженні потрібно було близько 56 мА. Діапазон 30 мА підійде радше малим м'язам, як-от кисті й передпліччя. Нова плата за розрахунком дає до 100 мА, на опорі 1 кОм близько 62 мА.",
+                "A study needed about 56 mA for the thigh. The 30 mA range suits small muscles at best, such as the hand and forearm. By calculation the new board gives up to 100 mA, and about 62 mA into 1 kΩ.")}" "
+                <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2554670" target="_blank" rel="noopener">{move || app.t("Дослідження", "The study")}</a></p>
+            <p class="stopped">{move || app.t(
+                "Діапазон 100 мА існує лише в розрахунках. У справжній прошивці його замкнено, доки захист не пройде перевірку на стенді. Для нього потрібні великі електроди, від 5 x 5 см.",
+                "The 100 mA range exists only in calculations. Real firmware keeps it locked until the protection has passed a bench test. It needs large electrodes, 5 x 5 cm or more.")}</p>
+            <Show when=move || app.link.get() == crate::Link::Demo>
+                <p>{move || app.t("Перемикач уявного приладу:", "Switch of the imaginary device:")}</p>
+                <crate::control::Strong app/>
+            </Show>
         </section>
 
         <section class="page">

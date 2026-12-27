@@ -38,10 +38,11 @@ pub fn Control(app: App) -> impl IntoView {
     let width = get(|s| s.width_us as u32);
     let hz = get(|s| s.hz as u32);
     let minutes = get(|s| s.minutes as u32);
-    let mode = Memo::new(move |_| status().map(|s| s.mode));
+    let mode = Memo::new(move |_| app.mode());
+    let open = Memo::new(move |_| !app.hidden());
     let running = Memo::new(move |_| app.is(State::Running));
     let idle = Memo::new(move |_| app.is(State::Idle));
-    let active = Memo::new(move |_| app.is(State::Running) || app.is(State::Checking) || app.is(State::Probing) || app.is(State::Confirm));
+    let active = Memo::new(move |_| app.is(State::Running) || app.is(State::Checking) || app.is(State::Probing) || app.is(State::Confirm) || app.is(State::Listening));
     let number = move |s: String| if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s };
     let peak = Memo::new(move |_| {
         let most = app.history.with(|h| h.iter().filter_map(|p| p.z).max().unwrap_or(0));
@@ -92,7 +93,8 @@ pub fn Control(app: App) -> impl IntoView {
                             disabled=move || !running.get() || amp.get() == 0
                             on:click=move |_| app.send(Command::SetAmp(amp.get().saturating_sub(STEP_UA)))>"−"</button>
                         <p><b>{move || number(Ma(amp.get()).to_string())}</b>" "{move || app.t("мА", "mA")}
-                            <small>{move || app.t("межа", "limit")}" "{move || number(Ma(ceiling.get()).to_string())}</small></p>
+                            // The limit depends on the program and would give it away.
+                            <Show when=move || open.get()><small>{move || app.t("межа", "limit")}" "{move || number(Ma(ceiling.get()).to_string())}</small></Show></p>
                         <button aria-label=move || app.t("Збільшити струм", "Raise the current")
                             disabled=move || { !running.get() || amp.get() >= ceiling.get() }
                             on:click=move |_| app.send(Command::SetAmp((amp.get() + STEP_UA).min(ceiling.get())))>"+"</button>
@@ -107,10 +109,12 @@ pub fn Control(app: App) -> impl IntoView {
                         State::Running if s.amp_ua == 0 => app.t("Контакт є. Піднімайте струм кнопкою «+».", "Contact is good. Raise the current with “+”."),
                         State::Running if s.rest => app.t("Пауза, м'яз відпочиває. Додати струм можна під час скорочення.", "Rest. The current can be raised during a contraction."),
                         State::Checking => app.t("Прилад перевіряє сам себе, електроди від'єднано.", "The device is testing itself with the electrodes disconnected."),
-                        State::Running if s.inner => app.t("Імітація тіла: струм іде в резистор 1 кОм усередині приладу.", "Mock body: the current goes into a 1 kΩ resistor inside the device."),
+                        State::Running if s.inner => app.t("Імітація тіла: струм іде в резистор усередині приладу.", "Mock body: the current goes into a resistor inside the device."),
                         State::Probing => app.t("Іде перевірка контакту слабкими імпульсами.", "Checking contact with weak pulses."),
                         State::Fault if s.why == Why::HardwareTrip => app.t("Вийміть батарею та перевірте плату.", "Remove the battery and check the board."),
                         State::Fault => app.t("Усуньте причину й натисніть «Назад» на приладі.", "Fix the cause and press Back on the device."),
+                        State::Listening => app.t("Прилад слухає м'яз, струму немає. Показ на сторінці «М'язи».", "The device is reading a muscle, there is no current. See the Muscles page."),
+                        State::Idle if s.why == Why::Range => app.t("Перемикач стоїть на 100 мА. Це лише для м'язів: виберіть режим м'язів або поверніть перемикач на 30 мА.", "The switch stands at 100 mA. That is for muscles only: choose a muscle mode or set the switch back to 30 mA."),
                         State::Idle => app.t("Натисніть «Старт». Струм почнеться з нуля.", "Press Start. The current begins at zero."),
                         _ => "",
                     })}</p>
@@ -118,7 +122,7 @@ pub fn Control(app: App) -> impl IntoView {
                         <button class="go" on:click=move |_| app.press(Button::Ok)>{move || app.t("Дозволити старт", "Allow the start")}</button>
                         <p class="hint">{move || app.t("У демо ця кнопка замінює ручку приладу.", "In the demo this button stands in for the knob.")}</p>
                     </Show>
-                    <p class="hint"><strong>{move || mode.get().map(|m| m.code())}</strong>" "{move || mode.get().map(|m| app.lang.get().mode(m))}</p>
+                    <p class="hint"><strong>{move || mode.get().map_or("?", |m| m.code())}</strong>" "{move || mode.get().map_or(app.t("Сліпе порівняння: назву режиму приховано", "Blind comparison: the mode is hidden"), |m| app.lang.get().mode(m))}</p>
                 </div>
 
                 <dl class="facts">
@@ -133,7 +137,7 @@ pub fn Control(app: App) -> impl IntoView {
                         1 | 2 => app.t("слабкий", "weak"),
                         _ => "—",
                     }}</dd></div>
-                    <div><dt>{move || app.t("Заряд фази", "Phase charge")}</dt><dd>{move || format!("{} {}", number(format!("{:.2}", amp.get() as f32 * width.get() as f32 / 1e6)), app.t("мкКл", "µC"))}</dd></div>
+                    <div><dt>{move || app.t("Заряд фази", "Phase charge")}</dt><dd>{move || if app.hidden() { "?".into() } else { format!("{} {}", number(format!("{:.2}", amp.get() as f32 * width.get() as f32 / 1e6)), app.t("мкКл", "µC")) }}</dd></div>
                     <div><dt>{move || app.t("Батарея", "Battery")}</dt><dd>{move || status().map(|s| format!("{} %", s.battery))}</dd></div>
                 </dl>
 
@@ -148,6 +152,7 @@ pub fn Control(app: App) -> impl IntoView {
 
             <div class="col">
                 <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
+                <Show when=move || open.get()>
                 <Fold app title=("Режим і налаштування", "Mode and settings")>
                 <fieldset disabled=move || busy.get()>
                     <Electrodes app/>
@@ -175,10 +180,11 @@ pub fn Control(app: App) -> impl IntoView {
                     })}</div>
                 </fieldset>
                 </Fold>
+                </Show>
                 <Fold app title=("Імітація тіла", "Mock body")>
                     <p>{move || app.t(
-                        "Прилад вимикає електроди й пускає струм у власний резистор 1 кОм. Так можна побачити всю роботу, не торкаючись нікого.",
-                        "The device disconnects the electrodes and sends the current into its own 1 kΩ resistor. You can watch it work without touching anyone.")}</p>
+                        "Прилад вимикає електроди й пускає струм у власний резистор. Так можна побачити всю роботу, не торкаючись нікого.",
+                        "The device disconnects the electrodes and sends the current into its own resistor. You can watch it work without touching anyone.")}</p>
                     <button aria-pressed=move || status().is_some_and(|s| s.inner).to_string() disabled=move || busy.get()
                         on:click=move |_| app.send(Command::SetInner(!status().is_some_and(|s| s.inner)))>{move || app.t("Струм лише всередині приладу", "Current only inside the device")}</button>
                 </Fold>
@@ -283,6 +289,17 @@ pub fn Electrodes(app: App) -> impl IntoView {
     }
 }
 
+/// The switch on the demo device. A real one can only be moved by hand.
+#[component]
+pub fn Strong(app: App) -> impl IntoView {
+    let strong = Memo::new(move |_| app.status.with(|s| s.is_some_and(|s| s.strong)));
+    view! {
+        <div class="pick" role="group">{[(false, "до 30 мА", "up to 30 mA"), (true, "до 100 мА", "up to 100 mA")].map(|(on, uk, en)| view! {
+            <button aria-pressed=move || (strong.get() == on).to_string() on:click=move |_| app.switch(on)>{move || app.t(uk, en)}</button>
+        })}</div>
+    }
+}
+
 type Part = fn(&mut Stage) -> &mut bool;
 const FAULTS: [(Both, Part); 3] = [
     (("Зламати транзистор", "Break a transistor"), |s| &mut s.weak),
@@ -314,6 +331,8 @@ fn Hands(app: App) -> impl IntoView {
                     view! { <button aria-pressed=move || on.get().to_string() on:click=move |_| { on.update(|s| *s = !*s); app.touch(|d| *part(&mut d.stage) = on.get_untracked()) }>{move || app.t(uk, en)}</button> }
                 })}
             </div>
+            <h3>{move || app.t("Перемикач струму на новій платі", "Current switch of the new board")}</h3>
+            <Strong app/>
             <h3>{move || app.t("Яка шкіра", "What kind of skin")}</h3>
             <div class="pick">{[(0.0, "Суха", "Dry"), (0.4, "Звичайна", "Ordinary"), (0.9, "Волога", "Moist")].map(|(wet, uk, en)| view! {
                 <button on:click=move |_| app.touch(|d| d.skin.moisture = wet)>{move || app.t(uk, en)}</button>

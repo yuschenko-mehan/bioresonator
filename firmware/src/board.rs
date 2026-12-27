@@ -3,7 +3,16 @@
 //! To move a signal, change it here; the compiler refuses a pin that cannot
 //! do the job. The only exceptions are the phase and trip pins, whose
 //! alternate function is fixed in `output.rs`.
-use embassy_stm32::{gpio::Level, peripherals::*, Peri, Peripherals};
+use bioreso_core::Board as Version;
+use embassy_stm32::{gpio::{AnyPin, Level}, peripherals::*, Peri, Peripherals};
+
+pub const VERSION: Version = if cfg!(feature = "board04") { Version::V04 } else { Version::V03 };
+
+/// The 100 mA range of board 0.4 has only been simulated. Leave this at false
+/// until the bench plan in `hardware/bench` has been passed on resistors, with
+/// every protection seen to work. While it is false, the switch in the 100 mA
+/// position keeps the output off.
+pub const STRONG_RANGE_TESTED: bool = false;
 
 /// Level of the trip line (PB12) that means "protection has fired".
 /// ASSUMPTION: high. With the internal pull-up a broken wire also reads as a
@@ -43,6 +52,10 @@ pub struct Output {
     pub alive: Peri<'static, PB5>,
     /// High connects the electrodes; low leaves the output on the load inside.
     pub relay: Peri<'static, PB6>,
+    /// Muscle amplifier, board 0.4 only.
+    pub muscle: Option<Peri<'static, PB1>>,
+    /// High when the switch stands at 100 mA, board 0.4 only.
+    pub range: Option<Peri<'static, PA10>>,
 }
 
 pub struct Panel {
@@ -66,8 +79,9 @@ pub struct Display {
     pub miso: Peri<'static, PA6>,
     pub mosi: Peri<'static, PA7>,
     pub cs: Peri<'static, PB0>,
-    pub dc: Peri<'static, PB1>,
-    pub reset: Peri<'static, PA10>,
+    pub dc: Peri<'static, AnyPin>,
+    /// Board 0.4 resets the display with a resistor and a capacitor.
+    pub reset: Option<Peri<'static, AnyPin>>,
 }
 
 pub struct Card {
@@ -97,20 +111,26 @@ pub struct Board {
 
 impl Board {
     pub fn new(p: Peripherals) -> Board {
+        // PB4 and PB6 are also USB-C pins with pull-downs of their own; embassy
+        // switches those off unless asked to keep them.
+        #[cfg(feature = "board04")]
+        let (dc, reset, muscle, range) = (p.PB4.into(), None, Some(p.PB1), Some(p.PA10));
+        #[cfg(not(feature = "board04"))]
+        let (dc, reset, muscle, range) = (p.PB1.into(), Some(p.PA10.into()), None, None);
         Board {
             output: Output {
                 tim: p.TIM1, plus: p.PA8, minus: p.PA9, trip: p.PB12,
                 dac: p.DAC1, level: p.PA4,
                 adc_i: p.ADC1, current: p.PA1, battery: p.PA2,
                 adc_v: p.ADC2, electrode_a: p.PA0, electrode_b: p.PA3, rail: p.PC4, usb: p.PB2,
-                alive: p.PB5, relay: p.PB6,
+                alive: p.PB5, relay: p.PB6, muscle, range,
             },
             panel: Panel {
                 encoder: p.TIM2, encoder_a: p.PA15, encoder_b: p.PB3,
                 ok: p.PC10, back: p.PB7, menu: p.PC13,
                 piezo_tim: p.TIM4, piezo: p.PB9, led: p.PC6,
             },
-            display: Display { spi: p.SPI1, sck: p.PA5, miso: p.PA6, mosi: p.PA7, cs: p.PB0, dc: p.PB1, reset: p.PA10 },
+            display: Display { spi: p.SPI1, sck: p.PA5, miso: p.PA6, mosi: p.PA7, cs: p.PB0, dc, reset },
             card: Card { spi: p.SPI2, sck: p.PB13, miso: p.PB14, mosi: p.PB15, cs: p.PC11 },
             bluetooth: Bluetooth { uart: p.USART3, tx: p.PB10, rx: p.PB11 },
             flash: p.FLASH,

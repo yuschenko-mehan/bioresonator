@@ -13,8 +13,16 @@ struct Rig {
 }
 
 impl Rig {
+    /// Moves everything into a device with this board, keeping its settings.
+    fn board(&mut self, board: Board) {
+        let was_ready = self.e.page() != Page::Splash;
+        (self.e, self.stage, self.sense.rail_mv) = (Engine::new(*self.e.settings(), board), Stage::on(board), 70_000);
+        if was_ready {
+            (0..3).for_each(|_| self.e.button(Button::Ok, self.now));
+        }
+    }
     fn new() -> Rig {
-        Rig { e: Engine::new(Settings::default()), skin: Skin::default(), stage: Stage::default(), sense: Sense::GOOD, now: 0, pulses: vec![], spoil: |_, s| Some(s) }
+        Rig { e: Engine::new(Settings::default(), Board::V03), skin: Skin::default(), stage: Stage::default(), sense: Sense::GOOD, now: 0, pulses: vec![], spoil: |_, s| Some(s) }
     }
     fn ready() -> Rig {
         let mut r = Rig::new();
@@ -312,7 +320,7 @@ fn commands_round_trip_and_junk_is_refused() {
         assert_eq!(Command::parse(&c.encode()), Ok(c));
         assert!(c.encode().len() < 20, "fits one Bluetooth packet");
     }
-    for junk in ["", "START:1", "SET_AMP", "SET_AMP:", "SET_AMP:-1", "SET_AMP:30.1", "SET_AMP:300", "SET_AMP:1e1", "SET_AMP:5.55", "SET_AMP:+5",
+    for junk in ["", "START:1", "SET_AMP", "SET_AMP:", "SET_AMP:-1", "SET_AMP:100.1", "SET_AMP:300", "SET_AMP:1e1", "SET_AMP:5.55", "SET_AMP:+5",
         "SET_WIDTH:49", "SET_WIDTH:301", "SET_FREQ:9", "SET_FREQ:151", "SET_TIME:0", "SET_TIME:21", "SET_MODE:M4", "SET_MODE:E6", "SET_SOUND:3", "SET_SOUND:", "SAVE_PROFILE:0", "LOAD_PROFILE:4", "start"] {
         assert_eq!(Command::parse(junk), Err(CommandError::Bad), "{junk}");
     }
@@ -328,7 +336,7 @@ fn status_round_trips_and_half_a_status_is_refused() {
         let s = Status { why: *w, ..r.e.status(r.now) };
         let line = s.encode();
         assert_eq!(Status::parse(&line), Some(s));
-        assert!(line.len() < 158, "{} bytes", line.len());
+        assert!(line.len() < 185, "{} bytes", line.len());
         assert_eq!(Status::parse(&line[..line.len() / 2]), None);
     }
 }
@@ -376,11 +384,11 @@ fn settings_round_trip_and_damage_is_noticed() {
 #[test]
 fn dac_never_exceeds_the_request() {
     for ua in (0..=40_000).step_by(100) {
-        let code = analog::dac_code(ua) as f64;
+        let code = Board::V03.scale(false).dac_code(ua) as f64;
         let out = code * 3.3 / 4095.0 * 10.0 / 50.2 / 22.0 * 1e6;
         assert!(out <= ua.min(30_000) as f64 + 0.01 && out >= ua.min(29_800) as f64 - 10.0, "{ua}: {out}");
     }
-    assert!(analog::sense_ua(819) > 29_900 && analog::sense_ua(819) < 30_100);
+    assert!(Board::V03.scale(false).sense_ua(819) > 29_900 && Board::V03.scale(false).sense_ua(819) < 30_100);
 }
 
 #[test]
@@ -548,7 +556,7 @@ fn alarms_sound_even_when_everything_else_is_silent() {
 #[test]
 fn the_longest_status_fits_one_line() {
     let s = Status {
-        size: Size::Round10, inner: true,
+        size: Size::Round10, inner: true, hidden: true, can_listen: true, strong: true, muscle: None,
         state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
         z_ohm: Some(9_999_999), rs_ohm: Some(9_999_999), battery: 100, left_s: 1_200, minutes: 20, settled: true,
         sound: Volume::NoClicks, lang: Lang::Uk, rest: true,
@@ -595,7 +603,7 @@ fn small_electrodes_get_less_current() {
     for size in Size::ALL {
         for w in (MIN_WIDTH_US..=MAX_WIDTH_US).step_by(10) {
             for hz in MIN_HZ..=MAX_HZ {
-                let ua = size.ceiling_ua(w, hz) as f64;
+                let ua = size.ceiling_ua(w, hz, board::SENSORY) as f64;
                 let rms = ua * (2.0 * w as f64 * 1e-6 * hz as f64).sqrt();
                 assert!(ua >= STEP_UA as f64 && ua <= ceiling_ua(w) as f64);
                 assert!(rms <= 2_000.0 * size.area_mm2() as f64 / 100.0, "{size:?} {w} {hz}");
@@ -612,7 +620,7 @@ fn small_electrodes_get_less_current() {
     assert_eq!(r.cmd("SET_SIZE:4"), Err(CommandError::Busy));
     // The fastest moment of a program counts, not its slow start.
     let p1 = Settings { size: Size::Round10, now: settings::Profile::preset(Mode::P1), ..Settings::default() };
-    assert_eq!(p1.ceiling_ua(), 7_500);
+    assert_eq!(p1.ceiling_ua(board::SENSORY), 7_500);
 }
 
 #[test]
@@ -723,5 +731,208 @@ fn the_output_is_rechecked_during_a_session() {
         r.spoil = |p, s| Some(if p.ua() == CHECK_UA { Sample { v_late_mv: 200, ..s } } else { s });
         r.run(100.0);
         assert_eq!((r.e.state(), r.why()), (State::Fault, Why::SelfCheck));
+    }
+}
+
+#[test]
+fn reading_a_muscle_lets_nothing_out() {
+    let mut r = Rig::new();
+    assert_eq!(r.cmd("LISTEN"), Err(CommandError::Unsupported), "a board without the input");
+    r.board(Board::V04);
+    assert_eq!(r.cmd("LISTEN"), Ok(()));
+    let mut muscle = sim::Muscle::default();
+    for (effort, seconds) in [(0.0, 5), (1.0, 4), (0.5, 2)] {
+        muscle.effort = effort;
+        for _ in 0..seconds * 1_000 {
+            r.run(0.001);
+            assert!(!r.e.output_on() && !r.e.electrodes_on() && !r.e.healthy());
+            r.e.heard(muscle.sample());
+        }
+    }
+    assert!(r.pulses.is_empty());
+    let percent = r.e.status(r.now).muscle.unwrap().percent().unwrap();
+    assert!((42..=58).contains(&percent), "{percent} % at half effort");
+    assert_eq!(r.cmd("SET_MODE:M1"), Err(CommandError::Busy));
+    r.e.button(Button::Back, r.now);
+    assert_eq!((r.e.state(), r.e.status(r.now).muscle), (State::Idle, None));
+    r.cmd("LISTEN").unwrap();
+    r.sense.usb = true;
+    r.run(0.01);
+    assert_eq!((r.e.state(), r.why()), (State::Idle, Why::Usb), "mains may reach the electrodes through USB");
+}
+
+#[test]
+fn a_session_after_reading_checks_the_output_as_always() {
+    let mut r = Rig::ready();
+    r.board(Board::V04);
+    r.cmd("LISTEN").unwrap();
+    r.run(1.0);
+    r.e.button(Button::Ok, r.now);
+    r.e.button(Button::Ok, r.now);
+    assert_eq!(r.e.state(), State::Checking);
+    r.run(2.5);
+    assert_eq!(r.e.state(), State::Running);
+}
+
+#[test]
+fn a_hidden_program_shows_itself_before_it_can_be_changed() {
+    let mut r = Rig::ready();
+    r.cmd("SET_MODE:M1").unwrap();
+    r.cmd("SET_HIDDEN:1").unwrap();
+    r.e.rotate(1, r.now);
+    let s = r.e.status(r.now);
+    assert_eq!((s.hidden, s.mode), (false, Mode::M1));
+    r.e.rotate(1, r.now);
+    assert_ne!(r.e.status(r.now).mode, Mode::M1);
+}
+
+#[test]
+fn a_hidden_program_is_not_given_away_by_its_sounds() {
+    let mut r = Rig::ready();
+    r.cmd("SET_MODE:M2").unwrap();
+    r.cmd("SET_HIDDEN:1").unwrap();
+    r.e.button(Button::Ok, r.now);
+    r.run(2.0);
+    r.e.rotate(6, r.now);
+    r.e.take_sound();
+    for _ in 0..14_000 {
+        r.run(0.001);
+        let s = r.e.take_sound();
+        assert!(!matches!(s, Some(Sound::Click { .. } | Sound::Cue | Sound::Rest)), "{s:?}");
+    }
+}
+
+/// Board 0.4 with the switch at 100 mA and large electrodes on moist skin.
+fn strong(released: bool, mode: Mode) -> Rig {
+    let mut r = Rig::ready();
+    r.cmd(&format!("SET_MODE:{}", mode.code())).unwrap();
+    r.board(Board::V04);
+    if released {
+        r.e.release_strong_range();
+    }
+    (r.skin, r.sense.strong, r.stage.strong) = (Skin::with(1.0, 0.7).under(8.0), true, true);
+    r.run(0.001);
+    r
+}
+
+#[test]
+fn strong_current_is_for_muscles_on_a_released_board_only() {
+    for (released, mode, runs) in [(false, Mode::E3, false), (true, Mode::S1, false), (true, Mode::P1, false), (true, Mode::E3, true)] {
+        let mut r = strong(released, mode);
+        r.run(0.01);
+        assert_eq!(r.why(), if runs { Why::Nothing } else { Why::Range }, "{mode:?}");
+        r.e.button(Button::Ok, r.now);
+        r.run(3.0);
+        assert_eq!(r.e.state() == State::Running, runs, "{mode:?}, released: {released}");
+        assert!(runs || r.pulses.is_empty());
+        assert!(runs || r.e.status(r.now).max_ua <= MAX_UA);
+    }
+}
+
+#[test]
+fn board_04_keeps_the_old_limits_until_the_switch_is_moved() {
+    let mut r = strong(true, Mode::E3);
+    (r.sense.strong, r.stage.strong) = (false, false);
+    r.run(0.01);
+    assert!(r.e.status(r.now).max_ua <= ceiling_ua(250));
+}
+
+#[test]
+fn a_strong_session_starts_at_zero_and_stays_under_the_ceiling() {
+    let mut r = strong(true, Mode::E3);
+    r.e.button(Button::Ok, r.now);
+    r.run(3.0);
+    assert_eq!((r.e.state(), r.amp()), (State::Running, 0));
+    let checks: Vec<u32> = r.pulses.iter().take(5).map(|(_, p)| p.ua()).collect();
+    assert_eq!(checks, [PROBE_UA, CHECK_UA, CHECK_UA, 30_000, 100_000]);
+    r.pulses.clear();
+    let max = r.e.status(r.now).max_ua;
+    assert!(max > 60_000 && max <= STRONG_MAX_UA, "{max}");
+    for _ in 0..300 {
+        r.e.rotate(1, r.now);
+        r.run(0.02);
+    }
+    let most = r.pulses.iter().map(|(_, p)| p.ua()).max().unwrap();
+    assert!(most > MAX_UA && most <= max, "{most}");
+    assert_eq!(r.e.state(), State::Running);
+}
+
+#[test]
+fn moving_the_switch_stops_a_session() {
+    let mut r = strong(true, Mode::E3);
+    r.e.button(Button::Ok, r.now);
+    r.run(3.0);
+    r.e.rotate(20, r.now);
+    (r.sense.strong, r.stage.strong) = (false, false);
+    r.run(0.002);
+    assert_eq!((r.e.state(), r.why(), r.amp()), (State::Idle, Why::RangeMoved, 0));
+}
+
+#[test]
+fn strong_check_pulses_never_reach_skin() {
+    // The relay has stuck: the "inner load" is a person.
+    for moisture in [0.1, 0.4, 0.7, 1.0] {
+        for contact in [0.3, 0.6, 1.0] {
+            for area in [1.0, 4.0, 8.0, 14.0] {
+                let mut r = strong(true, Mode::E3);
+                r.e.button(Button::Ok, r.now);
+                assert_eq!(r.e.state(), State::Checking);
+                let mut skin = Skin::with(contact, moisture).under(area);
+                for _ in 0..3_000 {
+                    r.now += 1_000;
+                    r.stage.advance(0.001, r.e.healthy());
+                    r.e.tick(Sense { rail_mv: r.stage.rail_mv as u32, strong: true, ..Sense::GOOD }, r.now);
+                    if r.e.state() != State::Checking {
+                        break;
+                    }
+                    if let Some(p) = r.e.next_pulse(r.now) {
+                        assert!(p.ua() <= CHECK_UA, "{} µA into skin {moisture} {contact} {area}", p.ua());
+                        let s = skin.pulse(p, Board::V04, true);
+                        r.e.measured(p, Some(s), r.now);
+                    }
+                }
+                assert_eq!(r.why(), Why::SelfCheck);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_switch_that_lies_is_caught_on_the_inner_load() {
+    // It reads 30 mA, but the 100 mA resistor is in the circuit: about three
+    // times the current flows, and the current reading hides it.
+    let mut r = strong(true, Mode::E3);
+    r.sense.strong = false;
+    r.run(0.001);
+    r.spoil = |_, s| Some(Sample { v_early_mv: s.v_early_mv * 3, v_late_mv: s.v_late_mv * 3, v_minus_mv: s.v_minus_mv * 3, ..s });
+    r.stage.strong = false;
+    r.e.button(Button::Ok, r.now);
+    r.run(3.0);
+    assert_eq!(r.why(), Why::SelfCheck);
+}
+
+#[test]
+fn every_board_measures_what_it_sets() {
+    for (board, strong, top) in [(Board::V03, false, MAX_UA), (Board::V04, false, MAX_UA), (Board::V04, true, STRONG_MAX_UA)] {
+        let scale = board.scale(strong);
+        for ua in (500..=top).step_by(500) {
+            let code = scale.dac_code(ua);
+            // The top of 0.3 is the end of its DAC, a hair below 30 mA.
+            let out = code as f64 * 3.3e9 / 4_095.0 / scale.set_mohm as f64;
+            assert!(out <= ua as f64 && ua as f64 - out < 130.0, "{board:?} {ua} {out}");
+            let counts = (out * scale.sense_mohm as f64 / 3.3e9 * 4_095.0) as u16;
+            assert!(scale.sense_ua(counts).abs_diff(ua) < 180, "{board:?} {ua}");
+        }
+    }
+}
+
+#[test]
+fn firmware_for_one_board_refuses_the_other() {
+    // The supply is read through different dividers.
+    for (firmware, board, mv) in [(Board::V03, Board::V04, 70_000u32), (Board::V04, Board::V03, 24_000)] {
+        let (up, down) = board.scale(false).rail;
+        let counts = (mv * down / up * 4_095 / 3_300) as u16;
+        let seen = firmware.scale(false).rail_mv(counts);
+        assert!(!firmware.rail_mv().contains(&seen), "{firmware:?} sees {seen} mV on {board:?}");
     }
 }

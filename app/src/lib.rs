@@ -2,12 +2,14 @@
 //! and the frame around the views.
 mod atlas;
 mod base;
+mod blind;
 mod body;
 mod canvas;
 mod control;
 mod demo;
 mod device;
 mod lab;
+mod listen;
 mod muscles;
 mod needs;
 mod points;
@@ -20,9 +22,9 @@ mod viewer;
 
 use bioreso_core::{
     pairing::{Key, Signer},
-    protocol::{Command, CommandError, LineReader},
+    protocol::{parse_reading, Command, CommandError, LineReader},
     screen::Page,
-    Button, Lang, Sound, State, Status, Why,
+    Button, Lang, Mode, Sound, State, Status, Why,
 };
 use demo::Demo;
 use leptos::{html::Canvas, prelude::*};
@@ -115,8 +117,11 @@ pub struct App {
     pub trials: RwSignal<Vec<lab::Trial>>,
     pub active: RwSignal<Option<lab::Active>>,
     pub notes: RwSignal<Vec<notes::Note>>,
-    /// The diary opens at the notes rather than at the trials.
-    pub noting: RwSignal<bool>,
+    pub diary: RwSignal<lab::Diary>,
+    /// Two modes under comparison, with their names kept secret.
+    pub blind: RwSignal<Option<blind::Blind>>,
+    /// The muscle page shows the reading rather than the programs.
+    pub reading: RwSignal<bool>,
     /// Body zone chosen in the lab, or handed to it by the point map.
     pub zone: RwSignal<lab::Zone>,
 }
@@ -183,7 +188,9 @@ impl App {
             trials: RwSignal::new(lab::load()),
             active: RwSignal::new(None),
             notes: RwSignal::new(notes::load()),
-            noting: RwSignal::new(false),
+            diary: RwSignal::new(lab::Diary::Trials),
+            blind: RwSignal::new(blind::load()),
+            reading: RwSignal::new(false),
             zone: RwSignal::new(lab::Zone::LowerBack),
         }
     }
@@ -193,6 +200,11 @@ impl App {
     }
 
     pub fn say(self, (uk, en): Both) -> &'static str { self.t(uk, en) }
+
+    /// The program, unless it is a secret for now.
+    pub fn mode(self) -> Option<Mode> { self.status.with(|s| s.filter(|s| !s.hidden).map(|s| s.mode)) }
+
+    pub fn hidden(self) -> bool { self.status.with(|s| s.is_some_and(|s| s.hidden)) }
 
     pub fn english(self) -> bool { self.lang.get() == Lang::En }
 
@@ -321,6 +333,11 @@ impl App {
         });
     }
 
+    /// Moves the current switch of the demo device.
+    pub fn switch(self, strong: bool) {
+        self.touch(|d| d.switch(strong));
+    }
+
     pub fn press(self, b: Button) {
         self.touch(|d| d.press(b));
     }
@@ -341,6 +358,11 @@ impl App {
             if let Some(e) = CommandError::ALL.into_iter().find(|e| e.code() == code) {
                 self.notice.set(Some(explain(e)));
             }
+            return;
+        }
+        // Between statuses only the reading itself is sent.
+        if let Some(r) = line.strip_prefix("EMG:").and_then(parse_reading) {
+            self.status.update(|s| if let Some(s) = s { if s.state == State::Listening { s.muscle = Some(r) } });
             return;
         }
         let Some(s) = Status::parse(line) else { return };

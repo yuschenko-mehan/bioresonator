@@ -18,5 +18,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal --target thumbv7em-none-eabihf && rustup default stable
-      - run: cargo build --release --locked
+      - run: cargo build --release --locked && cargo build --release --locked --features board04
         working-directory: firmware
