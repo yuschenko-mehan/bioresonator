@@ -287,3 +287,4 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--
 .effort svg{width:100%;height:80px;margin-block:14px}.effort svg path{stroke-width:3;vector-effect:non-scaling-stroke}.effort>button+button{width:100%;margin-top:10px}
 .listen .hands{margin-top:18px}.listen h2{margin-top:28px}.spots-of{display:grid;gap:10px;margin-bottom:18px}.spots-of strong{display:block}
 .outcome ul{margin-block:8px}.outcome li{padding-block:4px}
+.muscles>h2{margin-top:32px}.muscles>.pick{margin-bottom:24px}
