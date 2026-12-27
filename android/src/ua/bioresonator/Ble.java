@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.UUID;
 
 /** Serial link to the JDY-23: service FFE0, characteristic FFE1. */
@@ -63,7 +64,11 @@ class Ble {
             @Override
             public void run() {
                 if (port == null) return;
-                queue.add(text.getBytes(StandardCharsets.UTF_8));
+                // One packet carries 20 bytes; a signed command needs two.
+                byte[] all = text.getBytes(StandardCharsets.UTF_8);
+                for (int i = 0; i < all.length; i += 20) {
+                    queue.add(Arrays.copyOfRange(all, i, Math.min(i + 20, all.length)));
+                }
                 next();
             }
         });

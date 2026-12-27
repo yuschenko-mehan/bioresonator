@@ -1,9 +1,10 @@
 //! Whole sessions on a virtual skin, plus the safety rules one by one.
-use bioreso_core::{limits::*, protocol::*, sim::Skin, *};
+use bioreso_core::{limits::*, pairing::{Key, Signer}, protocol::*, screen::Page, sim::{Skin, Stage}, *};
 
 struct Rig {
     e: Engine,
     skin: Skin,
+    stage: Stage,
     sense: Sense,
     now: u64,
     pulses: Vec<(u64, Pulse)>,
@@ -13,29 +14,35 @@ struct Rig {
 
 impl Rig {
     fn new() -> Rig {
-        Rig { e: Engine::new(Settings::default()), skin: Skin::default(), sense: Sense::GOOD, now: 0, pulses: vec![], spoil: |_, s| Some(s) }
+        Rig { e: Engine::new(Settings::default()), skin: Skin::default(), stage: Stage::default(), sense: Sense::GOOD, now: 0, pulses: vec![], spoil: |_, s| Some(s) }
     }
     fn ready() -> Rig {
         let mut r = Rig::new();
         r.e.button(Button::Ok, 0); // splash
         r.e.button(Button::Ok, 0); // contraindications
+        r.e.rotate(4, 0);
+        r.e.button(Button::Ok, 0); // electrodes, 5 × 5 cm
         r
     }
     fn running() -> Rig {
         let mut r = Rig::ready();
         r.e.button(Button::Ok, r.now);
-        r.run(1.5);
+        r.run(2.0);
         assert_eq!(r.e.state(), State::Running);
+        r.pulses.clear();
         r
     }
     fn run(&mut self, seconds: f32) {
         let end = self.now + (seconds * 1e6) as u64;
         while self.now < end {
             self.now += 1_000;
-            self.e.tick(self.sense, self.now);
+            self.stage.advance(0.001, self.e.healthy());
+            // A test that sets the rail itself wants exactly that.
+            let rail_mv = self.sense.rail_mv.min(self.stage.rail_mv as u32);
+            self.e.tick(Sense { rail_mv, ..self.sense }, self.now);
             if let Some(p) = self.e.next_pulse(self.now) {
                 self.pulses.push((self.now, p));
-                let s = (self.spoil)(p, self.skin.pulse(p));
+                let s = (self.spoil)(p, self.stage.pulse(p, &mut self.skin, self.e.electrodes_on()));
                 self.e.measured(p, s, self.now);
             }
             let ua = self.amp();
@@ -217,7 +224,7 @@ fn phone_start_needs_a_press_on_the_device() {
     assert_eq!((r.e.state(), r.why()), (State::Idle, Why::NotConfirmed));
     r.cmd("START").unwrap();
     r.e.button(Button::Ok, r.now);
-    assert_eq!(r.e.state(), State::Probing);
+    assert_eq!(r.e.state(), State::Checking);
 }
 
 #[test]
@@ -430,7 +437,9 @@ fn every_mode_keeps_the_limits_and_finishes_its_session() {
         assert!(real.iter().all(|(_, p)| p.ua() <= ceiling_ua(s.width_us) && p.ua() * p.width_us() as u32 / 1_000 <= MAX_PHASE_NC));
         assert!(r.pulses.windows(2).all(|w| w[1].0 - w[0].0 >= 1_000_000 / MAX_HZ as u64 * 3 / 4), "{m:?}");
         // Contact is checked at least every 0.1 s, whatever the program does.
-        assert!(r.pulses.windows(2).all(|w| w[1].0 - w[0].0 <= 102_000), "{m:?}");
+        // A visit to the inner load adds the travel of the relay, once a minute.
+        let late: Vec<_> = r.pulses.windows(2).map(|w| w[1].0 - w[0].0).filter(|gap| *gap > 102_000).collect();
+        assert!(late.len() <= 4 && late.iter().all(|gap| *gap <= 123_000), "{m:?} {late:?}");
     }
 }
 
@@ -539,9 +548,180 @@ fn alarms_sound_even_when_everything_else_is_silent() {
 #[test]
 fn the_longest_status_fits_one_line() {
     let s = Status {
+        size: Size::Round10, inner: true,
         state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
         z_ohm: Some(9_999_999), rs_ohm: Some(9_999_999), battery: 100, left_s: 1_200, minutes: 20, settled: true,
         sound: Volume::NoClicks, lang: Lang::Uk, rest: true,
     };
     assert_eq!(Status::parse(&s.encode()), Some(s), "{} bytes", s.encode().len());
+}
+
+#[test]
+fn a_stranger_can_only_stop() {
+    let mut r = Rig::running();
+    r.e.rotate(4, r.now);
+    let locked = Reply::Refused(CommandError::Locked);
+    for line in ["SET_AMP:2.5", "START", "PING", "GET_STATUS", "SET_AMP:2.5#1#00000000", "SET_MODE:E3"] {
+        assert_eq!(r.e.line(line, 1, r.now), locked);
+    }
+    assert_eq!(r.amp(), 2_000);
+    assert_eq!(r.e.line("HELLO:1", 1, r.now), Reply::Refused(CommandError::Busy), "no code over a running session");
+    r.e.line("STOP", 1, r.now);
+    assert_eq!(r.e.state(), State::Idle);
+}
+
+#[test]
+fn the_code_on_the_screen_opens_the_device() {
+    let mut r = Rig::ready();
+    let Reply::Salt(salt) = r.e.line("HELLO:000000ff", 42 << 32 | 9, r.now) else { panic!() };
+    assert_eq!(r.e.page(), Page::Code(42));
+    let mut phone = Signer::new(Key::new(42, 0xff, salt));
+    assert_eq!(r.e.line(&phone.sign("PING"), 1, r.now), Reply::Quiet);
+    assert_eq!(r.e.page(), Page::Main);
+    assert_eq!(r.e.line(&phone.sign("START"), 1, r.now), Reply::Done);
+    r.e.button(Button::Ok, r.now);
+    // Signed or not, a phone still has to stay in touch.
+    r.run(4.0);
+    assert_eq!((r.e.state(), r.why()), (State::Idle, Why::LinkLost));
+
+    // Any button puts a code away and does nothing else.
+    r.e.line("HELLO:1", 7 << 32, r.now);
+    r.e.button(Button::Ok, r.now);
+    assert_eq!((r.e.page(), r.e.state()), (Page::Main, State::Idle));
+}
+
+#[test]
+fn small_electrodes_get_less_current() {
+    for size in Size::ALL {
+        for w in (MIN_WIDTH_US..=MAX_WIDTH_US).step_by(10) {
+            for hz in MIN_HZ..=MAX_HZ {
+                let ua = size.ceiling_ua(w, hz) as f64;
+                let rms = ua * (2.0 * w as f64 * 1e-6 * hz as f64).sqrt();
+                assert!(ua >= STEP_UA as f64 && ua <= ceiling_ua(w) as f64);
+                assert!(rms <= 2_000.0 * size.area_mm2() as f64 / 100.0, "{size:?} {w} {hz}");
+            }
+        }
+    }
+    let mut r = Rig::ready();
+    r.cmd("SET_SIZE:0").unwrap();
+    assert_eq!(r.e.status(0).max_ua, 12_000);
+    r.e.button(Button::Ok, r.now);
+    r.run(2.0);
+    r.e.rotate(100, r.now);
+    assert_eq!(r.amp(), 12_000);
+    assert_eq!(r.cmd("SET_SIZE:4"), Err(CommandError::Busy));
+    // The fastest moment of a program counts, not its slow start.
+    let p1 = Settings { size: Size::Round10, now: settings::Profile::preset(Mode::P1), ..Settings::default() };
+    assert_eq!(p1.ceiling_ua(), 7_500);
+}
+
+#[test]
+fn the_self_check_runs_before_the_electrodes_are_connected() {
+    let mut r = Rig::ready();
+    r.e.button(Button::Ok, r.now);
+    while r.e.state() == State::Checking {
+        assert!(!r.e.electrodes_on());
+        r.run(0.001);
+    }
+    let ua: Vec<_> = r.pulses.iter().map(|(_, p)| p.ua()).collect();
+    assert_eq!(ua, [PROBE_UA, CHECK_UA, CHECK_UA, CHECK_UA, CHECK_UA]);
+    let connected = r.now;
+    r.run(0.1);
+    assert!(r.pulses[5].0 >= connected + RELAY_US - 1_000);
+}
+
+#[test]
+fn a_failed_self_check_never_reaches_the_electrodes() {
+    let broken = [
+        Stage { stuck: true, ..Stage::default() },
+        Stage { weak: true, ..Stage::default() },
+        Stage { shorted: true, ..Stage::default() },
+    ];
+    for stage in broken {
+        let mut r = Rig::ready();
+        r.stage = stage;
+        r.e.button(Button::Ok, r.now);
+        for _ in 0..5_000 {
+            r.run(0.001);
+            assert!(!r.e.electrodes_on(), "{stage:?} at {}", r.now);
+        }
+        assert_eq!((r.e.state(), r.why()), (State::Fault, Why::SelfCheck), "{stage:?}");
+        // Without the relay the first weak pulse meets skin, not 1 kΩ.
+        assert!(r.pulses.iter().all(|(_, p)| !stage.shorted || p.ua() == PROBE_UA));
+    }
+}
+
+#[test]
+fn a_switch_that_fails_during_a_session_is_noticed() {
+    let mut r = Rig::running();
+    r.e.rotate(4, r.now);
+    r.run(0.5);
+    r.stage.shorted = true;
+    r.run(0.1);
+    assert_eq!((r.e.state(), r.why()), (State::Fault, Why::Switch));
+}
+
+#[test]
+fn healthy_skin_never_looks_like_a_broken_switch() {
+    for contact in [0.1, 0.3, 0.8, 1.0] {
+        for moisture in [0.0, 0.3, 0.7, 1.0] {
+            for width_us in [50, 100, 300] {
+                let mut r = Rig::ready();
+                r.skin = Skin::with(contact, moisture);
+                r.cmd(&format!("SET_WIDTH:{width_us}")).unwrap();
+                r.e.button(Button::Ok, r.now);
+                r.run(3.0);
+                r.e.rotate(10, r.now);
+                r.run(3.0);
+                assert_ne!(r.e.state(), State::Fault, "{contact} {moisture} {width_us}: {:?}", r.why());
+            }
+        }
+    }
+}
+
+#[test]
+fn a_mock_body_gets_everything_and_the_electrodes_nothing() {
+    for mode in Mode::ALL {
+        let mut r = Rig::ready();
+        r.skin.contact = 0.0; // nobody is there
+        r.cmd(&format!("SET_MODE:{}", mode.code())).unwrap();
+        r.cmd("SET_INNER:1").unwrap();
+        r.e.button(Button::Ok, r.now);
+        for i in 0..200 {
+            r.run(0.1);
+            assert!(!r.e.electrodes_on());
+            if i == 30 {
+                r.e.rotate(6, r.now);
+            }
+        }
+        let s = r.e.status(r.now);
+        assert_eq!((s.state, s.z_ohm.map(|z| z.div_ceil(100))), (State::Running, Some(10)), "{mode:?}");
+        assert!(r.pulses.iter().any(|(_, p)| p.ua() == 3_000), "{mode:?}");
+    }
+}
+
+#[test]
+fn the_output_is_rechecked_during_a_session() {
+    for (mode, within) in [(Mode::S1, 61.0), (Mode::M2, 73.0)] {
+        let mut r = Rig::ready();
+        r.cmd(&format!("SET_MODE:{}", mode.code())).unwrap();
+        r.e.button(Button::Ok, r.now);
+        r.run(2.0);
+        r.e.rotate(4, r.now);
+        r.pulses.clear();
+        let (mut away, mut visits) = (0, 0);
+        for _ in 0..(within * 1_000.0) as u32 {
+            r.run(0.001);
+            visits += (away == 0 && !r.e.electrodes_on()) as u32;
+            away = if r.e.electrodes_on() { 0 } else { away + 1 };
+            assert!(away <= 25, "{away} ms on the inner load");
+        }
+        assert_eq!(visits, 1, "{mode:?}");
+        assert_eq!(r.pulses.iter().filter(|(_, p)| p.ua() == CHECK_UA).count(), 1);
+        assert_eq!((r.e.state(), r.amp()), (State::Running, 2_000), "the session goes on as it was");
+        // This short cannot be seen on skin, only on the inner load.
+        r.spoil = |p, s| Some(if p.ua() == CHECK_UA { Sample { v_late_mv: 200, ..s } } else { s });
+        r.run(100.0);
+        assert_eq!((r.e.state(), r.why()), (State::Fault, Why::SelfCheck));
+    }
 }

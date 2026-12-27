@@ -19,21 +19,27 @@ pub const HEIGHT: u32 = 240;
 pub enum Page {
     Splash,
     Safety,
+    /// Which electrodes are used today.
+    Electrodes,
     Main,
     Menu { row: u8, editing: bool },
+    /// Six digits to type into the phone.
+    Code(u32),
 }
 
-const ROWS: u8 = 5;
+const ROWS: u8 = 7;
 
 impl Engine {
     /// A button on a page while nothing is running. True asks for a start.
     pub(crate) fn page_button(&mut self, button: Button) -> bool {
         self.page = match (self.page, button) {
             (Page::Splash, Button::Ok) => Page::Safety,
-            (Page::Safety, Button::Ok) => {
+            (Page::Safety, Button::Ok) => Page::Electrodes,
+            (Page::Electrodes, Button::Ok) => {
                 self.ready = true;
                 Page::Main
             }
+            (Page::Electrodes, Button::Back) => Page::Safety,
             (Page::Safety, Button::Back) => Page::Splash,
             (Page::Main, Button::Ok) => return true,
             (Page::Main, Button::Menu) => Page::Menu { row: 0, editing: false },
@@ -52,7 +58,8 @@ impl Engine {
         };
         match self.page {
             Page::Splash => self.edit(|s| if clicks % 2 != 0 { s.lang = s.lang.other() }),
-            Page::Safety => {}
+            Page::Safety | Page::Code(_) => {}
+            Page::Electrodes => self.edit(|s| s.size = s.size.shifted(clicks)),
             Page::Main => {
                 let mode = self.settings.now.mode.shifted(clicks);
                 self.edit(|s| {
@@ -64,12 +71,15 @@ impl Engine {
                 let row = (row as i32 + clicks as i32).rem_euclid(ROWS as i32) as u8;
                 self.page = Page::Menu { row, editing: false };
             }
+            // Not a setting to keep: a device just switched on always means a body.
+            Page::Menu { row: 6, editing: true } => self.inner ^= clicks % 2 != 0 && self.has_self_check(),
             Page::Menu { row, editing: true } => self.edit(|s| match row {
                 0 => s.now.minutes = step(s.now.minutes as u16, 1, MIN_MINUTES as u16, MAX_MINUTES as u16) as u8,
                 1 => s.now.width_us = step(s.now.width_us, 10, MIN_WIDTH_US, MAX_WIDTH_US),
                 2 if !s.now.mode.rate_is_fixed() => s.now.hz = step(s.now.hz, 5, MIN_HZ, MAX_HZ),
                 2 => {}
-                3 => s.sound = s.sound.shifted(clicks),
+                3 => s.size = s.size.shifted(clicks),
+                4 => s.sound = s.sound.shifted(clicks),
                 _ => if clicks % 2 != 0 { s.lang = s.lang.other() },
             }),
         }
@@ -115,6 +125,8 @@ struct Shown {
     side: (Option<u32>, Option<u32>, bool),
     bottom: (Why, State, bool),
     sound: Volume,
+    size: crate::Size,
+    inner: bool,
 }
 
 /// Resistance chart: a sweep, like a bedside monitor, so each new point costs
@@ -146,9 +158,11 @@ impl Screen {
             side: (s.z_ohm.map(round), s.rs_ohm.map(round), s.settled),
             bottom: (s.why, s.state, s.rest),
             sound: s.sound,
+            size: s.size,
+            inner: s.inner,
         };
         let old = self.shown;
-        let live = |st: State| matches!(st, State::Probing | State::Running);
+        let live = |st: State| matches!(st, State::Checking | State::Probing | State::Running);
         let fresh = old.is_none_or(|o| {
             o.page != now_shown.page || o.lang != now_shown.lang || live(o.top.0) != live(s.state)
                 || (o.top.0 != s.state && !live(s.state))
@@ -160,6 +174,8 @@ impl Screen {
         match page {
             Page::Splash => splash(d, s.lang),
             Page::Safety => if fresh { safety(d, s.lang) } else { Ok(()) },
+            Page::Electrodes => electrodes(d, s),
+            Page::Code(code) => if fresh { code_page(d, s.lang, code) } else { Ok(()) },
             Page::Menu { row, editing } => menu(d, s, row, editing),
             Page::Main => {
                 if fresh {
@@ -170,7 +186,7 @@ impl Screen {
                     top(d, s)?;
                 }
                 if !live(s.state) {
-                    if changed(|a, b| a.middle == b.middle && a.bottom == b.bottom) {
+                    if changed(|a, b| a.middle == b.middle && a.bottom == b.bottom && a.inner == b.inner) {
                         resting(d, s)?;
                     }
                     return Ok(());
@@ -258,6 +274,31 @@ fn safety<D: DrawTarget<Color = Rgb565>>(d: &mut D, lang: Lang) -> Result<(), D:
     text(d, &HEAD, lang.pick("Ручка: нічого з цього", "Knob: none of these"), 160, 220, Mid, BG)
 }
 
+fn electrodes<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
+    let l = s.lang;
+    fill(d, 0, 0, WIDTH, HEIGHT, BG)?;
+    text(d, &HEAD, l.pick("Менший з електродів:", "The smaller electrode:"), 160, 24, Mid, CORAL)?;
+    text(d, &LARGE, s.size.name(l), 160, 82, Mid, INK)?;
+    let mut t = heapless::String::<48>::new();
+    let _ = write!(t, "{} {} {}", l.pick("Струм до", "Current up to"), Ma(s.max_ua), l.pick("мА", "mA"));
+    text(d, &HEAD, &t, 160, 130, Mid, INK)?;
+    text(d, &BODY, l.pick("Поверніть, щоб змінити", "Turn to change"), 160, 166, Mid, DIM)?;
+    fill(d, 0, 200, WIDTH, 40, BLUE)?;
+    text(d, &HEAD, l.pick("Ручка: так, саме такі", "Knob: yes, these"), 160, 220, Mid, BG)
+}
+
+fn code_page<D: DrawTarget<Color = Rgb565>>(d: &mut D, l: Lang, code: u32) -> Result<(), D::Error> {
+    fill(d, 0, 0, WIDTH, HEIGHT, BG)?;
+    text(d, &HEAD, l.pick("Код для телефона", "Code for the phone"), 160, 28, Mid, CORAL)?;
+    let mut t = heapless::String::<8>::new();
+    let _ = write!(t, "{:03} {:03}", code / 1_000, code % 1_000);
+    text(d, &HUGE, &t, 160, 92, Mid, INK)?;
+    text(d, &BODY, l.pick("Введіть його в застосунку.", "Type it into the app."), 160, 150, Mid, INK)?;
+    text(d, &BODY, l.pick("Не ваш телефон? Закрийте.", "Not your phone? Close this."), 160, 174, Mid, DIM)?;
+    fill(d, 0, 200, WIDTH, 40, PANEL)?;
+    text(d, &HEAD, l.pick("Кнопка: закрити", "Any button: close"), 160, 220, Mid, INK)
+}
+
 fn top<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
     let (bg, ink) = match s.state {
         State::Running => (CORAL, BG),
@@ -303,7 +344,10 @@ fn resting<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D
     let us = l.pick("мкс", "us");
     let _ = write!(t, "{} {us}   {}   {} {}", s.width_us, rate(s), s.minutes, l.pick("хв", "min"));
     text(d, &BODY, &t, 160, 128, Mid, DIM)?;
-    text(d, &BODY, l.why(s.why), 160, 164, Mid, INK)?;
+    text(d, &BODY, l.why(s.why), 160, 156, Mid, INK)?;
+    if s.inner {
+        text(d, &BODY, l.pick("Імітація тіла: електроди вимкнено", "Mock body: electrodes are off"), 160, 182, Mid, BLUE)?;
+    }
     fill(d, 0, 200, WIDTH, 40, CORAL)?;
     text(d, &HEAD, l.pick("Ручка: старт", "Knob: start"), 160, 220, Mid, BG)
 }
@@ -339,7 +383,7 @@ fn text_width(font: &FontRenderer, s: &str) -> i32 {
 
 fn side<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
     fill(d, 190, 32, 130, 76, BG)?;
-    text(d, &BODY, s.lang.pick("Опір тіла", "Resistance"), 310, 44, Right, DIM)?;
+    text(d, &BODY, if s.inner { s.lang.pick("Імітація", "Mock body") } else { s.lang.pick("Опір тіла", "Resistance") }, 310, 44, Right, DIM)?;
     let mut t = heapless::String::<24>::new();
     let _ = match s.z_ohm.map(round) {
         Some(z) if z >= 1_000 => write!(t, "{}.{} {}", z / 1_000, z % 1_000 / 100, s.lang.pick("кОм", "kohm")),
@@ -363,6 +407,10 @@ fn footer<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D:
     fill(d, 0, 200, WIDTH, 40, PANEL)?;
     let msg = if s.why != Why::Nothing {
         s.lang.why(s.why)
+    } else if s.inner && s.state == State::Running {
+        s.lang.pick("Імітація. Кнопка: стоп", "Mock body. Button: stop")
+    } else if s.state == State::Checking {
+        s.lang.pick("Перевіряю сам себе", "Checking myself")
     } else if s.state == State::Probing {
         s.lang.pick("Притисніть електроди", "Press the electrodes")
     } else if s.rest {
@@ -378,10 +426,10 @@ fn menu<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status, row: u8, editing: 
     fill(d, 0, 0, WIDTH, HEIGHT, BG)?;
     text(d, &HEAD, l.pick("Налаштування", "Settings"), 12, 18, Left, CORAL)?;
     for i in 0..ROWS {
-        let y = 36 + i as i32 * 34;
+        let y = 36 + i as i32 * 25;
         let on = i == row;
         if on {
-            fill(d, 0, y, WIDTH, 32, if editing { BLUE } else { PANEL })?;
+            fill(d, 0, y, WIDTH, 24, if editing { BLUE } else { PANEL })?;
         }
         let ink = if on && editing { BG } else { INK };
         let mut t = heapless::String::<24>::new();
@@ -389,11 +437,13 @@ fn menu<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status, row: u8, editing: 
             0 => (l.pick("Час сеансу", "Session time"), write!(t, "{} {}", s.minutes, l.pick("хв", "min"))),
             1 => (l.pick("Довжина фази", "Phase width"), write!(t, "{} {}", s.width_us, l.pick("мкс", "us"))),
             2 => (l.pick("Частота", "Frequency"), t.push_str(&rate(s)).map_err(|_| core::fmt::Error)),
-            3 => (l.pick("Звук", "Sound"), write!(t, "{}", l.volume(s.sound))),
+            3 => (l.pick("Електроди", "Electrodes"), write!(t, "{}", s.size.name(l))),
+            4 => (l.pick("Звук", "Sound"), write!(t, "{}", l.volume(s.sound))),
+            6 => (l.pick("Струм іде", "Current goes"), write!(t, "{}", if s.inner { l.pick("в імітацію тіла", "into a mock body") } else { l.pick("в електроди", "to electrodes") })),
             _ => (l.pick("Мова", "Language"), write!(t, "{}", l.pick("Українська", "English"))),
         };
-        text(d, &HEAD, name, 12, y + 16, Left, ink)?;
-        text(d, &HEAD, &t, 308, y + 16, Right, ink)?;
+        text(d, &HEAD, name, 12, y + 12, Left, ink)?;
+        text(d, &HEAD, &t, 308, y + 12, Right, ink)?;
     }
     text(d, &BODY, l.pick("Ручка: змінити   Меню: вийти", "Knob: change   Menu: exit"), 160, 224, Mid, DIM)
 }
@@ -426,11 +476,16 @@ mod tests {
             for v in Volume::ALL {
                 fits(&HEAD, l.volume(v), 200);
             }
+            for s in crate::Size::ALL {
+                fits(&LARGE, s.name(l), 312);
+                fits(&HEAD, s.name(l), 180);
+            }
             for w in l.warnings() {
                 fits(&BODY, w, 286);
             }
         }
         fits(&LARGE, "Біорезонатор", 312);
         fits(&HUGE, "30.0", 140);
+        fits(&HUGE, "000 000", 312);
     }
 }

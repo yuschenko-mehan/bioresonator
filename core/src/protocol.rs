@@ -2,11 +2,13 @@
 //!
 //! One command per line. Current is in milliamperes, because the output stage
 //! regulates current; the volts in the first spec no longer apply.
-use crate::{engine::*, limits::*, Lang, Mode, Volume};
+use crate::{engine::*, limits::*, Lang, Mode, Size, Volume};
 use core::fmt::Write;
 use heapless::String;
 
-pub type Line = String<160>;
+/// Room for the longest status, or for a command with its signature.
+pub type Line = String<LINE>;
+const LINE: usize = 192;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Command {
@@ -21,6 +23,9 @@ pub enum Command {
     SetTime(u8),
     SetSound(Volume),
     SetLang(Lang),
+    SetSize(Size),
+    /// Imitate the body: run on the load inside, electrodes disconnected.
+    SetInner(bool),
     SaveProfile(u8),
     LoadProfile(u8),
 }
@@ -41,11 +46,13 @@ pub enum CommandError {
     Blocked,
     /// Arbitrary waves are deliberately not implemented.
     Unsupported,
+    /// The phone has not shown that it knows the code on the screen.
+    Locked,
 }
 
 impl CommandError {
-    pub const ALL: [CommandError; 7] =
-        [Self::Bad, Self::Busy, Self::NotReady, Self::TooFast, Self::Resting, Self::Blocked, Self::Unsupported];
+    pub const ALL: [CommandError; 8] =
+        [Self::Bad, Self::Busy, Self::NotReady, Self::TooFast, Self::Resting, Self::Blocked, Self::Unsupported, Self::Locked];
     pub const fn code(self) -> &'static str {
         match self {
             Self::Bad => "BAD",
@@ -55,6 +62,7 @@ impl CommandError {
             Self::Resting => "RESTING",
             Self::Blocked => "BLOCKED",
             Self::Unsupported => "UNSUPPORTED",
+            Self::Locked => "LOCKED",
         }
     }
 }
@@ -85,6 +93,9 @@ impl Command {
             }
             ("SET_LANG", Some("UK")) => Command::SetLang(Lang::Uk),
             ("SET_LANG", Some("EN")) => Command::SetLang(Lang::En),
+            ("SET_SIZE", Some(a)) => Command::SetSize(a.parse().ok().and_then(Size::from_number).ok_or(Bad)?),
+            ("SET_INNER", Some("0")) => Command::SetInner(false),
+            ("SET_INNER", Some("1")) => Command::SetInner(true),
             ("SAVE_PROFILE", Some(a)) => Command::SaveProfile(slot(a)?),
             ("LOAD_PROFILE", Some(a)) => Command::LoadProfile(slot(a)?),
             ("SET_WAVE", _) => return Err(CommandError::Unsupported),
@@ -107,6 +118,8 @@ impl Command {
             Command::SetTime(v) => write!(s, "SET_TIME:{v}"),
             Command::SetSound(v) => write!(s, "SET_SOUND:{}", *v as u8),
             Command::SetLang(l) => write!(s, "SET_LANG:{}", l.code()),
+            Command::SetSize(v) => write!(s, "SET_SIZE:{}", *v as u8),
+            Command::SetInner(v) => write!(s, "SET_INNER:{}", *v as u8),
             Command::SaveProfile(n) => write!(s, "SAVE_PROFILE:{n}"),
             Command::LoadProfile(n) => write!(s, "LOAD_PROFILE:{n}"),
         };
@@ -160,6 +173,9 @@ pub struct Status {
     pub lang: Lang,
     /// Between two contractions.
     pub rest: bool,
+    pub size: Size,
+    /// The current goes through the load inside, not through a body.
+    pub inner: bool,
 }
 
 impl Status {
@@ -167,10 +183,10 @@ impl Status {
         let mut s = Line::new();
         let _ = write!(
             s,
-            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{}",
+            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{};SIZE:{};INNER:{}",
             self.state.code(), self.why.code(), self.mode.code(), Ma(self.amp_ua), Ma(self.max_ua),
             self.width_us, self.hz, self.z_ohm.unwrap_or(0), self.rs_ohm.unwrap_or(0), self.battery,
-            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8,
+            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8, self.size as u8, self.inner as u8,
         );
         s
     }
@@ -198,14 +214,43 @@ impl Status {
             sound: Volume::from_number(get("SND")?.parse().ok()?)?,
             lang: Lang::parse(get("LANG")?)?,
             rest: flag("REST")?,
+            inner: flag("INNER")?,
+            size: Size::from_number(get("SIZE")?.parse().ok()?)?,
         })
+    }
+}
+
+/// What the device answers to one line from the phone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reply {
+    /// Pings are frequent and need no answer.
+    Quiet,
+    Done,
+    /// A code is on the screen; this is the salt that goes with it.
+    Salt(u32),
+    Refused(CommandError),
+}
+
+impl Reply {
+    /// Whether the line came from the phone that knows the code.
+    pub const fn trusted(self) -> bool { !matches!(self, Reply::Salt(_) | Reply::Refused(CommandError::Locked)) }
+
+    pub fn encode(self) -> Option<Line> {
+        let mut s = Line::new();
+        let _ = match self {
+            Reply::Quiet => return None,
+            Reply::Done => write!(s, "OK"),
+            Reply::Salt(v) => write!(s, "CODE:{v:08x}"),
+            Reply::Refused(e) => write!(s, "ERROR:{}", e.code()),
+        };
+        Some(s)
     }
 }
 
 /// Collects bytes into lines. Bluetooth delivers them in arbitrary pieces.
 #[derive(Default)]
 pub struct LineReader {
-    buf: heapless::Vec<u8, 160>,
+    buf: heapless::Vec<u8, LINE>,
     overflow: bool,
 }
 

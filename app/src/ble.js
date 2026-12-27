@@ -33,11 +33,14 @@ export async function connect(onText, onState) {
   }
 }
 
-// Every command fits in one 20-byte packet; the queue keeps them in order.
+// One packet carries 20 bytes; the queue keeps the pieces in order.
 export function write(text) {
   if (window.AndroidBle) return window.AndroidBle.write(text);
   const bytes = new TextEncoder().encode(text);
-  queue = queue.then(() => port && port.writeValueWithoutResponse(bytes)).catch(() => {});
+  for (let i = 0; i < bytes.length; i += 20) {
+    const part = bytes.slice(i, i + 20);
+    queue = queue.then(() => port && port.writeValueWithoutResponse(part)).catch(() => {});
+  }
 }
 
 export function disconnect() {

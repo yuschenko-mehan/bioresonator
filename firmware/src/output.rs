@@ -45,6 +45,7 @@ pub struct Stage {
     rail: AnyAdcChannel<'static, ADC2>,
     usb: AnyAdcChannel<'static, ADC2>,
     alive: Output<'static>,
+    relay: Output<'static>,
     trip: Flex<'static>,
     _tim: embassy_stm32::Peri<'static, embassy_stm32::peripherals::TIM1>,
     _phases: [Flex<'static>; 2],
@@ -117,6 +118,7 @@ impl Stage {
             rail: p.rail.degrade_adc(),
             usb: p.usb.degrade_adc(),
             alive: Output::new(p.alive, Level::Low, Speed::Low),
+            relay: Output::new(p.relay, Level::Low, Speed::Low),
             trip,
             _tim: p.tim,
             _phases: [plus, minus],
@@ -126,6 +128,11 @@ impl Stage {
     /// The external cut-off removes 24 V when this stops toggling.
     pub fn beat(&mut self) {
         self.alive.toggle();
+    }
+
+    /// Never called during a pulse: `emit` blocks until its pulse is over.
+    pub fn connect(&mut self, electrodes: bool) {
+        self.relay.set_level(if electrodes { Level::High } else { Level::Low });
     }
 
     pub fn sense(&mut self) -> Sense {
@@ -169,21 +176,23 @@ impl Stage {
     fn measure(&mut self, w: u16, minus_at: u16) -> Option<Sample> {
         reach(5)?;
         let i_early = self.current();
-        let v_early = self.voltage();
+        let v_early = self.voltage(false);
         reach(1 + w - LEAD_US)?;
         let i_late = self.current();
-        let v_late = self.voltage();
+        let v_late = self.voltage(false);
         // A reading taken after the phase would be worthless.
         if T.cnt().read().cnt() > 1 + w {
             return None;
         }
         reach(minus_at + w - LEAD_US)?;
         let i_minus = self.current();
+        let v_minus = self.voltage(true);
         T.cr1().read().cen().then_some(Sample {
             i_plus_ua: (i_early + i_late) / 2,
             i_minus_ua: i_minus,
             v_early_mv: v_early,
             v_late_mv: v_late,
+            v_minus_mv: v_minus,
         })
     }
 
@@ -191,10 +200,10 @@ impl Stage {
         analog::sense_ua(self.adc1.blocking_read(&mut self.current, SAMPLE))
     }
 
-    fn voltage(&mut self) -> u32 {
+    fn voltage(&mut self, reversed: bool) -> u32 {
         let a = self.adc2.blocking_read(&mut self.a, SAMPLE);
         let b = self.adc1.blocking_read(&mut self.b, SAMPLE);
-        analog::divider_24v_mv(a.saturating_sub(b))
+        analog::divider_24v_mv(if reversed { b.saturating_sub(a) } else { a.saturating_sub(b) })
     }
 }
 
@@ -213,4 +222,6 @@ fn reach(count: u16) -> Option<()> {
 pub fn kill() {
     T.bdtr().modify(|w| w.set_moe(false));
     T.cr1().modify(|w| w.set_cen(false));
+    // PB6: let go of the electrodes.
+    pac::GPIOB.bsrr().write(|w| w.set_br(6, true));
 }

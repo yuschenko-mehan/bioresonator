@@ -7,9 +7,11 @@
 #![forbid(unsafe_code)]
 
 pub mod analog;
+pub mod electrode;
 pub mod engine;
 pub mod limits;
 pub mod modes;
+pub mod pairing;
 pub mod protocol;
 pub mod screen;
 pub mod settings;
@@ -18,6 +20,7 @@ pub mod sim;
 pub mod sound;
 pub mod text;
 
+pub use electrode::Size;
 pub use engine::{Button, Engine, Fault, Pulse, Sample, Sense, State, Why};
 pub use modes::{Group, Mode};
 pub use protocol::{Command, CommandError, Status};

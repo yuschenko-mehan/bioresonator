@@ -1,5 +1,5 @@
 //! What survives a power cycle, packed into one 32-byte flash record.
-use crate::{limits::*, Lang, Mode, Volume};
+use crate::{limits::*, Lang, Mode, Size, Volume};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
@@ -45,6 +45,7 @@ pub struct Settings {
     pub slots: [Profile; 3],
     /// Shown as a reminder only. Every session still starts from zero.
     pub last_ua: u16,
+    pub size: Size,
 }
 
 impl Default for Settings {
@@ -55,6 +56,7 @@ impl Default for Settings {
             now: Profile::preset(Mode::S1),
             slots: [Profile::preset(Mode::S1), Profile::preset(Mode::M1), Profile::preset(Mode::M2)],
             last_ua: 0,
+            size: Size::default(),
         }
     }
 }
@@ -63,6 +65,12 @@ const MAGIC: u8 = 0xB1;
 
 impl Settings {
     pub const BYTES: usize = 32;
+
+    /// Highest current with these electrodes, this width and the fastest
+    /// moment of this program.
+    pub const fn ceiling_ua(&self) -> u32 {
+        self.size.ceiling_ua(self.now.width_us, self.now.mode.rates(self.now.hz).1)
+    }
 
     pub fn pack(&self) -> [u8; Self::BYTES] {
         let mut b = [0u8; Self::BYTES];
@@ -73,6 +81,7 @@ impl Settings {
         for (i, s) in self.slots.iter().enumerate() {
             b[10 + i * 6..16 + i * 6].copy_from_slice(&s.pack());
         }
+        b[28] = self.size as u8;
         let crc = crc16(&b[..30]);
         b[30..].copy_from_slice(&crc.to_le_bytes());
         b
@@ -94,6 +103,8 @@ impl Settings {
                 Profile::unpack(&b[22..28])?,
             ],
             last_ua: (last_ua as u32 <= MAX_UA).then_some(last_ua)?,
+            // Zero in records of older firmware: the smallest, so the most careful.
+            size: Size::from_number(b[28])?,
         })
     }
 }

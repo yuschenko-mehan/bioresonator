@@ -17,14 +17,13 @@ mod panel;
 mod storage;
 
 use bioreso_core::{
-    protocol::{Command, Line, LineReader},
+    protocol::{CommandError, LineReader, Reply},
     screen::{Page, Screen},
     Engine, Settings, State, Status,
 };
 use board::Board;
 use core::{
     cell::RefCell,
-    fmt::Write as _,
     sync::atomic::{AtomicU32, Ordering},
 };
 use embassy_executor::{InterruptExecutor, Spawner};
@@ -34,6 +33,7 @@ use embassy_stm32::{
     gpio::{Level, Output, Speed},
     interrupt::{self, InterruptExt, Priority},
     rcc,
+    rng::{self, Rng},
     spi::{self, Spi},
     time::mhz,
     usart::{self, BufferedUart},
@@ -43,13 +43,14 @@ use embassy_sync::{
     blocking_mutex::{raw::CriticalSectionRawMutex, Mutex},
     signal::Signal,
 };
-use embassy_time::{Delay, Duration, Instant, Ticker};
+use embassy_time::{with_timeout, Delay, Duration, Instant, Ticker};
 use embedded_hal_bus::spi::ExclusiveDevice;
 use embedded_io_async::{Read, Write};
 use static_cell::{ConstStaticCell, StaticCell};
 
 bind_interrupts!(struct Irqs {
     USART3 => usart::BufferedInterruptHandler<embassy_stm32::peripherals::USART3>;
+    RNG => rng::InterruptHandler<embassy_stm32::peripherals::RNG>;
 });
 
 static ENGINE: Mutex<CriticalSectionRawMutex, RefCell<Option<Engine>>> = Mutex::new(RefCell::new(None));
@@ -101,7 +102,11 @@ async fn main(spawner: Spawner) {
     let stage = output::Stage::new(board.output);
     let panel = panel::Panel::new(board.panel);
     let (mut storage, settings) = storage::Storage::open(board.flash);
-    ENGINE.lock(|cell| cell.replace(Some(Engine::new(settings))));
+    let mut brain = Engine::new(settings);
+    if !board::SELF_CHECK {
+        brain.skip_self_check();
+    }
+    ENGINE.lock(|cell| cell.replace(Some(brain)));
 
     let watchdog = IndependentWatchdog::new(board.watchdog, 10_000);
     // Bluetooth bytes may wait for the end of a pulse, never the reverse.
@@ -110,7 +115,7 @@ async fn main(spawner: Spawner) {
     let fast = CONTROL.start(interrupt::UART4);
     fast.spawn(control(stage, panel, watchdog).unwrap());
 
-    spawner.spawn(bluetooth(board.bluetooth).unwrap());
+    spawner.spawn(bluetooth(board.bluetooth, board.random).unwrap());
     spawner.spawn(slow(board.display, board.card).unwrap());
     loop {
         let settings = UNSAVED.wait().await;
@@ -127,7 +132,7 @@ async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog
         let sense = stage.sense();
         let button = panel.button();
         let clicks = panel.clicks();
-        let pulse = engine(|e, now| {
+        let (pulse, electrodes) = engine(|e, now| {
             // A press stops the output before anything else is considered.
             if let Some(b) = button {
                 e.button(b, now);
@@ -136,8 +141,9 @@ async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog
                 e.rotate(clicks, now);
             }
             e.tick(sense, now);
-            e.next_pulse(now)
+            (e.next_pulse(now), e.electrodes_on())
         });
+        stage.connect(electrodes);
         // The lock is free again: the pulse itself may take 0.7 ms.
         let sample = pulse.map(|p| (p, stage.emit(p)));
         let (sound, on, healthy) = engine(|e, now| {
@@ -150,6 +156,10 @@ async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog
             (e.take_sound(), e.output_on(), e.healthy())
         });
         panel.sound(sound, on);
+        // At once, not in the next round: a fault may have been found just now.
+        if !on {
+            stage.connect(false);
+        }
         if healthy {
             stage.beat();
         }
@@ -199,7 +209,7 @@ async fn slow(d: board::Display, card: board::Card) {
 }
 
 #[embassy_executor::task]
-async fn bluetooth(p: board::Bluetooth) {
+async fn bluetooth(p: board::Bluetooth, random: embassy_stm32::Peri<'static, embassy_stm32::peripherals::RNG>) {
     static TX: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0; 256]);
     static RX: ConstStaticCell<[u8; 128]> = ConstStaticCell::new([0; 128]);
     let mut config = usart::Config::default();
@@ -209,6 +219,7 @@ async fn bluetooth(p: board::Bluetooth) {
     };
     let (mut tx, mut rx) = uart.split();
     let mut reader = LineReader::new();
+    let mut dice = Rng::new(random, Irqs);
     let mut tick = Ticker::every(Duration::from_millis(500));
     let mut heard: Option<Instant> = None;
     let mut chunk = [0u8; 32];
@@ -221,25 +232,28 @@ async fn bluetooth(p: board::Bluetooth) {
                     if line.starts_with('+') {
                         continue;
                     }
-                    let result = Command::parse(&line).and_then(|c| {
+                    // Only a request for a code needs chance. A generator that
+                    // fails must not lead to a code that can be guessed.
+                    let mut seed = [0; 8];
+                    let asks = line.starts_with("HELLO:");
+                    let rolled = !asks || matches!(with_timeout(Duration::from_millis(50), dice.async_fill_bytes(&mut seed)).await, Ok(Ok(())));
+                    let reply = if rolled {
+                        engine(|e, now| e.line(&line, u64::from_le_bytes(seed), now))
+                    } else {
+                        Reply::Refused(CommandError::Blocked)
+                    };
+                    if !asks && reply.trusted() {
                         heard = Some(Instant::now());
-                        engine(|e, now| e.command(c, now)).map(|()| c)
-                    });
-                    match result {
-                        Ok(Command::Ping) => {}
-                        Ok(_) => send(&mut tx, "OK").await,
-                        Err(e) => {
-                            let mut out = Line::new();
-                            let _ = write!(out, "ERROR:{}", e.code());
-                            send(&mut tx, &out).await;
-                        }
+                    }
+                    if let Some(out) = reply.encode() {
+                        send(&mut tx, &out).await;
                     }
                 }
             }
             // Noise on the line; the reader drops the damaged command.
             Either::First(Err(_)) => {}
             Either::Second(()) => {
-                // Silent until a phone speaks, so the module never sees text
+                // Silent until the paired phone speaks, so the module never sees text
                 // it could take for a setting.
                 if heard.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
                     let (_, status, _) = snapshot();
@@ -257,7 +271,7 @@ async fn send(tx: &mut impl Write, line: &str) {
 
 const _: () = {
     // The states the output may be on in; a new one must be thought about.
-    assert!(State::ALL.len() == 5);
+    assert!(State::ALL.len() == 6);
 };
 
 #[panic_handler]

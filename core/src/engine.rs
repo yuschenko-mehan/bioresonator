@@ -3,7 +3,7 @@
 //! One rule shapes everything here: **the device may lower or stop the current
 //! by itself; only a person may raise it.** `raise` has exactly two callers,
 //! the encoder and a phone command that is limited to one small step.
-use crate::{limits::*, modes::{Beat, Burst}, protocol::*, screen::Page, settings::*, Sound};
+use crate::{limits::*, modes::{Beat, Burst}, pairing::Guard, protocol::*, screen::Page, settings::*, Sound};
 
 macro_rules! coded {
     ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $v:ident = $s:literal),+ $(,)? }) => {
@@ -22,6 +22,8 @@ coded!(State {
     Idle = "IDLE",
     /// A phone asked to start; waiting for a press on the device itself.
     Confirm = "CONFIRM",
+    /// Electrodes disconnected; the output stage drives a resistor inside.
+    Checking = "CHECK",
     /// Weak test pulses only, until contact is good and steady.
     Probing = "PROBE",
     Running = "RUN",
@@ -47,6 +49,8 @@ Why {
     OverCurrent = "OVERCURRENT",
     Imbalance = "IMBALANCE",
     NoReading = "NO_READING",
+    SelfCheck = "SELF_CHECK",
+    Switch = "SWITCH",
 });
 
 /// Conditions that latch the output off.
@@ -57,6 +61,9 @@ pub enum Fault {
     Imbalance,
     NoReading,
     Rail,
+    SelfCheck,
+    /// The reversed phase does not reach the skin.
+    Switch,
 }
 
 impl Fault {
@@ -67,6 +74,8 @@ impl Fault {
             Fault::Imbalance => Why::Imbalance,
             Fault::NoReading => Why::NoReading,
             Fault::Rail => Why::Rail,
+            Fault::SelfCheck => Why::SelfCheck,
+            Fault::Switch => Why::Switch,
         }
     }
 }
@@ -102,6 +111,8 @@ pub struct Sample {
     /// Voltage between the electrodes at the start and the end of phase one.
     pub v_early_mv: u32,
     pub v_late_mv: u32,
+    /// The reversed voltage at the end of phase two.
+    pub v_minus_mv: u32,
 }
 
 /// Slow supervision signals.
@@ -115,6 +126,23 @@ pub struct Sense {
 
 impl Sense {
     pub const GOOD: Sense = Sense { battery_mv: 3_900, rail_mv: 24_000, usb: false, trip: false };
+}
+
+/// Steps of the self-check, in order.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Check {
+    /// The external cut-off gets no signal and must remove 24 V.
+    Cut,
+    Restore,
+    Pulses,
+}
+
+/// A visit to the inner load in the middle of a session, with the time each
+/// step lasts until.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Aside {
+    Leaving(u64),
+    Returning(u64),
 }
 
 pub struct Engine {
@@ -151,6 +179,12 @@ pub struct Engine {
     trend: Trend,
     sound: Option<Sound>,
     dirty: bool,
+    guard: Guard,
+    check: Check,
+    self_check: bool,
+    aside: Option<Aside>,
+    recheck_us: u64,
+    pub(crate) inner: bool,
 }
 
 impl Engine {
@@ -184,6 +218,12 @@ impl Engine {
             trend: Trend::new(),
             sound: None,
             dirty: false,
+            guard: Guard::default(),
+            check: Check::Cut,
+            self_check: true,
+            aside: None,
+            recheck_us: 0,
+            inner: false,
         }
     }
 
@@ -191,7 +231,8 @@ impl Engine {
 
     pub fn state(&self) -> State { self.state }
     pub fn settings(&self) -> &Settings { &self.settings }
-    pub fn page(&self) -> Page { self.page }
+    /// A code for the phone covers whatever page was open.
+    pub fn page(&self) -> Page { self.guard.code().map_or(self.page, Page::Code) }
     pub fn take_sound(&mut self) -> Option<Sound> {
         self.sound.take().filter(|s| self.settings.sound.allows(*s))
     }
@@ -206,7 +247,15 @@ impl Engine {
         let quiet = matches!(self.state, State::Idle | State::Fault);
         (quiet && core::mem::take(&mut self.dirty)).then_some(self.settings)
     }
-    pub fn output_on(&self) -> bool { matches!(self.state, State::Probing | State::Running) }
+    pub fn output_on(&self) -> bool { matches!(self.state, State::Checking | State::Probing | State::Running) }
+    /// Whether the relay should connect the electrodes. Pulses wait for it.
+    pub fn electrodes_on(&self) -> bool {
+        self.on_body() && !self.inner && !matches!(self.aside, Some(Aside::Leaving(_)))
+    }
+    fn on_body(&self) -> bool { matches!(self.state, State::Probing | State::Running) }
+    /// For a breadboard without the relay and the internal load.
+    pub(crate) fn has_self_check(&self) -> bool { self.self_check }
+    pub fn skip_self_check(&mut self) { self.self_check = false; }
 
     pub fn status(&self, now_us: u64) -> Status {
         let p = &self.settings.now;
@@ -215,7 +264,7 @@ impl Engine {
             why: self.why,
             mode: p.mode,
             amp_ua: self.amp_ua,
-            max_ua: ceiling_ua(p.width_us),
+            max_ua: self.settings.ceiling_ua(),
             width_us: p.width_us,
             hz: p.hz,
             z_ohm: self.z,
@@ -226,6 +275,8 @@ impl Engine {
             settled: self.trend.settled,
             sound: self.settings.sound,
             lang: self.settings.lang,
+            size: self.settings.size,
+            inner: self.inner,
             rest: self.amp_ua > 0 && self.burst(now_us).is_some_and(|(b, t)| b.rests(t)),
         }
     }
@@ -268,10 +319,14 @@ impl Engine {
         self.good_probes = 0;
         self.bad_pulses = 0;
         self.average = [None; 2];
-        (self.cued, self.rested) = (false, false);
+        (self.cued, self.rested, self.aside) = (false, false, None);
         match state {
-            State::Running => (self.resumed_us, self.cycle_us, self.beat_us) = (now, now, now),
-            State::Probing => self.next_pulse_us = now,
+            State::Running => {
+                (self.resumed_us, self.cycle_us, self.beat_us) = (now, now, now);
+                self.recheck_us = now + RECHECK_US;
+            }
+            State::Checking => (self.check, self.next_pulse_us) = (Check::Cut, now),
+            State::Probing => self.next_pulse_us = now + RELAY_US,
             State::Idle | State::Fault => {
                 self.remote = false;
                 self.z = None;
@@ -280,6 +335,7 @@ impl Engine {
             State::Confirm => {}
         }
         if state != State::Idle {
+            self.guard.withdraw();
             self.page = Page::Main;
         }
     }
@@ -288,7 +344,7 @@ impl Engine {
         self.used_us = 0;
         self.trend = Trend::new();
         self.warned_time = false;
-        self.enter(State::Probing, Why::Nothing, now);
+        self.enter(if self.self_check { State::Checking } else { State::Probing }, Why::Nothing, now);
     }
 
     fn can_start(&self) -> Result<(), CommandError> {
@@ -323,8 +379,9 @@ impl Engine {
 
     /// Whether to keep the external cut-off fed. A latched fault starves it,
     /// so that 24 V goes away even if the output transistors no longer obey.
+    /// The self-check does the same for a moment, to see that it works.
     pub fn healthy(&self) -> bool {
-        self.state != State::Fault
+        self.state != State::Fault && (self.state, self.check) != (State::Checking, Check::Cut)
     }
 
     pub fn fault(&mut self, fault: Fault, now: u64) {
@@ -345,7 +402,7 @@ impl Engine {
             // Nobody has to wait for the next contraction to begin.
             (self.cycle_us, self.cued, self.rested) = (now, false, false);
         }
-        self.amp_ua = (self.amp_ua + by_ua).min(ceiling_ua(self.settings.now.width_us));
+        self.amp_ua = (self.amp_ua + by_ua).min(self.settings.ceiling_ua());
     }
 
     fn lower(&mut self, to_ua: u32) {
@@ -356,9 +413,13 @@ impl Engine {
 
     pub fn button(&mut self, button: Button, now: u64) {
         self.say(Sound::Key);
+        if self.guard.code().is_some() {
+            // The button only puts the code away.
+            return self.guard.withdraw();
+        }
         match self.state {
             // While current flows, every button means stop.
-            State::Probing | State::Running => self.stop(now),
+            State::Checking | State::Probing | State::Running => self.stop(now),
             State::Confirm => match button {
                 Button::Ok if self.blocked().is_none() => self.begin(now),
                 _ => self.stop(now),
@@ -383,7 +444,7 @@ impl Engine {
             State::Running => {
                 self.lower(self.amp_ua.saturating_sub(clicks.unsigned_abs() as u32 * STEP_UA))
             }
-            State::Idle => self.page_rotate(clicks),
+            State::Idle if self.guard.code().is_none() => self.page_rotate(clicks),
             _ => {}
         }
     }
@@ -396,6 +457,27 @@ impl Engine {
 
     // ---- person at the phone ---------------------------------------------
 
+    /// One line from Bluetooth, where anybody may be talking. Everything needs
+    /// the signature of the paired phone, except a stop: that is never wrong.
+    pub fn line(&mut self, line: &str, random: u64, now: u64) -> Reply {
+        if line == "STOP" {
+            self.stop(now);
+            return Reply::Refused(CommandError::Locked);
+        }
+        let result = match line.strip_prefix("HELLO:") {
+            Some(n) => match u32::from_str_radix(n, 16) {
+                Ok(_) if self.state != State::Idle => Err(CommandError::Busy),
+                Ok(nonce) => self.guard.offer(nonce, random, now).map(Reply::Salt),
+                Err(_) => Err(CommandError::Bad),
+            },
+            None => self.guard.check(line, now).and_then(Command::parse).and_then(|c| {
+                self.command(c, now).map(|()| if c == Command::Ping { Reply::Quiet } else { Reply::Done })
+            }),
+        };
+        result.unwrap_or_else(Reply::Refused)
+    }
+
+    /// A command that is known to come from the person.
     pub fn command(&mut self, command: Command, now: u64) -> Result<(), CommandError> {
         use CommandError::*;
         self.heard_us = now;
@@ -421,7 +503,7 @@ impl Engine {
                     if step > STEP_UA || now < self.raised_us + REMOTE_RAISE_GAP_US {
                         return Err(TooFast);
                     }
-                    if ua > ceiling_ua(self.settings.now.width_us) {
+                    if ua > self.settings.ceiling_ua() {
                         return Err(Bad);
                     }
                     if !self.may_raise(now) {
@@ -454,6 +536,14 @@ impl Engine {
             }
             Command::SetSound(v) => self.edit(|s| s.sound = v),
             Command::SetLang(v) => self.edit(|s| s.lang = v),
+            Command::SetSize(v) => {
+                when_idle(idle)?;
+                self.edit(|s| s.size = v);
+            }
+            Command::SetInner(v) => {
+                when_idle(idle && self.self_check)?;
+                self.inner = v;
+            }
             Command::SaveProfile(n) => {
                 when_idle(idle)?;
                 self.edit(|s| s.slots[n as usize - 1] = s.now);
@@ -471,6 +561,7 @@ impl Engine {
     /// Supervision. Call every few milliseconds.
     pub fn tick(&mut self, sense: Sense, now: u64) {
         self.sense = sense;
+        self.guard.tick(now);
         if sense.trip {
             self.fault(Fault::HardwareTrip, now);
         }
@@ -480,7 +571,7 @@ impl Engine {
                 self.say(Sound::Alarm);
             }
         }
-        if self.output_on() && !(RAIL_MIN_MV..=RAIL_MAX_MV).contains(&sense.rail_mv) {
+        if (self.on_body() || (self.state, self.check) == (State::Checking, Check::Pulses)) && !(RAIL_MIN_MV..=RAIL_MAX_MV).contains(&sense.rail_mv) {
             self.fault(Fault::Rail, now);
         }
         if self.remote && self.output_on() && now > self.heard_us + LINK_TIMEOUT_US {
@@ -496,6 +587,15 @@ impl Engine {
         match self.state {
             State::Confirm if waited > CONFIRM_TIMEOUT_US => {
                 self.enter(State::Idle, Why::NotConfirmed, now)
+            }
+            State::Checking => {
+                let up = (RAIL_MIN_MV..=RAIL_MAX_MV).contains(&sense.rail_mv);
+                match self.check {
+                    Check::Cut if sense.rail_mv < RAIL_OFF_MV => (self.check, self.entered_us) = (Check::Restore, now),
+                    Check::Restore if up => (self.check, self.next_pulse_us) = (Check::Pulses, now + RELAY_US),
+                    Check::Cut | Check::Restore if waited > CUTOFF_TIMEOUT_US => self.fault(Fault::SelfCheck, now),
+                    _ => {}
+                }
             }
             State::Probing if waited > PROBE_TIMEOUT_US => {
                 let why = if self.why == Why::Touching { Why::Touching } else { Why::NoContact };
@@ -546,10 +646,20 @@ impl Engine {
             return None;
         }
         let probe = Pulse { ua: PROBE_UA, width_us: PROBE_WIDTH_US, probe: true };
+        if self.state == State::Checking {
+            if self.check != Check::Pulses {
+                return None;
+            }
+            self.next_pulse_us = now + 1_000_000 / CHECK_HZ as u64;
+            return Some(if self.good_probes == 0 { probe } else { Pulse { ua: CHECK_UA, ..probe } });
+        }
+        if let Some(due) = self.recheck(now) {
+            return due.then_some(Pulse { ua: CHECK_UA, ..probe });
+        }
         let p = self.settings.now;
         let (pulse, hz) = if self.state == State::Running {
             let Beat { hz, envelope } = p.mode.beat(p.hz, self.cycle_ms(now));
-            let ua = (self.amp_ua * envelope as u32 / 100).min(ceiling_ua(p.width_us));
+            let ua = (self.amp_ua * envelope as u32 / 100).min(self.settings.ceiling_ua());
             let real = Pulse { ua, width_us: p.width_us, probe: false };
             if ua < PROBE_UA {
                 (probe, PROBE_HZ)
@@ -575,6 +685,29 @@ impl Engine {
         Some(pulse)
     }
 
+    /// Whether the check pulse is due, while the output visits the inner load.
+    fn recheck(&mut self, now: u64) -> Option<bool> {
+        if self.state != State::Running || self.inner || !self.self_check {
+            return None;
+        }
+        match self.aside {
+            None => {
+                let calm = self.burst(now).is_none_or(|(b, t)| b.rests(t)) || now >= self.recheck_us + RECHECK_WAITS_US;
+                if now < self.recheck_us || !calm {
+                    return None;
+                }
+                self.aside = Some(Aside::Leaving(now + RELAY_US));
+                Some(false)
+            }
+            Some(Aside::Leaving(until)) => Some(now >= until),
+            Some(Aside::Returning(until)) if now < until => Some(false),
+            Some(Aside::Returning(_)) => {
+                (self.aside, self.recheck_us) = (None, now + RECHECK_US);
+                None
+            }
+        }
+    }
+
     /// Feedback. Call once after every pulse, with `None` if measuring failed.
     pub fn measured(&mut self, pulse: Pulse, sample: Option<Sample>, now: u64) {
         if !self.output_on() {
@@ -583,6 +716,9 @@ impl Engine {
         let Some(s) = sample else {
             return self.count_bad(Fault::NoReading, now);
         };
+        if self.state == State::Checking || self.aside.is_some() {
+            return self.checked(pulse, s, now);
+        }
         let largest = s.i_plus_ua.max(s.i_minus_ua);
         // More current than asked for means the regulator has failed: no retry.
         if largest > pulse.ua + pulse.ua / 4 + 1_000 {
@@ -598,6 +734,12 @@ impl Engine {
         let gap = s.i_plus_ua.abs_diff(s.i_minus_ua);
         if gap > IMBALANCE_FLOOR_UA && gap * 100 > largest * IMBALANCE_PERCENT {
             return self.count_bad(Fault::Imbalance, now);
+        }
+        // A shorted switch lets the current bypass the skin, and then both
+        // currents still look right. The series part of the skin shows its
+        // voltage in either direction, whatever its capacitance does.
+        if s.v_minus_mv * 2 + CHECK_FLOOR_MV < s.v_early_mv {
+            return self.count_bad(Fault::Switch, now);
         }
         self.bad_pulses = 0;
 
@@ -642,6 +784,26 @@ impl Engine {
             }
         } else if self.trend.push(average.z16 / 16, pulse, self.total_used_us(now)) {
             self.say(Sound::Settled);
+        }
+    }
+
+    /// One pulse of the self-check, into the known resistor.
+    fn checked(&mut self, pulse: Pulse, s: Sample, now: u64) {
+        let near = |got: u32, want: u32, floor: u32| got.abs_diff(want) <= want * CHECK_PERCENT / 100 + floor;
+        let mv = pulse.ua * CHECK_OHM / 1_000;
+        let good = [s.i_plus_ua, s.i_minus_ua].into_iter().all(|i| near(i, pulse.ua, IMBALANCE_FLOOR_UA))
+            && [s.v_late_mv, s.v_minus_mv].into_iter().all(|v| near(v, mv, CHECK_FLOOR_MV));
+        if !good {
+            return self.count_bad(Fault::SelfCheck, now);
+        }
+        self.bad_pulses = 0;
+        if self.aside.is_some() {
+            self.aside = Some(Aside::Returning(now + RELAY_US));
+            return;
+        }
+        self.good_probes += 1;
+        if self.good_probes >= CHECK_PULSES {
+            self.enter(State::Probing, Why::Nothing, now);
         }
     }
 

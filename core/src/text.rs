@@ -24,6 +24,7 @@ impl Lang {
         match s {
             State::Idle => self.pick("Готовий", "Ready"),
             State::Confirm => self.pick("Підтвердіть", "Confirm"),
+            State::Checking => self.pick("Самоперевірка", "Self-check"),
             State::Probing => self.pick("Шукаю контакт", "Finding contact"),
             State::Running => self.pick("Працює", "Running"),
             State::Fault => self.pick("Аварія", "Fault"),
@@ -46,6 +47,8 @@ impl Lang {
             Why::HardwareTrip => self.pick("Захист: вийміть батарею", "Tripped: remove battery"),
             Why::OverCurrent => self.pick("Струм вищий за заданий", "Current above setting"),
             Why::Imbalance => self.pick("Заряди фаз не рівні", "Phase charges differ"),
+            Why::SelfCheck => self.pick("Самоперевірка не пройшла", "Self-check failed"),
+            Why::Switch => self.pick("Пробито ключ виходу", "Output switch has failed"),
             Why::NoReading => self.pick("Немає вимірювань", "No measurements"),
         }
     }

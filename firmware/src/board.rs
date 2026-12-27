@@ -17,6 +17,10 @@ pub const TRIP_LEVEL: Level = Level::High;
 /// is a secondary protection only.
 pub const USB_COUNTS: u16 = 1_240;
 
+/// The board has a relay on PB6 and a 1 kΩ load behind it, and the firmware
+/// checks the output stage on that load before every session. Set to false only
+/// for a breadboard without them, and then use resistors only, never a body.
+pub const SELF_CHECK: bool = true;
 /// Factory speed of the JDY-23.
 pub const BLUETOOTH_BAUD: u32 = 9_600;
 
@@ -37,6 +41,8 @@ pub struct Output {
     pub rail: Peri<'static, PC4>,
     pub usb: Peri<'static, PB2>,
     pub alive: Peri<'static, PB5>,
+    /// High connects the electrodes; low leaves the output on the load inside.
+    pub relay: Peri<'static, PB6>,
 }
 
 pub struct Panel {
@@ -86,6 +92,7 @@ pub struct Board {
     pub bluetooth: Bluetooth,
     pub flash: Peri<'static, FLASH>,
     pub watchdog: Peri<'static, IWDG>,
+    pub random: Peri<'static, RNG>,
 }
 
 impl Board {
@@ -96,7 +103,7 @@ impl Board {
                 dac: p.DAC1, level: p.PA4,
                 adc_i: p.ADC1, current: p.PA1, battery: p.PA2,
                 adc_v: p.ADC2, electrode_a: p.PA0, electrode_b: p.PA3, rail: p.PC4, usb: p.PB2,
-                alive: p.PB5,
+                alive: p.PB5, relay: p.PB6,
             },
             panel: Panel {
                 encoder: p.TIM2, encoder_a: p.PA15, encoder_b: p.PB3,
@@ -108,6 +115,7 @@ impl Board {
             bluetooth: Bluetooth { uart: p.USART3, tx: p.PB10, rx: p.PB11 },
             flash: p.FLASH,
             watchdog: p.IWDG,
+            random: p.RNG,
         }
     }
 }

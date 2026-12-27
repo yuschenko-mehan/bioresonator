@@ -7,6 +7,9 @@
 pub const MAX_UA: u32 = 30_000;
 /// Largest charge in one phase: 30 mA for 100 µs, the corner of the spec.
 pub const MAX_PHASE_NC: u32 = 3_000;
+/// Largest r.m.s. current for each cm² of the smaller electrode. IEC 60601-2-10
+/// asks for special attention above 2 mA/cm²; this device does not go there.
+pub const MAX_RMS_UA_PER_CM2: u32 = 2_000;
 /// One encoder click, and the largest raise a single phone command may ask for.
 pub const STEP_UA: u32 = 500;
 /// Shortest pause between two raises coming from the phone.
@@ -55,6 +58,29 @@ pub const SETTLE_PERCENT: u32 = 2;
 /// ...if the resistance has first moved at least this much.
 pub const SETTLE_MIN_CHANGE_PERCENT: u32 = 5;
 pub const SETTLE_WINDOW_S: usize = 20;
+
+/// The load inside the device that the self-check drives, 1 %.
+pub const CHECK_OHM: u32 = 1_000;
+/// Only after a pulse of [`PROBE_UA`] has read [`CHECK_OHM`]: on a board without
+/// the relay the electrodes are always connected, and must not get this.
+pub const CHECK_UA: u32 = 5_000;
+pub const CHECK_HZ: u16 = 50;
+pub const CHECK_PULSES: u8 = 5;
+pub const CHECK_PERCENT: u32 = 10;
+/// Noise of the voltage dividers, for the comparison above.
+pub const CHECK_FLOOR_MV: u32 = 150;
+/// PRELIMINARY. Starved of its signal, the cut-off must bring 24 V below this...
+pub const RAIL_OFF_MV: u32 = 10_000;
+/// ...and back up, within this time each.
+pub const CUTOFF_TIMEOUT_US: u64 = 2_000_000;
+/// The relay between the output stage and the electrodes moves this long.
+pub const RELAY_US: u64 = 20_000;
+
+/// During a session the output goes back to the inner load this often for one
+/// pulse. Readings on skin cannot tell every broken switch from dry skin.
+pub const RECHECK_US: u64 = 60_000_000;
+/// A program with rests is checked in a rest, but never later than this.
+pub const RECHECK_WAITS_US: u64 = 30_000_000;
 
 /// Good probe pulses in a row before the output is released.
 pub const PROBES_NEEDED: u8 = 8;
