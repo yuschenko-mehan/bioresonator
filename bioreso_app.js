@@ -1,7 +1,7 @@
-import { write } from './snippets/bioreso-app-dcee8371213a5664/src/ble.js';
-import * as import1 from "./snippets/bioreso-app-dcee8371213a5664/src/ble.js"
-import * as import2 from "./snippets/bioreso-app-dcee8371213a5664/src/ble.js"
-import * as import3 from "./snippets/bioreso-app-dcee8371213a5664/src/ble.js"
+import { write } from './snippets/bioreso-app-82bc2704fbc6357e/src/ble.js';
+import * as import1 from "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js"
+import * as import2 from "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js"
+import * as import3 from "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js"
 
 
 export class IntoUnderlyingByteSource {
@@ -186,6 +186,10 @@ function __wbg_get_imports() {
         }, arguments); },
         __wbg_cancelBubble_1164dd588f0c3481: function(arg0) {
             const ret = arg0.cancelBubble;
+            return ret;
+        },
+        __wbg_checked_3f95ede4ece3a2c2: function(arg0) {
+            const ret = arg0.checked;
             return ret;
         },
         __wbg_classList_97e966c261669b85: function(arg0) {
@@ -620,21 +624,21 @@ function __wbg_get_imports() {
             const ret = arg0.writeText(getStringFromWasm0(arg1, arg2));
             return ret;
         },
-        __wbg_write_dfa2a0d46ec1b0cf: function(arg0, arg1) {
+        __wbg_write_d51fcd601ff0cf3d: function(arg0, arg1) {
             write(getStringFromWasm0(arg0, arg1));
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1840, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1931, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_27453e6241a24dfd___convert__closures_____invoke___wasm_bindgen_27453e6241a24dfd___JsValue______true_);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1914, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 2005, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_27453e6241a24dfd___convert__closures_____invoke___wasm_bindgen_27453e6241a24dfd___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_27453e6241a24dfd___JsError___true_);
             return ret;
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 1840, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 1931, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_27453e6241a24dfd___convert__closures_____invoke___wasm_bindgen_27453e6241a24dfd___JsValue______true__14);
             return ret;
         },
@@ -644,7 +648,7 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000005: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1839, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1930, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
             const ret = makeMutClosure(arg0, arg1, wasm_bindgen_27453e6241a24dfd___convert__closures_____invoke_______true_);
             return ret;
         },
@@ -670,9 +674,9 @@ function __wbg_get_imports() {
     return {
         __proto__: null,
         "./bioreso_app_bg.js": import0,
-        "./snippets/bioreso-app-dcee8371213a5664/src/ble.js": import1,
-        "./snippets/bioreso-app-dcee8371213a5664/src/ble.js": import2,
-        "./snippets/bioreso-app-dcee8371213a5664/src/ble.js": import3,
+        "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js": import1,
+        "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js": import2,
+        "./snippets/bioreso-app-82bc2704fbc6357e/src/ble.js": import3,
     };
 }
 
