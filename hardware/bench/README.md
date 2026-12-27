@@ -34,7 +34,7 @@
 | Навантаження: 100 Ом, 500 Ом (або 510), 1 кОм, 2 кОм, 1 %, 2 Вт; 100 нФ 100 В | по 2 | Замість тіла |
 | Макетні плати | 2 | Аркуші 3 і 4 окремо. Лінію 70 В тримайте подалі від решти |
 
-Потрібні також мультиметр і двоканальний осцилограф, якому вистачить 20 МГц, зі щупами 10×. Якщо є лабораторний блок живлення з обмеженням струму, спершу живіть аркуш 6 від нього: 12 В з межею 0,3 А замість MT3608.
+Потрібні також мультиметр і двоканальний осцилограф, якому вистачить 20 МГц, зі щупами 10×. Підійде USB-осцилограф до ноутбука, наприклад Hantek 6022BE, з дільниками з розділу 2. Для них купіть 4 резистори 100 кОм 1 %, а для вимірів на 5 мА резистор 5,1 кОм 1 %. Якщо є лабораторний блок живлення з обмеженням струму, спершу живіть аркуш 6 від нього: 12 В з межею 0,3 А замість MT3608.
 
 ## 2. Навантаження
 
@@ -49,7 +49,42 @@ A ──[100 Ом]──┬──[1 кОм]──┬── B
 
 Струм навантаження рахуйте за напругою на послідовному резисторі: для Б це 100 Ом, для А сам резистор. Напруга на R25 показує лише струм регулятора і **не бачить** пробою Q1–Q4.
 
-**Щупи.** Землі обох щупів під'єднуйте тільки до мінуса схеми. До жодного кінця навантаження землю щупа не чіпляйте: це замкне вихід. Напругу на навантаженні вимірюйте двома каналами й функцією CH1 − CH2. Осцилограф заземлено через розетку, тому USB-кабель від комп'ютера під час вимірів від'єднайте.
+**Щупи.** Землі обох щупів під'єднуйте тільки до мінуса схеми. До жодного кінця навантаження землю щупа не чіпляйте: це замкне вихід. Напругу на навантаженні вимірюйте двома каналами й функцією CH1 − CH2. Настільний осцилограф заземлено через розетку, тому USB-кабель між комп'ютером і WeAct під час вимірів від'єднайте.
+
+### Осцилограф на ноутбуці
+
+**Програма зі звуковою картою не підходить.** Вона бачить приблизно до 20 кГц, тобто один відлік на 10–20 мкс, і не пропускає постійну напругу. Сплеск на 0,5 мкс і затримки захисту не видно, форма фази спотворена, а 70 В спалить вхід. Нею не можна вирішувати, чи безпечний вихід.
+
+**USB-осцилограф підходить, але не напряму.** У [Hantek 6022BE](https://sigrok.org/wiki/Hantek_6022BE) найбільша межа 5 В, зі щупом 10× це 50 В, а на схемі 70 В. Вхід без щупа 10× [витримує лише 35 В](https://radio-shop.com.ua/uk/cyfrovyj-usb-oscylograf-hantek-6022be). Тому кожен щуп ставте через дільник:
+
+```
+A (або B, або C24) ──[100 кОм]──┬──[100 кОм]── мінус схеми
+                                └── щуп 10×, земля щупа на мінус схеми
+```
+
+- Напруга на щупі вдвічі менша: у програмі множник щупа 20×, якщо такого немає, то 10× і результат × 2. 70 В стають 35 В.
+- Дільник забирає до 0,35 мА і згладжує все, що коротше ніж ≈2 мкс. Справжній сплеск більший, ніж на екрані.
+- Крок шкали приблизно 0,8 В. Для 5 мА беріть навантаження 5,1 кОм замість 1 кОм: буде ≈25 В замість 5 В. Струм дивіться також на R25: щуп прямо, без дільника, 88 мВ на 5 мА у діапазоні 30 мА.
+- Тригер у цього осцилографа програмний і може пропустити рідкісну подію. Аварії записуйте довгим записом, щонайменше 100 мс, і шукайте подію в ньому.
+
+**Правила для ноутбука:**
+
+1. Під час вимірів ноутбук працює від своєї батареї: зарядку, монітор і мережевий кабель від'єднано. USB-осцилограф з'єднує мінус схеми з корпусом ноутбука.
+2. Кабель до WeAct вийнято. Прошивайте окремо, коли батарею приладу вийнято.
+3. **Осцилограф і людина ніколи не під'єднані одночасно**, навіть коли ноутбук від батареї.
+4. Перед першим виміром торкніться щупом калібрувального виходу осцилографа й перевірте, що множник правильний. Потім виміряйте C24 мультиметром і осцилографом: числа мають збігтися в межах 5 %.
+
+### Коли міряти
+
+Не наприкінці, а після кожного кроку розділу 3. Помилку легше знайти, поки доданий лише один вузол.
+
+| Етап | Чим | Без осцилографа |
+| --- | --- | --- |
+| Кроки 1 і 2 | Мультиметр | Можна |
+| Крок 3, постійні напруги | Мультиметр | Можна |
+| Крок 3, час вимкнення; кроки 4–8 | Осцилограф | **Не можна** |
+| Готова спаяна плата: кроки 1–7 ще раз | Осцилограф | **Не можна** |
+| Електроди | Лише після всього вище й перевірки інженером | **Не можна** |
 
 ## 3. Кроки
 
@@ -166,7 +201,7 @@ The circuit board, case, electrodes and jack can wait. Buy the chips in DIP pack
 | Loads: 100 Ω, 500 Ω (or 510), 1 kΩ, 2 kΩ, 1%, 2 W; 100 nF 100 V | 2 each | Instead of a body |
 | Breadboards | 2 | Sheets 3 and 4 apart. Keep the 70 V line away from the rest |
 
-You also need a multimeter and a two-channel oscilloscope (20 MHz is enough) with 10× probes. If you have a bench supply with a current limit, feed sheet 6 from it first: 12 V limited to 0.3 A, instead of the MT3608.
+You also need a multimeter and a two-channel oscilloscope (20 MHz is enough) with 10× probes. A USB oscilloscope for a laptop, such as the Hantek 6022BE, will do with the dividers from section 2. Buy four 100 kΩ 1% resistors for them, and a 5.1 kΩ 1% resistor for the 5 mA measurements. If you have a bench supply with a current limit, feed sheet 6 from it first: 12 V limited to 0.3 A, instead of the MT3608.
 
 ## 2. Loads
 
@@ -176,7 +211,42 @@ You also need a multimeter and a two-channel oscilloscope (20 MHz is enough) wit
 
 Work out the load current from the voltage across the series resistor: 100 Ω for B, the resistor itself for A. The voltage on R25 shows only the regulator current and **cannot see** a short in Q1–Q4.
 
-**Probes.** Clip both probe grounds to circuit ground only. Never clip a probe ground to either end of the load: that shorts the output. Measure the load voltage with two channels and CH1 − CH2. The oscilloscope is earthed through the mains, so unplug the USB cable to the computer while measuring.
+**Probes.** Clip both probe grounds to circuit ground only. Never clip a probe ground to either end of the load: that shorts the output. Measure the load voltage with two channels and CH1 − CH2. A bench oscilloscope is earthed through the mains, so unplug the USB cable between the computer and the WeAct while measuring.
+
+### An oscilloscope on a laptop
+
+**A sound card program will not do.** It sees up to about 20 kHz, one sample every 10–20 µs, and blocks DC. The 0.5 µs spike and the protection delays are invisible, the shape of the phase is distorted, and 70 V would destroy the input. It cannot be used to decide whether the output is safe.
+
+**A USB oscilloscope will do, but not connected directly.** The largest range of the [Hantek 6022BE](https://sigrok.org/wiki/Hantek_6022BE) is 5 V, or 50 V with a 10× probe, and the circuit carries 70 V. Without a 10× probe the input [stands only 35 V](https://radio-shop.com.ua/uk/cyfrovyj-usb-oscylograf-hantek-6022be). So put a divider in front of each probe:
+
+```
+A (or B, or C24) ──[100 kΩ]──┬──[100 kΩ]── circuit ground
+                             └── 10× probe, probe ground to circuit ground
+```
+
+- The probe sees half the voltage: set the probe factor to 20×, or if there is none, 10× and double the result. 70 V becomes 35 V.
+- The divider takes up to 0.35 mA and smooths anything shorter than about 2 µs. The real spike is larger than the one on the screen.
+- One step of the scale is about 0.8 V. For 5 mA use a 5.1 kΩ load instead of 1 kΩ: about 25 V instead of 5 V. Also watch the current on R25: probe directly, no divider, 88 mV at 5 mA in the 30 mA range.
+- This oscilloscope triggers in software and can miss a rare event. Record faults as one long capture, at least 100 ms, and look for the event in it.
+
+**Rules for the laptop:**
+
+1. While measuring, the laptop runs on its own battery: charger, monitor and network cable unplugged. The USB oscilloscope ties circuit ground to the laptop.
+2. The cable to the WeAct is out. Flash separately, with the device battery removed.
+3. **The oscilloscope and a person are never connected at the same time**, even with the laptop on battery.
+4. Before the first measurement touch the probe to the calibration output of the oscilloscope and check the factor. Then measure C24 with the multimeter and the oscilloscope: they should agree within 5%.
+
+### When to measure
+
+Not at the end, but after every step of section 3. A mistake is easier to find while only one block has been added.
+
+| Stage | With | Without an oscilloscope |
+| --- | --- | --- |
+| Steps 1 and 2 | Multimeter | Allowed |
+| Step 3, steady voltages | Multimeter | Allowed |
+| Step 3, cut-off time; steps 4–8 | Oscilloscope | **Not allowed** |
+| The finished soldered board: steps 1–7 again | Oscilloscope | **Not allowed** |
+| Electrodes | Only after all of the above and a review by an engineer | **Not allowed** |
 
 ## 3. Steps
 
