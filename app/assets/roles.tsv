@@ -1,0 +1,361 @@
+LU1	cough breath chest shoulder
+LU2	cough breath chest shoulder
+LU3	breath nosebleed goitre arm
+LU4	cough breath chest arm
+LU5	cough breath throat elbow
+LU6	cough blood throat elbow
+LU7	cough throat neck head wrist
+LU8	cough breath throat wrist
+LU9	cough breath blood wrist
+LU10	cough blood voice throat fever
+LU11	throat nosebleed fever faint
+LI1	throat teeth fever fingers faint
+LI2	nosebleed teeth throat fever
+LI3	teeth throat hand
+LI4	head teeth nose face cold
+LI5	head teeth eyes wrist
+LI6	nosebleed ears swelling arm
+LI7	head cheek throat gurgle arm
+LI8	belly dizzy elbow arm
+LI9	belly gurgle fingers arm
+LI10	arm elbow teeth belly
+LI11	fever skin throat arm elbow
+LI12	elbow arm
+LI13	elbow arm goitre
+LI14	shoulder arm neck eyes
+LI15	shoulder arm skin
+LI16	shoulder arm
+LI17	throat voice goitre
+LI18	cough breath throat voice
+LI19	nose nosebleed face
+LI20	nose nosebleed face
+ST1	eyes tears sight
+ST2	eyes sight face
+ST3	face teeth nosebleed
+ST4	face teeth
+ST5	jaw cheek teeth
+ST6	jaw teeth face cheek
+ST7	ears jaw teeth face
+ST8	head sight tears dizzy
+ST9	throat breath goitre
+ST10	throat cough breath goitre
+ST11	throat breath hiccup goitre
+ST12	cough breath throat
+ST13	cough breath chest hiccup
+ST14	cough breath chest
+ST15	cough chest breast
+ST16	cough chest breast
+ST17	mark
+ST18	breast milk cough chest
+ST19	nausea stomach bloat appetite
+ST20	stomach bloat nausea appetite ribs
+ST21	stomach nausea appetite ribs
+ST22	bloat appetite gurgle loose
+ST23	stomach appetite mind
+ST24	stomach nausea mind
+ST25	belly bloat bowel loose periods
+ST26	belly cramps hernia
+ST27	belly urine hernia
+ST28	urine belly cramps hernia
+ST29	belly periods womb hernia
+ST30	belly periods men hernia
+ST31	hip leg
+ST32	knee leg loin
+ST33	knee leg
+ST34	knee stomach breast
+ST35	knee
+ST36	stomach nausea bloat loose tired leg
+ST37	belly loose bowel leg
+ST38	shin leg shoulder
+ST39	belly loose breast leg
+ST40	cough head dizzy mind leg
+ST41	ankle head dizzy bloat
+ST42	foot face teeth stomach
+ST43	swelling gurgle foot
+ST44	teeth throat stomach loose foot
+ST45	teeth throat sleep nosebleed
+SP1	bleeding periods bloat sleep
+SP2	bloat stomach loose
+SP3	stomach bloat bowel loose
+SP4	stomach nausea belly loose
+SP5	bloat loose bowel ankle piles
+SP6	belly loose periods cramps urine sleep leg
+SP7	bloat gurgle leg
+SP8	belly periods cramps urine
+SP9	swelling loose urine knee
+SP10	periods bleeding skin knee
+SP11	urine bladder swelling
+SP12	belly hernia bleeding
+SP13	belly hernia
+SP14	belly loose bowel hernia
+SP15	belly loose bowel
+SP16	belly bowel appetite
+SP17	chest ribs hiccup
+SP18	chest cough breast milk
+SP19	chest ribs
+SP20	chest cough
+SP21	ribs breath tired
+HT1	heartpain ribs arm throat
+HT2	head ribs shoulder arm
+HT3	heartpain elbow fingers armpit
+HT4	heartpain voice arm
+HT5	heart voice speech wrist
+HT6	heartpain sweat calm
+HT7	heart sleep calm memory
+HT8	heart chest itch hand
+HT9	heart heartpain fever faint
+SI1	milk breast faint fever
+SI2	fever ears throat fingers
+SI3	neck head loin fingers
+SI4	head neck yellow wrist
+SI5	neck head wrist fever
+SI6	sight shoulder arm loin
+SI7	neck head dizzy arm mind
+SI8	elbow arm
+SI9	shoulder arm
+SI10	shoulder arm
+SI11	blade shoulder breast
+SI12	blade shoulder arm
+SI13	blade shoulder
+SI14	shoulder neck back
+SI15	cough shoulder back
+SI16	ears throat neck
+SI17	throat ears neck
+SI18	face teeth
+SI19	ears teeth
+BL1	eyes tears sight
+BL2	head eyes sight face
+BL3	head dizzy nose
+BL4	head nose nosebleed sight
+BL5	head dizzy fits
+BL6	head dizzy sight nose
+BL7	head dizzy nose nosebleed
+BL8	dizzy ears mind
+BL9	head sight nose
+BL10	head neck nose shoulder
+BL11	cough fever neck back
+BL12	cold cough fever neck
+BL13	cough breath blood
+BL14	cough heartpain chest nausea
+BL15	heartpain heart sleep memory
+BL16	heartpain chest belly
+BL17	nausea hiccup breath blood
+BL18	yellow ribs eyes back
+BL19	yellow ribs mouth
+BL20	bloat loose nausea yellow swelling
+BL21	stomach nausea bloat gurgle
+BL22	bloat gurgle swelling loin
+BL23	loin bladder men periods ears
+BL24	loin bowel cramps
+BL25	loin belly bowel loose
+BL26	loin loose bladder
+BL27	belly loose urine discharge
+BL28	urine bladder loin
+BL29	loose hernia loin
+BL30	bladder men periods loin
+BL31	periods loin urine
+BL32	cramps periods loin urine
+BL33	periods loin bowel urine
+BL34	belly loin bowel urine
+BL35	loose piles discharge men
+BL36	loin hip piles
+BL37	loin leg
+BL38	knee leg
+BL39	loin urine knee
+BL40	loin knee leg belly
+BL41	shoulder neck back
+BL42	cough breath shoulder
+BL43	cough breath tired memory
+BL44	cough heartpain heart back
+BL45	cough shoulder fever malaria
+BL46	nausea hiccup back
+BL47	ribs nausea back
+BL48	gurgle loose yellow
+BL49	bloat gurgle appetite
+BL50	bloat stomach back
+BL51	belly bowel breast
+BL52	men urine loin swelling
+BL53	bowel urine loin
+BL54	loin leg urine piles
+BL55	loin leg bleeding
+BL56	calf leg piles
+BL57	calf loin piles bowel
+BL58	head dizzy loin leg
+BL59	head loin leg ankle
+BL60	head neck loin heel
+BL61	heel leg fits loin
+BL62	head dizzy sleep fits loin
+BL63	fits child loin ankle
+BL64	head neck fits loin
+BL65	head neck mind leg
+BL66	head neck nosebleed mind
+BL67	baby head nose eyes
+KI1	faint head dizzy sleep child
+KI2	periods men thirst loose
+KI3	throat teeth ears dizzy sleep bladder loin
+KI4	blood breath bladder heel loin
+KI5	periods cramps urine
+KI6	periods discharge bladder bowel sleep throat
+KI7	swelling loose sweat loin
+KI8	periods bleeding loose bowel
+KI9	mind hernia calf
+KI10	men hernia bleeding urine knee
+KI11	belly urine men
+KI12	men discharge womb
+KI13	periods discharge urine loose
+KI14	periods belly bowel hernia
+KI15	periods belly bowel
+KI16	belly loose bowel
+KI17	belly loose bowel
+KI18	nausea belly bowel
+KI19	bloat belly gurgle bowel
+KI20	belly bloat nausea
+KI21	belly bloat nausea
+KI22	cough breath chest nausea
+KI23	cough breath chest breast
+KI24	cough breath chest breast
+KI25	cough breath chest nausea
+KI26	cough breath chest
+KI27	cough breath chest
+PC1	chest cough armpit breast
+PC2	heartpain cough ribs arm
+PC3	heartpain heart stomach nausea fever
+PC4	heartpain heart nosebleed fits
+PC5	heartpain heart mind malaria
+PC6	nausea stomach heart chest sleep
+PC7	heartpain heart stomach nausea wrist
+PC8	heartpain mouth mind
+PC9	faint heartpain fever stroke
+TE1	fever head throat eyes
+TE2	head ears throat malaria
+TE3	head ears fingers
+TE4	wrist shoulder ears thirst
+TE5	fever head ribs ears arm
+TE6	bowel ribs ears voice
+TE7	ears arm fits
+TE8	ears teeth voice arm
+TE9	ears teeth voice arm
+TE10	head ears elbow fits
+TE11	head shoulder arm
+TE12	head neck arm
+TE13	goitre shoulder arm
+TE14	shoulder arm
+TE15	shoulder neck
+TE16	head neck ears dizzy
+TE17	ears face jaw cheek
+TE18	ears head child
+TE19	ears head child
+TE20	ears teeth cheek eyes
+TE21	ears teeth jaw
+TE22	ears head jaw
+TE23	head eyes dizzy
+GB1	head eyes sight
+GB2	ears teeth face jaw
+GB3	ears head teeth face
+GB4	head dizzy ears neck
+GB5	head eyes teeth
+GB6	head eyes ears
+GB7	head cheek jaw
+GB8	head dizzy child
+GB9	head fits cheek
+GB10	head ears neck
+GB11	head neck ears
+GB12	head neck teeth fits
+GB13	head sleep dizzy fits
+GB14	head sight eyes
+GB15	head tears nose child
+GB16	head eyes sight nose
+GB17	head dizzy teeth
+GB18	head dizzy nose nosebleed
+GB19	head neck dizzy
+GB20	head dizzy neck eyes nose
+GB21	shoulder neck breast milk
+GB22	chest armpit ribs arm
+GB23	chest breath ribs
+GB24	ribs nausea hiccup yellow
+GB25	urine swelling bloat loin
+GB26	periods discharge belly hernia
+GB27	belly discharge hernia bowel
+GB28	belly womb hernia swelling loin
+GB29	hip loin hernia
+GB30	hip loin leg stroke
+GB31	leg skin loin
+GB32	leg
+GB33	knee leg
+GB34	knee leg ribs nausea yellow stroke
+GB35	chest ribs leg mind
+GB36	neck chest ribs leg
+GB37	sight eyes knee breast leg
+GB38	head eyes ribs leg
+GB39	neck ribs leg stroke
+GB40	ribs armpit ankle leg
+GB41	head eyes ribs breast periods foot
+GB42	head eyes ears breast foot
+GB43	head dizzy ears ribs
+GB44	head eyes ears throat sleep
+LR1	hernia bleeding womb bladder
+LR2	head eyes sleep periods urine
+LR3	head dizzy eyes periods child foot
+LR4	hernia belly urine ankle
+LR5	periods discharge itch urine shin
+LR6	belly hernia bleeding ribs
+LR7	knee
+LR8	belly urine itch men knee
+LR9	periods urine belly loin
+LR10	belly urine itch
+LR11	periods discharge hip
+LR12	belly hernia womb
+LR13	bloat loose ribs
+LR14	ribs bloat hiccup breast
+GV1	piles prolapse loose bowel back
+GV2	loin periods piles leg
+GV3	loin leg periods men
+GV4	loin men discharge loose
+GV5	loin belly loose
+GV6	back yellow loose fits child
+GV7	back stomach yellow
+GV8	back stomach fits
+GV9	yellow chest cough back
+GV10	cough breath back skin
+GV11	heart memory back cough
+GV12	cough breath fits back
+GV13	neck fever malaria head
+GV14	fever malaria neck cough fits
+GV15	voice speech neck head
+GV16	head neck dizzy speech stroke throat
+GV17	head neck dizzy fits
+GV18	head dizzy neck sleep
+GV19	head dizzy mind fits
+GV20	head dizzy sleep memory prolapse
+GV21	head dizzy nose
+GV22	head dizzy nose
+GV23	head nose nosebleed eyes
+GV24	head dizzy sleep nose fits
+GV25	nose nosebleed faint
+GV26	faint face mind loin
+GV27	face mouth fits nose teeth
+GV28	mouth teeth nose loin
+CV1	urine itch periods faint
+CV2	bladder urine men discharge
+CV3	bladder urine men periods cramps
+CV4	tired bladder men periods loose
+CV5	belly urine hernia bleeding
+CV6	belly tired loose bladder periods
+CV7	belly swelling hernia periods
+CV8	belly loose prolapse faint
+CV9	swelling urine belly
+CV10	stomach nausea loose bloat
+CV11	stomach nausea appetite swelling
+CV12	stomach nausea bloat loose
+CV13	stomach nausea hiccup
+CV14	heartpain heart nausea mind
+CV15	chest heart fits hiccup
+CV16	chest nausea bloat
+CV17	chest breath cough heart milk
+CV18	chest cough breath nausea
+CV19	chest cough breath
+CV20	chest cough breath
+CV21	chest cough breath throat
+CV22	cough breath throat voice hiccup
+CV23	speech voice throat
+CV24	face teeth cheek mouth

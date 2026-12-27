@@ -1,6 +1,6 @@
 [package]
 name = "bioreso-app"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/yuschenko-mehan/bioresonator"
@@ -17,4 +17,4 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 console_error_panic_hook = "0.1"
 embedded-graphics = "0.8"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "Storage", "Navigator", "Performance", "Event", "CustomEvent", "HtmlInputElement", "AudioContext", "OscillatorNode", "GainNode", "AudioParam", "AudioNode", "AudioDestinationNode", "AudioScheduledSourceNode", "Clipboard", "MediaQueryList", "ScrollIntoViewOptions", "ScrollBehavior", "HtmlDialogElement", "OscillatorType", "AudioContextState", "PointerEvent", "MouseEvent"] }
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData", "Storage", "Navigator", "Performance", "Event", "CustomEvent", "HtmlInputElement", "AudioContext", "OscillatorNode", "GainNode", "AudioParam", "AudioNode", "AudioDestinationNode", "AudioScheduledSourceNode", "Clipboard", "MediaQueryList", "ScrollIntoViewOptions", "ScrollBehavior", "HtmlDialogElement", "OscillatorType", "AudioContextState", "PointerEvent", "MouseEvent", "File", "FileList", "Blob"] }

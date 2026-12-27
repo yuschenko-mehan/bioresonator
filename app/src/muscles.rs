@@ -144,6 +144,10 @@ pub fn Muscles(app: App) -> impl IntoView {
             <p class="stopped">{move || app.t(
                 "Не на грудях, шиї, голові й животі; не з кардіостимулятором чи іншим імплантом; не під час вагітності, при епілепсії, на свіжих травмах. Болить або зводить м'яз: зупиніть.",
                 "Not on the chest, neck, head or abdomen; not with a pacemaker or other implant; not during pregnancy, with epilepsy or on fresh injuries. If it hurts or cramps, stop.")}</p>
+            <p>{move || app.t(
+                "Сили приладу вистачить радше для малих м'язів, як-от кисті й передпліччя. Для тренування стегна в дослідженні потрібно було близько 56 мА, а цей прилад за розрахунком дає до 14 мА. Очікування для малих м'язів на тілі ще не перевірено.",
+                "The device is strong enough for small muscles at best, such as the hand and forearm. A study needed about 56 mA to train the thigh, and by calculation this device gives up to 14 mA. What to expect of small muscles has not been tested on a body.")}" "
+                <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2554670" target="_blank" rel="noopener">{move || app.t("Дослідження", "The study")}</a></p>
             <Show when=move || !idle.get()>
                 <p class="sent">{move || app.t("Щоб вибрати режим, зупиніть сеанс.", "Stop the session to choose a mode.")}" "
                     <button on:click=move |_| app.send(Command::Stop)>{move || app.t("Зупинити сеанс", "Stop the session")}</button></p>

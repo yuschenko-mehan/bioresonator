@@ -97,11 +97,18 @@ fn normals(at: &[V3], triangles: &[[u16; 3]]) -> Vec<V3> {
 pub fn mirrored(p: V3) -> V3 { [-p[0], p[1], p[2]] }
 
 impl Body {
-    /// Which way the skin faces near a place: as at the closest point.
+    pub fn vertex(&self, i: usize) -> V3 { self.at[i.min(self.at.len() - 1)] }
+
+    /// Which way the skin faces at a place: known for the points, elsewhere
+    /// taken from the mesh.
     pub fn facing(&self, p: V3) -> V3 {
         let far = |q: &V3| { let d = sub(*q, p); dot(d, d) };
-        let closest = self.points.iter().zip(&self.facing).min_by(|a, b| far(a.0).total_cmp(&far(b.0)));
-        closest.map_or([0.0, 0.0, 1.0], |(_, n)| *n)
+        let closest = |all: &[V3], normals: &[V3]| all.iter().zip(normals)
+            .min_by(|a, b| far(a.0).total_cmp(&far(b.0))).map_or((0.0, [0.0, 0.0, 1.0]), |(q, n)| (far(q), *n));
+        match closest(&self.points, &self.facing) {
+            (d, n) if d < 1.0 => n,
+            _ => closest(&self.at, &self.normals).1,
+        }
     }
 }
 
@@ -239,6 +246,16 @@ impl Picture {
             }
         }
         straight
+    }
+
+    /// The vertex seen closest to a pixel, if there is skin under it.
+    pub fn touched(&self, b: &Body, c: &Camera, x: f32, y: f32) -> Option<usize> {
+        let at = (y >= 0.0 && x >= 0.0 && y < HEIGHT as f32 && x < WIDTH as f32).then_some(y as usize * WIDTH + x as usize)?;
+        if self.depth[at] == f32::MIN {
+            return None;
+        }
+        (0..b.at.len()).filter_map(|i| self.visible(c, b.at[i]).map(|(px, py)| (i, (px - x).hypot(py - y))))
+            .min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i)
     }
 
     /// The pixel of a place on the skin, unless something is in front of it.

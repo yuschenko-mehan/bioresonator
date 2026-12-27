@@ -11,7 +11,12 @@ use web_sys::{CanvasRenderingContext2d, ImageData};
 
 /// What is looked at: a point of the standard or a centre of tradition.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Pick { Point(usize), Centre(usize) }
+pub enum Pick {
+    Point(usize),
+    Centre(usize),
+    /// A vertex of the shared mesh: the person's own place, on one side only.
+    Own(usize),
+}
 
 #[derive(Clone, Copy)]
 pub struct Scene {
@@ -20,6 +25,8 @@ pub struct Scene {
     pub pick: RwSignal<Pick>,
     /// What the filters leave on the body.
     pub shown: Memo<Vec<Pick>>,
+    /// Whether a tap on bare skin chooses that place.
+    pub free: bool,
 }
 
 const CLOSEST: f32 = 6.0;
@@ -33,6 +40,7 @@ impl Pick {
         match self {
             Pick::Point(i) => b.points[i],
             Pick::Centre(i) => CENTRES[i].at(b),
+            Pick::Own(i) => b.vertex(i),
         }
     }
 
@@ -42,8 +50,17 @@ impl Pick {
         match self {
             Pick::Point(i) => points()[i].code.into(),
             Pick::Centre(i) => CENTRES[i].code(english),
+            Pick::Own(_) => if english { "mine".into() } else { "моє".into() },
         }
     }
+}
+
+/// The standard point closest to a place, on either side, and the way to it in mm.
+pub fn closest(b: &Body, at: V3) -> (usize, f32) {
+    let left = [at[0].abs(), at[1], at[2]];
+    let far = |p: &V3| p.iter().zip(left).map(|(a, b)| (a - b) * (a - b)).sum::<f32>();
+    let i = (0..b.points.len()).min_by(|i, j| far(&b.points[*i]).total_cmp(&far(&b.points[*j]))).unwrap_or(0);
+    (i, far(&b.points[i]).sqrt())
 }
 
 impl Scene {
@@ -61,7 +78,11 @@ impl Scene {
 
     pub fn look(self) {
         let (b, pick) = (bodies().of(self.sex.get_untracked()), self.pick.get_untracked());
-        let groin = matches!(pick, Pick::Point(i) if points()[i].rule == Rule::Closed(Closed::Groin));
+        let groin = match pick {
+            Pick::Point(i) => points()[i].rule == Rule::Closed(Closed::Groin),
+            Pick::Own(_) => points()[closest(b, pick.at(b)).0].rule == Rule::Closed(Closed::Groin),
+            Pick::Centre(_) => false,
+        };
         let scale = self.camera.with_untracked(|c| c.scale);
         let near = scale > WHOLE.scale;
         let c = STUDIO.with_borrow_mut(|s| s.picture.view_of(b, bodies(), pick.at(b), scale, near && !groin));
@@ -111,7 +132,7 @@ thread_local! {
 
 fn sign(pick: Pick) -> (Sign, [u8; 3], [u8; 3]) {
     match pick {
-        Pick::Centre(_) => (Sign::Disc, [255, 196, 60], INK),
+        Pick::Centre(_) | Pick::Own(_) => (Sign::Disc, [255, 196, 60], INK),
         Pick::Point(i) => match points()[i].rule {
             Rule::Allowed(_) => (Sign::Disc, PAPER, INK),
             Rule::Closed(_) => (Sign::Cross, RED, RED),
@@ -228,7 +249,11 @@ pub fn Viewer(app: App, scene: Scene) -> impl IntoView {
         let tapped = STUDIO.with_borrow_mut(|s| {
             let single = s.fingers.len() == 1 && s.moved <= 6.0;
             s.fingers.retain(|f| f.0 != e.pointer_id());
-            single.then(|| s.nearest(e.offset_x() as f32 * k, e.offset_y() as f32 * k, 20.0 * k)).flatten()
+            let (x, y) = (e.offset_x() as f32 * k, e.offset_y() as f32 * k);
+            single.then(|| s.nearest(x, y, 20.0 * k).or_else(|| {
+                let b = bodies().of(scene.sex.get_untracked());
+                scene.free.then(|| s.picture.touched(b, &scene.camera.get_untracked(), x, y)).flatten().map(Pick::Own)
+            })).flatten()
         });
         match tapped {
             // On a whole body the points are too small to be sure of the tap.

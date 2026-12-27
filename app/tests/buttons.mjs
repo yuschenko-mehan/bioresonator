@@ -21,7 +21,7 @@ const make=async(o={})=>{const c=await b.newContext({viewport:{width:390,height:
  p.on('console',m=>log.push(m.text()));p.on('pageerror',e=>log.push('ERR '+e.message));
  // Every fold is opened as it appears, so that every button can be reached. phone.mjs keeps them shut.
  await p.addInitScript(()=>new MutationObserver(()=>document.querySelectorAll('details:not([open])').forEach(d=>d.open=true)).observe(document,{childList:true,subtree:true}));
- if(o.ble)await p.clock.install();if(o.ble)await p.addInitScript(()=>{window.sentBle=[];window.AndroidBle={connect(){setTimeout(()=>window.bleState('connected'),50)},write(t){window.sentBle.push(t)},disconnect(){setTimeout(()=>window.bleState('closed'),50)}}});
+ if(o.ble)await p.clock.install();if(o.ble)await p.addInitScript(()=>{window.sentBle=[];window.raw=[];window.say=s=>setTimeout(()=>window.bleText(s+'\n'),1);window.reply={hello:'CODE:0000abcd',signed:null};window.AndroidBle={connect(){setTimeout(()=>window.bleState('connected'),50)},write(t){window.raw.push(t.trim());if(t.startsWith('HELLO:'))return window.reply.hello&&window.say(window.reply.hello);const m=t.trim().match(/^(.*)#(\d+)#([0-9a-f]{8})$/);window.sentBle.push(m?m[1]:'UNSIGNED '+t.trim());if(window.reply.signed)window.say(window.reply.signed)},disconnect(){setTimeout(()=>window.bleState('closed'),50)}}});
  await p.goto('http://localhost:8123/');await p.waitForSelector('.device canvas',{timeout:15000});await p.waitForTimeout(300);return p};
 const click=async(p,loc)=>{const l=typeof loc==='string'?p.locator(loc).first():loc;await scan(p);hit.add(await l.evaluate((e,K)=>eval(K)(e),'('+KEY+')'));await l.click();await (p.fake?p.clock.runFor(250):p.waitForTimeout(250));await scan(p)};
 const B=(p,t)=>p.getByRole('button',{name:t,exact:true}).first();
@@ -30,7 +30,7 @@ const eq=(n,a,e)=>ok(n,a===e,JSON.stringify(a)+' expected '+JSON.stringify(e));
 const T=async(n,f)=>{try{await f()}catch(e){bad.push(n+' CRASH '+e.message.split('\n').slice(0,3).join(' ')+(e.stack.match(/mjs:\d+:\d+/g)||[]).join(' '))}};
 const INSIDE={'Щоденник':'Ще','Імпульси':'Ще','Diary':'More','Pulses':'More'};
 const nav=async(p,t)=>{const by=INSIDE[t];await click(p,p.locator('nav').getByRole('button',{name:by||t,exact:true}));if(by)await click(p,p.locator('.doors button').filter({hasText:t}));};
-const busy=async p=>{await nav(p,'Прилад');await click(p,p.locator('.go'));await click(p,B(p,'Дозволити старт'));await p.waitForTimeout(1500);};
+const busy=async p=>{await nav(p,'Прилад');await click(p,p.locator('.go'));await click(p,B(p,'Дозволити старт'));await p.waitForTimeout(2200);};
 const st=p=>p.innerText('.state strong'), amp=p=>p.innerText('.amp b'), pressed=l=>l.getAttribute('aria-pressed');
 const clip=p=>p.evaluate(()=>navigator.clipboard.readText());
 const hash=p=>p.evaluate(()=>document.querySelector('.device canvas').toDataURL());
@@ -72,7 +72,7 @@ async function control(){
   await click(p,p.locator('.stop'));eq('stop in confirm',await st(p),'Готовий');
   await click(p,p.locator('.go'));await click(p,B(p,'Назад'));eq('Back refuses start',await st(p),'Готовий');
   await click(p,p.locator('.go'));await click(p,B(p,'Меню'));eq('Menu refuses start',await st(p),'Готовий');
-  await click(p,p.locator('.go'));await click(p,B(p,'Дозволити старт'));await p.waitForTimeout(1600);eq('running',await st(p),'Працює');eq('starts at 0',await amp(p),'0,0');
+  await click(p,p.locator('.go'));await click(p,B(p,'Дозволити старт'));await p.waitForTimeout(2300);eq('running',await st(p),'Працює');eq('starts at 0',await amp(p),'0,0');
   ok('minus disabled at 0',await B(p,'Зменшити струм').isDisabled(),'enabled');
   // spots
   const rec=B(p,'Записати замір');for(let i=0;i<12&&await rec.isDisabled();i++)await p.waitForTimeout(400);
@@ -88,11 +88,11 @@ async function control(){
  });
  await T('knob start stop',async()=>{
   for(const [n,l] of [['Назад','Back'],['Меню','Menu'],['Натиснути ручку','Knob']]){
-   await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(1600);eq('knob starts before '+l,await st(p),'Працює');
+   await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2300);eq('knob starts before '+l,await st(p),'Працює');
    await click(p,B(p,n));eq(l+' stops',await st(p),'Готовий');}
  });
  await T('hands',async()=>{
-  const run=async()=>{await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(1600)};
+  const run=async()=>{await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2300)};
   await run();await click(p,B(p,'Відірвати електрод'));await p.waitForTimeout(500);eq('lift',await st(p),'Шукаю контакт');
   await click(p,B(p,'Притиснути'));await p.waitForTimeout(1800);eq('press back',await st(p),'Працює');eq('current zero after contact loss',await amp(p),'0,0');
   const sh=B(p,'Замкнути електроди');await click(p,sh);await p.waitForTimeout(800);ok('short not running',await st(p)!=='Працює',await st(p));await click(p,sh);eq('short off',await pressed(sh),'false');
@@ -105,15 +105,22 @@ async function control(){
   ok('start disabled in fault',await p.locator('.go').isDisabled(),'enabled');
   await click(p,p.locator('.col button[aria-pressed=true]').filter({hasText:'ранзистор'}).first());
   await click(p,B(p,'Назад'));eq('Back clears fault',await st(p),'Готовий');
+  // faults that only the self-check before a session can see
+  for(const n of ['Замкнути ключ','Зіпсувати аварійне вимкнення']){const l=B(p,n);await click(p,l);await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2500);eq(n+' is found',await st(p),'Аварія');await click(p,l);await click(p,B(p,'Назад'));eq(n+' cleared',await st(p),'Готовий');}
+  for(const n of ['Суха','Звичайна','Волога'])await click(p,B(p,n));
+  await run();const was=await amp(p);await click(p,B(p,'Спробувати підняти струм до 9 мА'));ok('stranger refused',(await p.innerText('.hands')).includes('ERROR:LOCKED'),'no answer');eq('stranger changes nothing',await amp(p),was);await click(p,p.locator('.stop'));
+  // the size of the electrodes limits the current; the mock body reads 1 kOhm
+  const limit=()=>p.innerText('.amp small');const big=await limit();for(const n of ['круглі 1 см','круглі 2 см','круглі 3,2 см','4 x 4 см','5 x 9 см','5 x 5 см']){await click(p,B(p,n));eq('size '+n,await pressed(B(p,n)),'true');if(n==='круглі 1 см')ok('small electrodes lower the limit',await limit()!==big,big);}
+  const inn=B(p,'Струм лише всередині приладу');await click(p,inn);eq('mock on',await pressed(inn),'true');await run();eq('mock runs',await st(p),'Працює');ok('mock reads 1 kOhm',/Опір\s+1,0/.test(await p.innerText('.facts')),await p.innerText('.facts'));await click(p,p.locator('.stop'));await click(p,inn);eq('mock off',await pressed(inn),'false');
  });
  await T('device menu',async()=>{
-  // Menu -> five rows; edit each with knob; Back leaves editing, Back leaves menu
+  // Menu -> seven rows; edit each with knob; Back leaves editing, Back leaves menu
   const lab=async i=>(await p.locator('.desk label output').nth(i).innerText());
   const all=async()=>(await p.locator('.desk label').allInnerTexts()).join('|').replace(/\s+/g,' ');
   const before=await all();
-  await click(p,B(p,'Меню'));for(let r=0;r<5;r++){const h=await hash(p);const a=await all()+await p.getAttribute('html','lang');
+  await click(p,B(p,'Меню'));for(let r=0;r<7;r++){const h=await hash(p);const a=await all()+await p.getAttribute('html','lang');
    await click(p,B(p,'Натиснути ручку'));await click(p,B(p,'Повернути ручку праворуч'));ok('menu row '+r+' edits screen',h!==await hash(p),'same');
-   R.push('row '+r+': '+a+' -> '+await all());await click(p,B(p,'Назад'));if(r<4)await click(p,B(p,'Повернути ручку праворуч'));}
+   R.push('row '+r+': '+a+' -> '+await all());await click(p,B(p,'Назад'));if(r<6)await click(p,B(p,'Повернути ручку праворуч'));}
   await click(p,B(p,'Назад'));eq('menu closed, still idle',await p.locator('.go').count(),1);
   ok('menu changed settings in app',before!==await all(),before);
   let m0=await pressed(p.locator('.modes button').nth(0));await click(p,B(p,'Повернути ручку праворуч'));eq('knob changes mode',await pressed(p.locator('.modes button').nth(1)),'true');
@@ -155,6 +162,7 @@ async function points(){
   for(const a of all){hit.add(a.key);ok('point '+a.code,a.on==='true'&&a.title.startsWith(a.code+' ')&&a.refused===!a.send&&!(a.shut&&a.send),JSON.stringify(a));}
   eq('points allowed',all.filter(a=>a.send).length,137);
   await choose('Енергетичні центри');for(let i=0;i<10;i++){await click(p,codes.nth(i));ok('centre '+i,(await p.innerText('.card')).includes('не виміряли')&&await p.locator('.map .main').count()===0,'claims or sends');}
+  await choose('Де можна струмом');await p.locator('.seek input').fill('ST36');await click(p,codes.first());for(const n of ['круглі 1 см','круглі 2 см','круглі 3,2 см','4 x 4 см','5 x 9 см','5 x 5 см']){await click(p,B(p,n));eq('size at the point '+n,await pressed(B(p,n)),'true');}await p.locator('.seek input').fill('');
   // points with trials: what is written is what reaches the device
   await choose('З дослідженнями');
   for(let i=0;i<18;i++){const l=codes.nth(i),code=await l.innerText();await click(p,l);
@@ -173,10 +181,16 @@ async function base(){
   const k=p.getByRole('button',{name:'Взяти в генератор'});const n=await k.count();eq('take buttons',n,5);
   for(let i=0;i<n;i++){await click(p,k.nth(i));ok('take '+i,/\d/.test(await p.innerText('.gen output >> nth=0')),'none');}
   await click(p,B(p,'Усі'));eq('all',await p.locator('.studies li:visible').count(),10);
+  // another device's recording: an example, a file, and rubbish
+  await click(p,B(p,'Показати на прикладі'));ok('example read',(await p.innerText('.read')).startsWith('200 мкс, 100 Гц'),await p.innerText('.read'));
+  await click(p,B(p,'Передати імітацію на прилад'));await click(p,p.locator('.record').getByRole('button',{name:'До приладу'}));
+  const s=(await p.locator('.desk label').allInnerTexts()).join(' ').replace(/\s+/g,' ');ok('imitation sent',s.includes('200 мкс')&&s.includes('100 Гц'),s);await busy(p);await nav(p,'Імпульси');
+  await p.setInputFiles('.file input',{name:'a.csv',mimeType:'text/csv',buffer:Buffer.from('time_us,current_ma\n'+Array.from({length:60},(_,i)=>(i*10)+','+(i<20?5:i>=21&&i<41?-5:0)).join('\n'))});await p.waitForTimeout(300);ok('file read',(await p.innerText('.read')).startsWith('200 мкс, до 5,0'),await p.innerText('.read'));
+  ok('imitation waits',await B(p,'Передати імітацію на прилад').isDisabled(),'enabled');await click(p,p.locator('.record').getByRole('button',{name:'Зупинити сеанс'}));await p.locator('#csv').fill('щось не те');ok('rubbish refused',await p.locator('.record .stopped').count()===1,'accepted');
  });await scan(p);await p.close();}
 async function lab(){
  const p=await make();await T('lab',async()=>{
-  await busy(p);await nav(p,'Щоденник');
+  await busy(p);await nav(p,'Щоденник');await click(p,B(p,'Порівняння режимів'));
   const picks=p.locator('.setup .pick button');const n=await picks.count();for(let i=0;i<n;i++){await click(p,picks.nth(i));eq('lab pick '+(await picks.nth(i).innerText()),await pressed(picks.nth(i)),'true');}
   const z=p.locator('.lab .zone');for(let i=0;i<await z.count();i++){await z.nth(i).click();eq('zone '+i,await p.locator('.lab .zone.on').count()>0,true);}
   await click(p,B(p,'S1'));
@@ -184,8 +198,22 @@ async function lab(){
   await click(p,B(p,'Зупинити сеанс'));
   await click(p,B(p,'Почати дослід'));eq('trial goes to controls',await p.locator('.trial').count(),1);
   await nav(p,'Щоденник');await click(p,B(p,'До приладу'));await nav(p,'Щоденник');await click(p,B(p,'Скасувати дослід'));eq('cancelled',await B(p,'Почати дослід').count(),1);
-  await click(p,B(p,'Без струму'));await click(p,B(p,'Почати дослід'));await click(p,p.locator('.go'));await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(1800);await click(p,p.locator('.stop'));await p.waitForTimeout(500);
+  await click(p,B(p,'Без струму'));await click(p,B(p,'Почати дослід'));await click(p,p.locator('.go'));await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2500);await click(p,p.locator('.stop'));await p.waitForTimeout(500);
   eq('short trial cannot be saved',await B(p,'Записати').count(),0);await click(p,B(p,'Не записувати'));eq('discarded',await B(p,'Почати дослід').count(),1);
+ });await scan(p);await p.close();}
+async function notes(){
+ const p=await make();await T('notes',async()=>{
+  await nav(p,'Щоденник');await click(p,B(p,'Мої точки'));eq('empty',await p.locator('.notes li').count(),0);ok('no empty note',await B(p,'Зберегти замітку').isDisabled(),'enabled');
+  const cv=p.locator('.viewer canvas');await cv.scrollIntoViewIfNeeded();const r=await cv.boundingBox();await p.mouse.click(r.x+r.width*.44,r.y+r.height*.62);await p.waitForTimeout(300);const name=await p.innerText('.place');ok('own place',name.startsWith('Своє місце, праворуч, поруч з'),name);
+  for(const t of ['перша\nдва рядки','друга']){await p.locator('#note').fill(t);await click(p,B(p,'Зберегти замітку'));}eq('kept',await p.locator('.notes .where').count(),2);
+  await click(p,B(p,'Жінка'));await click(p,B(p,'Чоловік'));eq('same place on both models',await p.innerText('.place'),name);
+  await click(p,B(p,'Показати стандартні точки'));await click(p,B(p,'Показати стандартні точки'));for(const n of ['Наблизити','Віддалити','Ззаду','Спереду','Усе тіло'])await click(p,B(p,n));
+  await click(p,p.locator('.notes .where').first());await click(p,B(p,'Копіювати всі'));ok('copied',(await clip(p)).includes('перша'),await clip(p));
+  await click(p,B(p,'Видалити'));eq('deleted',await p.locator('.notes .where').count(),1);await click(p,B(p,'Повернути видалене'));eq('undone',await p.locator('.notes .where').count(),2);
+  // the same notes from the card of a standard point
+  await nav(p,'Точки');await click(p,B(p,'Показати всі точки на тілі'));await p.locator('.seek input').fill('ST36');await click(p,p.locator('.codes button').first());await p.locator('#note').fill('під коліном');await click(p,B(p,'Зберегти замітку'));
+  ok('role shown',(await p.innerText('.role')).startsWith('Біль у шлунку'),await p.innerText('.role'));
+  await p.reload();await p.waitForSelector('.device canvas');await nav(p,'Щоденник');await click(p,B(p,'Мої точки'));eq('notes survive reload',await p.locator('.notes .where').count(),3);ok('from the card',(await p.innerText('.notes .where >> nth=0')).startsWith('ST36'),'no');for(const w of await p.locator('.notes .where').all())await click(p,w);
  });await scan(p);await p.close();}
 async function muscles(){
  const p=await make();await T('muscles',async()=>{
@@ -194,7 +222,7 @@ async function muscles(){
   for(const m of ALL.filter(m=>!['S1','M3','P1'].includes(m))){await click(p,B(p,'Вибрати '+m));eq('choose '+m,await pressed(M(p,m)),'true');await nav(p,"М'язи");}
   const k=p.locator('.sounds button');eq('sounds',await k.count(),10);for(let i=0;i<10;i++)await click(p,k.nth(i));
   // Strength: a raise is refused while the muscle rests
-  await click(p,B(p,'Вибрати E3'));await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(1600);
+  await click(p,B(p,'Вибрати E3'));await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2300);
   await click(p,B(p,'Збільшити струм'));await p.waitForTimeout(500);eq('E3 raises',await amp(p),'0,5');
   await p.waitForTimeout(10500);await click(p,B(p,'Збільшити струм'));ok('E3 rest refuses',(await p.innerText('.notice')).includes('відпочиває'),'no notice');eq('E3 same current',await amp(p),'0,5');
   await click(p,p.locator('.notice button'));await click(p,p.locator('.stop'));
@@ -204,7 +232,15 @@ async function ble(){
   await nav(p,'Прилад');await click(p,B(p,"Під'єднати прилад"));eq('gate',await p.locator('.gate').count(),1);
   await click(p,B(p,'Скасувати'));eq('gate cancel',await p.locator('.gate').count(),0);
   await click(p,B(p,"Під'єднати прилад"));await click(p,B(p,"Нічого з цього, під'єднати"));await p.waitForTimeout(400);
-  const say=s=>p.evaluate(t=>window.bleText(t),s);const L=(st,a)=>`STATE:${st};WHY:-;MODE:S1;AMP:${a};MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0\n`;
+  // the code: asked for, refused, asked for again, accepted
+  const run=()=>p.clock.runFor(400),field=p.locator('#code'),msg=()=>p.innerText('.gate [role=status]'),set=o=>p.evaluate(o=>Object.assign(window.reply,o),o);await run();
+  eq('code asked',await field.count(),1);ok('no code, no answer',await B(p,'Підтвердити').isDisabled(),'enabled');eq('nothing sent before the code',await p.evaluate(()=>window.sentBle.length),0);
+  await set({signed:'ERROR:LOCKED'});await field.fill('12a3456');eq('digits only',await field.inputValue(),'123456');await click(p,B(p,'Підтвердити'));await run();ok('wrong code',(await msg()).includes('не збігся'),await msg());
+  await p.clock.runFor(3000);eq('one guess, not one a second',await p.evaluate(()=>window.sentBle.length),1);
+  for(const [h,t] of [['ERROR:TOO_FAST','Забагато'],['ERROR:BUSY','йде сеанс'],['ERROR:BAD','стара прошивка'],['CODE:0000abcd','півтори']]){await set({hello:h});await click(p,B(p,'Новий код'));await run();ok('hello '+h,(await msg()).includes(t),await msg());}
+  const good='STATE:IDLE;WHY:-;MODE:S1;AMP:0.0;MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0';
+  await set({signed:good});await field.fill('123456');await click(p,B(p,'Підтвердити'));await run();eq('paired',await field.count(),0);await set({signed:null});
+  const say=s=>p.evaluate(t=>window.bleText(t),s);const L=(st,a)=>`STATE:${st};WHY:-;MODE:S1;AMP:${a};MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0\n`;
   globalThis.last=()=>p.evaluate(()=>window.sentBle.map(s=>s.trim()).filter(s=>s!=='PING'&&s!=='GET_STATUS'));
   const why=(await p.evaluate(()=>1));await say(L('IDLE','0.0'));await p.waitForTimeout(300);
   R.push('ble state '+await st(p)+' sent '+(await last()).join(','));
@@ -224,12 +260,15 @@ async function ble(){
   await click(p,B(p,'Видалити'));eq('deleted',await p.locator('.found .log li').count(),0);
   R.push('after delete: '+(await p.locator('.found button').allInnerTexts()).join(','));
   await click(p,p.locator('.found button').last());eq('undo',await p.locator('.found .log li').count(),1);
-  await nav(p,'Прилад');
+  await nav(p,'Прилад');ok('every command is signed',!(await p.evaluate(()=>window.sentBle.some(s=>s.startsWith('UNSIGNED')))),'unsigned');
+  // the device was restarted and forgot the phone
+  await say('ERROR:LOCKED\n');await run();eq('code asked again',await field.count(),1);await click(p,p.locator('.gate').getByRole('button',{name:"Від'єднати"}));await run();eq('left from the code',await p.locator('.gate').count(),0);
+  await click(p,B(p,"Під'єднати прилад"));await click(p,B(p,"Нічого з цього, під'єднати"));await run();await set({signed:good});await field.fill('123456');await click(p,B(p,'Підтвердити'));await run();
   await click(p,B(p,"Від'єднати"));await p.waitForTimeout(300);ok('back to demo',await B(p,"Під'єднати прилад").count()===1,'no');
  });await scan(p);
  await T('reload',async()=>{await p.reload();await p.waitForSelector('.device canvas');await nav(p,'Щоденник');eq('journal survives reload',await p.locator('.found .log li').count(),1);});await p.close();}
-const groups={control,points,base,lab,muscles,ble};
+const groups={control,points,base,lab,notes,muscles,ble};
 // A third argument runs one group only: node app/tests/buttons.mjs dist points
 await Promise.all((process.argv[3]?[process.argv[3]]:Object.keys(groups)).map(g=>groups[g]()));
 const un=[...seen.keys()].filter(k=>!hit.has(k));
-console.log('PASS',pass,'BAD',bad.length);bad.forEach(x=>console.log(' -',x));console.log('distinct buttons',seen.size,'clicked',hit.size);console.log('not clicked:',un);console.log(R.join('\n'));console.log('log',log.length,(log[0]||'').slice(0,300));await b.close();srv.close();if(bad.length||un.some(k=>!k.endsWith('Скопійовано')))process.exitCode=1;
+console.log('PASS',pass,'BAD',bad.length);bad.forEach(x=>console.log(' -',x));console.log('distinct buttons',seen.size,'clicked',hit.size);console.log('not clicked:',un);console.log(R.join('\n'));console.log('log',log.length,(log[0]||'').slice(0,300));await b.close();srv.close();if(bad.length||un.some(k=>!k.endsWith('Скопійовано')&&!k.startsWith('lab / Своє місце')))process.exitCode=1;

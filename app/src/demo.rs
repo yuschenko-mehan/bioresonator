@@ -3,10 +3,10 @@
 //! hardware, so the app cannot tell the two apart.
 use bioreso_core::{
     limits,
-    protocol::{Command, Line},
+    protocol::{Command, CommandError, Line},
     screen::Page,
-    sim::Skin,
-    Button, Engine, Sense, Settings, Sound, State, Status,
+    sim::{Skin, Stage},
+    Button, Engine, Settings, Size, Sound, State, Status,
 };
 
 const STEP_US: u64 = 1_000;
@@ -16,8 +16,8 @@ pub struct Demo {
     engine: Engine,
     pub skin: Skin,
     pub usb: bool,
-    /// Pretend that one half of the output bridge has failed.
-    pub broken: bool,
+    /// The output stage with its faults.
+    pub stage: Stage,
     now: u64,
     reported: u64,
     /// Lines "sent" by the device, with the device's own time in seconds.
@@ -29,19 +29,19 @@ impl Demo {
     /// A device already in the middle of a session, so there is something to see.
     pub fn in_session() -> Demo {
         let mut d = Demo {
-            engine: Engine::new(Settings::default()),
+            engine: Engine::new(Settings { size: Size::Square50, ..Settings::default() }),
             skin: Skin::default(),
             usb: false,
-            broken: false,
+            stage: Stage::default(),
             now: 0,
             reported: 0,
             sent: vec![],
             sounds: vec![],
         };
-        for _ in 0..3 {
+        for _ in 0..4 {
             d.press(Button::Ok);
         }
-        d.advance(2_000_000);
+        d.advance(3_000_000);
         for _ in 0..12 {
             d.turn(1);
             d.advance(700_000);
@@ -66,25 +66,31 @@ impl Demo {
         match result {
             Ok(Command::Ping) => {}
             Ok(_) => self.report(),
-            Err(e) => {
-                let mut l = Line::new();
-                let _ = l.push_str("ERROR:").and_then(|()| l.push_str(e.code()));
-                self.sent.push((self.seconds(), l));
-            }
+            Err(e) => self.refuse(e),
         }
+    }
+
+    fn refuse(&mut self, e: CommandError) {
+        let mut l = Line::new();
+        let _ = l.push_str("ERROR:").and_then(|()| l.push_str(e.code()));
+        self.sent.push((self.seconds(), l));
+    }
+
+    /// A phone that does not know the code asks for more current. Goes through
+    /// the same gate as real Bluetooth; returns the device's answer to it.
+    pub fn stranger(&mut self) -> Option<Line> {
+        self.engine.line("SET_AMP:9.0", 0, self.now).encode()
     }
 
     pub fn advance(&mut self, us: u64) {
         let end = self.now + us;
         while self.now < end {
             self.now += STEP_US;
-            self.engine.tick(Sense { usb: self.usb, ..Sense::GOOD }, self.now);
+            self.stage.advance(STEP_US as f32 / 1e6, self.engine.healthy());
+            self.engine.tick(self.stage.sense(self.usb), self.now);
             let mut ua = 0;
             if let Some(p) = self.engine.next_pulse(self.now) {
-                let mut s = self.skin.pulse(p);
-                if self.broken {
-                    s.i_minus_ua /= 2;
-                }
+                let s = self.stage.pulse(p, &mut self.skin, self.engine.electrodes_on());
                 self.engine.measured(p, Some(s), self.now);
                 ua = if p.is_probe() { 0 } else { p.ua() };
             }
@@ -109,7 +115,7 @@ impl Demo {
     pub fn status(&self) -> Status { self.engine.status(self.now) }
 }
 
-const _: () = assert!(limits::MAX_UA == 30_000 && State::ALL.len() == 5);
+const _: () = assert!(limits::MAX_UA == 30_000 && State::ALL.len() == 6);
 
 #[cfg(test)]
 mod tests {
@@ -127,10 +133,44 @@ mod tests {
     #[test]
     fn faults_reach_the_phone() {
         let mut d = Demo::in_session();
-        d.broken = true;
+        d.stage.weak = true;
         d.sent.clear();
         d.advance(1_000_000);
         let last = Status::parse(&d.sent.last().unwrap().1).unwrap();
         assert_eq!(last.state, State::Fault);
+    }
+
+    #[test]
+    fn a_strangers_phone_changes_nothing() {
+        let mut d = Demo::in_session();
+        let before = d.status();
+        assert_eq!(d.stranger().as_deref(), Some("ERROR:LOCKED"));
+        assert_eq!(d.status(), before);
+    }
+
+    #[test]
+    fn the_self_check_finds_what_a_session_would_not() {
+        for (name, fault) in [("stuck", Stage { stuck: true, ..Stage::default() }), ("shorted", Stage { shorted: true, ..Stage::default() })] {
+            let mut d = Demo::in_session();
+            d.receive("STOP");
+            d.stage = fault;
+            d.receive("START");
+            d.press(Button::Ok);
+            d.advance(3_000_000);
+            assert_eq!(d.status().state, State::Fault, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_mock_body_reads_as_one_kilohm() {
+        let mut d = Demo::in_session();
+        for line in ["STOP", "SET_INNER:1", "START"] {
+            d.receive(line);
+        }
+        d.press(Button::Ok);
+        d.advance(2_000_000);
+        let s = d.status();
+        assert_eq!((s.state, s.amp_ua), (State::Running, 0));
+        assert!((950..1_050).contains(&s.z_ohm.unwrap()), "{:?}", s.z_ohm);
     }
 }

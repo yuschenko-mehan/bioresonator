@@ -33,13 +33,17 @@ async function walk(width,scheme){
  for(const l of await p.locator('.checks label').all())await l.tap();
  ok(width+' ticks unlock',await send.isEnabled(),'locked');await tap(send);await look('4sent');await tap(B('До приладу'));await look('5device');
  const st=()=>p.innerText('.state strong');
- await tap(p.locator('.go'));ok(width+' asks',await st()==='Підтвердіть',await st());await tap(B('Дозволити старт'));await p.waitForTimeout(1500);ok(width+' runs',await st()==='Працює',await st());
+ await tap(p.locator('.go'));ok(width+' asks',await st()==='Підтвердіть',await st());await tap(B('Дозволити старт'));await p.waitForTimeout(2200);ok(width+' runs',await st()==='Працює',await st());
  await tap(B('Збільшити струм'));await p.waitForTimeout(400);ok(width+' raises',await p.innerText('.amp b')==='0,5',await p.innerText('.amp b'));await look('6running');
  ok(width+' stop in view',await p.locator('.stop').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-60}),'hidden');
  await tap(p.locator('.stop'));ok(width+' stops',await st()==='Готовий',await st());
  await tap(p.locator('nav button').nth(2));await look('7muscles');
  await tap(p.locator('nav button').nth(4));await look('8more');await tap(B(/Щоденник/));await look('9lab');
- await tap(p.locator('nav button').nth(4));await tap(B(/Імпульси/));await look('10base');
+ // a note on a place of one's own: one tap on the body, some words, save
+ await tap(B('Мої точки'));const me=p.locator('.viewer canvas');await me.scrollIntoViewIfNeeded();const m=await me.boundingBox();await p.touchscreen.tap(m.x+m.width*.44,m.y+m.height*.62);await p.waitForTimeout(400);
+ ok(width+' own place',(await p.innerText('.place')).startsWith('Своє місце'),await p.innerText('.place'));
+ await p.locator('#note').fill('Болить увечері після довгої ходьби');await tap(B('Зберегти замітку'));ok(width+' note saved',(await p.locator('.notes li').count())===2,await p.locator('.notes li').count());await look('9notes');
+ await tap(p.locator('nav button').nth(4));await tap(B(/Імпульси/));await tap(B('Показати на прикладі'));ok(width+' example read',(await p.innerText('.read')).includes('100 Гц'),'not read');await look('10base');
  await tap(p.locator('nav button').nth(1));if(await B('← Що турбує?').count())await tap(B('← Що турбує?'));
  await tap(B('Показати всі точки на тілі'));await look('11all');
  // a tap on the whole body brings the point close

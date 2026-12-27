@@ -143,6 +143,21 @@ pub fn points() -> &'static [Point] {
     ALL.get_or_init(|| include_str!("../assets/points.tsv").lines().map(|l| parse(l).expect(l)).collect())
 }
 
+/// What tradition uses each point for, by keys from `terms.tsv`.
+/// Compiled from textbook indications; no claim that it works.
+pub fn roles(code: &str) -> impl Iterator<Item = (&'static str, Both)> {
+    let keys = include_str!("../assets/roles.tsv").lines().filter_map(|l| l.split_once('\t')).find(|(c, _)| *c == code).map_or("", |(_, k)| k);
+    keys.split(' ').filter_map(|key| {
+        include_str!("../assets/terms.tsv").lines().find_map(|l| {
+            let (k, both) = l.split_once('\t')?;
+            (k == key).then(|| both.split_once('\t')).flatten().map(|both| (k, both))
+        })
+    })
+}
+
+/// These call for an ambulance or a doctor, whatever tradition says.
+pub fn is_urgent(key: &str) -> bool { ["heartpain", "faint", "stroke", "blood", "fits", "breath", "speech"].contains(&key) }
+
 pub fn index(code: &str) -> Option<usize> { points().iter().position(|p| p.code == code) }
 
 /// A place that tradition calls a centre of energy.
@@ -198,6 +213,15 @@ mod tests {
         assert!(points().iter().all(|p| p.place.0.ends_with('.') && p.place.1.ends_with('.')));
         assert_eq!(points().iter().filter(|p| p.is_source()).count(), 12);
         assert!(CENTRES.iter().all(|c| c.near.is_empty() || matches!(points()[index(c.near).unwrap()].rule, Rule::Closed(_))));
+    }
+
+    #[test]
+    fn every_point_has_a_traditional_role() {
+        for p in points() {
+            let line = include_str!("../assets/roles.tsv").lines().find(|l| l.starts_with(&format!("{}\t", p.code))).expect(p.code);
+            assert_eq!(line.split(['\t', ' ']).count() - 1, roles(p.code).count(), "{}", p.code);
+            assert!(roles(p.code).count() > 0);
+        }
     }
 
     /// The rule comes from the text, the place from the model: they must agree.

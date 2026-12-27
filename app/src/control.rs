@@ -1,6 +1,6 @@
 //! Controls: the same screen for the demo and for a real device.
-use crate::{device::Device, App, Fold, Link, Point};
-use bioreso_core::{limits::*, protocol::{Command, Ma}, Button, Group, Lang, Mode, State, Status, Volume, Why};
+use crate::{device::Device, App, Both, Fold, Link, Point};
+use bioreso_core::{limits::*, sim::Stage, protocol::{Command, Ma}, Button, Group, Lang, Mode, Size, State, Status, Volume, Why};
 use leptos::prelude::*;
 
 /// One small chart. `y` returns nothing where there was no reading, and the
@@ -41,7 +41,7 @@ pub fn Control(app: App) -> impl IntoView {
     let mode = Memo::new(move |_| status().map(|s| s.mode));
     let running = Memo::new(move |_| app.is(State::Running));
     let idle = Memo::new(move |_| app.is(State::Idle));
-    let active = Memo::new(move |_| app.is(State::Running) || app.is(State::Probing) || app.is(State::Confirm));
+    let active = Memo::new(move |_| app.is(State::Running) || app.is(State::Checking) || app.is(State::Probing) || app.is(State::Confirm));
     let number = move |s: String| if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s };
     let peak = Memo::new(move |_| {
         let most = app.history.with(|h| h.iter().filter_map(|p| p.z).max().unwrap_or(0));
@@ -106,6 +106,8 @@ pub fn Control(app: App) -> impl IntoView {
                         State::Confirm => app.t("Тепер натисніть ручку на приладі, щоб дозволити старт.", "Now press the knob on the device to allow the start."),
                         State::Running if s.amp_ua == 0 => app.t("Контакт є. Піднімайте струм кнопкою «+».", "Contact is good. Raise the current with “+”."),
                         State::Running if s.rest => app.t("Пауза, м'яз відпочиває. Додати струм можна під час скорочення.", "Rest. The current can be raised during a contraction."),
+                        State::Checking => app.t("Прилад перевіряє сам себе, електроди від'єднано.", "The device is testing itself with the electrodes disconnected."),
+                        State::Running if s.inner => app.t("Імітація тіла: струм іде в резистор 1 кОм усередині приладу.", "Mock body: the current goes into a 1 kΩ resistor inside the device."),
                         State::Probing => app.t("Іде перевірка контакту слабкими імпульсами.", "Checking contact with weak pulses."),
                         State::Fault if s.why == Why::HardwareTrip => app.t("Вийміть батарею та перевірте плату.", "Remove the battery and check the board."),
                         State::Fault => app.t("Усуньте причину й натисніть «Назад» на приладі.", "Fix the cause and press Back on the device."),
@@ -148,6 +150,7 @@ pub fn Control(app: App) -> impl IntoView {
                 <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
                 <Fold app title=("Режим і налаштування", "Mode and settings")>
                 <fieldset disabled=move || busy.get()>
+                    <Electrodes app/>
                     {[Group::Points, Group::Muscles].map(|g| view! {
                         <h3>{move || app.lang.get().group(g)}</h3>
                         <div class="modes">{Mode::ALL.into_iter().filter(|m| m.group() == g).map(|m| view! {
@@ -171,6 +174,13 @@ pub fn Control(app: App) -> impl IntoView {
                             <button on:click=move |_| app.send(Command::SaveProfile(n))>{move || app.t("Записати", "Save")}</button></div>
                     })}</div>
                 </fieldset>
+                </Fold>
+                <Fold app title=("Імітація тіла", "Mock body")>
+                    <p>{move || app.t(
+                        "Прилад вимикає електроди й пускає струм у власний резистор 1 кОм. Так можна побачити всю роботу, не торкаючись нікого.",
+                        "The device disconnects the electrodes and sends the current into its own 1 kΩ resistor. You can watch it work without touching anyone.")}</p>
+                    <button aria-pressed=move || status().is_some_and(|s| s.inner).to_string() disabled=move || busy.get()
+                        on:click=move |_| app.send(Command::SetInner(!status().is_some_and(|s| s.inner)))>{move || app.t("Струм лише всередині приладу", "Current only inside the device")}</button>
                 </Fold>
                 <Fold app title=("Звук приладу", "Device sound")>
                     <div class="pick volume">{Volume::ALL.map(|v| view! {
@@ -258,11 +268,34 @@ fn Spots(app: App) -> impl IntoView {
     }
 }
 
+/// The current is spread over the electrode, so its limit depends on the size.
+#[component]
+pub fn Electrodes(app: App) -> impl IntoView {
+    let max = move || app.status.with(|s| s.map_or(String::new(), |s| Ma(s.max_ua).to_string()));
+    view! {
+        <h3>{move || app.t("Розмір електрода", "Electrode size")}</h3>
+        <div class="pick sizes">{Size::ALL.map(|z| view! {
+            <button aria-pressed=move || app.status.with(|s| s.is_some_and(|s| s.size == z)).to_string() disabled=move || !app.is(State::Idle)
+                on:click=move |_| app.send(Command::SetSize(z))>{move || z.name(app.lang.get())}</button>
+        })}</div>
+        <p class="hint">{move || app.t("Якщо електроди різні, виберіть менший. Межа струму зараз ", "If they differ, choose the smaller one. The current limit is now ")}
+            {move || if app.english() { max() } else { max().replace('.', ",") }}" "{move || app.t("мА.", "mA.")}</p>
+    }
+}
+
+type Part = fn(&mut Stage) -> &mut bool;
+const FAULTS: [(Both, Part); 3] = [
+    (("Зламати транзистор", "Break a transistor"), |s| &mut s.weak),
+    (("Замкнути ключ", "Short a switch"), |s| &mut s.shorted),
+    (("Зіпсувати аварійне вимкнення", "Break the safety cut-off"), |s| &mut s.stuck),
+];
+
 /// What a person's hands would do to a real device.
 #[component]
 fn Hands(app: App) -> impl IntoView {
     let contact = RwSignal::new(80u32);
-    let (short, usb, broken) = (RwSignal::new(false), RwSignal::new(false), RwSignal::new(false));
+    let (short, usb) = (RwSignal::new(false), RwSignal::new(false));
+    let answer = RwSignal::new(None::<String>);
     view! {
         <div class="hands">
             <label for="contact">{move || app.t("Притиск електродів", "Electrode pressure")}<output>{move || contact.get()}" %"</output></label>
@@ -276,8 +309,18 @@ fn Hands(app: App) -> impl IntoView {
                 <button on:click=move |_| { contact.set(80); app.touch(|d| d.skin.contact = 0.8) }>{move || app.t("Притиснути", "Press it back")}</button>
                 <button aria-pressed=move || short.get().to_string() on:click=move |_| { short.update(|s| *s = !*s); app.touch(|d| d.skin.touching = short.get_untracked()) }>{move || app.t("Замкнути електроди", "Touch electrodes together")}</button>
                 <button aria-pressed=move || usb.get().to_string() on:click=move |_| { usb.update(|s| *s = !*s); app.touch(|d| d.usb = usb.get_untracked()) }>{move || app.t("Увімкнути USB", "Plug in USB")}</button>
-                <button aria-pressed=move || broken.get().to_string() on:click=move |_| { broken.update(|s| *s = !*s); app.touch(|d| d.broken = broken.get_untracked()) }>{move || app.t("Зламати транзистор", "Break a transistor")}</button>
+                {FAULTS.map(|((uk, en), part)| {
+                    let on = RwSignal::new(false);
+                    view! { <button aria-pressed=move || on.get().to_string() on:click=move |_| { on.update(|s| *s = !*s); app.touch(|d| *part(&mut d.stage) = on.get_untracked()) }>{move || app.t(uk, en)}</button> }
+                })}
             </div>
+            <h3>{move || app.t("Яка шкіра", "What kind of skin")}</h3>
+            <div class="pick">{[(0.0, "Суха", "Dry"), (0.4, "Звичайна", "Ordinary"), (0.9, "Волога", "Moist")].map(|(wet, uk, en)| view! {
+                <button on:click=move |_| app.touch(|d| d.skin.moisture = wet)>{move || app.t(uk, en)}</button>
+            })}</div>
+            <h3>{move || app.t("Чужий телефон поруч", "A stranger's phone nearby")}</h3>
+            <button on:click=move |_| app.touch(|d| answer.set(d.stranger().map(|l| l.to_string())))>{move || app.t("Спробувати підняти струм до 9 мА", "Try to raise the current to 9 mA")}</button>
+            {move || answer.get().map(|a| view! { <p class="sent" role="status">{app.t("Прилад відмовив: телефон не знає коду з екрана. Струм не змінився.", "The device refused: the phone does not know the code on the screen. The current did not change.")}" "<code>{a}</code></p> })}
         </div>
     }
 }

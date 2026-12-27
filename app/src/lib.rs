@@ -13,10 +13,13 @@ mod needs;
 mod points;
 mod sound;
 mod start;
+mod notes;
+mod record;
 mod studied;
 mod viewer;
 
 use bioreso_core::{
+    pairing::{Key, Signer},
     protocol::{Command, CommandError, LineReader},
     screen::Page,
     Button, Lang, Sound, State, Status, Why,
@@ -55,6 +58,23 @@ pub enum Link {
     Device,
 }
 
+/// How far the phone and the device got with the code on its screen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Pair {
+    /// Waiting for the device to make a code.
+    Asking,
+    Enter,
+    /// The answer has been sent.
+    Checking,
+    Wrong,
+    /// A session is running: no codes then.
+    Busy,
+    /// Too many wrong answers.
+    Wait,
+    /// Firmware from before the codes.
+    Old,
+}
+
 /// One point of the charts: time in seconds, resistance, current.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Point {
@@ -89,9 +109,14 @@ pub struct App {
     pub notice: RwSignal<Option<Both>>,
     pub audible: RwSignal<bool>,
     pub gate: RwSignal<bool>,
+    /// Nothing once the device obeys this phone.
+    pub pair: RwSignal<Option<Pair>>,
     /// The person's own records.
     pub trials: RwSignal<Vec<lab::Trial>>,
     pub active: RwSignal<Option<lab::Active>>,
+    pub notes: RwSignal<Vec<notes::Note>>,
+    /// The diary opens at the notes rather than at the trials.
+    pub noting: RwSignal<bool>,
     /// Body zone chosen in the lab, or handed to it by the point map.
     pub zone: RwSignal<lab::Zone>,
 }
@@ -108,6 +133,10 @@ struct World {
     frame_ms: f64,
     pinged_ms: f64,
     connected_ms: f64,
+    /// Signs what goes to a real device. Kept over a lost connection.
+    signer: Option<Signer>,
+    nonce: u32,
+    salt: u32,
     /// Kept alive for as long as the link may call them.
     _callbacks: Option<(OnText, OnText)>,
 }
@@ -122,6 +151,9 @@ thread_local! {
         frame_ms: now_ms(),
         pinged_ms: 0.0,
         connected_ms: 0.0,
+        signer: None,
+        nonce: 0,
+        salt: 0,
         _callbacks: None,
     });
 }
@@ -147,8 +179,11 @@ impl App {
             notice: RwSignal::new(None),
             audible: RwSignal::new(false),
             gate: RwSignal::new(false),
+            pair: RwSignal::new(None),
             trials: RwSignal::new(lab::load()),
             active: RwSignal::new(None),
+            notes: RwSignal::new(notes::load()),
+            noting: RwSignal::new(false),
             zone: RwSignal::new(lab::Zone::LowerBack),
         }
     }
@@ -193,9 +228,78 @@ impl App {
                 world(|w| w.demo.receive(&command.encode()));
                 self.collect();
             }
-            Link::Device => ble_write(&format!("{}\n", command.encode())),
+            Link::Device => self.signed(&command.encode()),
             Link::Connecting => {}
         }
+    }
+
+    /// Until the phone is paired only its answer to the code may go out: each
+    /// line signed wrongly counts as a guess. A stop needs no signature.
+    fn signed(self, command: &str) {
+        let line = match self.pair.get_untracked() {
+            None => world(|w| w.signer.as_mut().map(|s| s.sign(command))),
+            Some(_) => None,
+        };
+        match line {
+            Some(l) => ble_write(&format!("{l}\n")),
+            None if command == "STOP" => ble_write("STOP\n"),
+            None => {}
+        }
+    }
+
+    /// Asks the device to show a code.
+    pub fn hello(self) {
+        self.pair.set(Some(Pair::Asking));
+        let nonce = world(|w| {
+            w.nonce = (js_sys::Math::random() * 2f64.powi(32)) as u32;
+            w.signer = None;
+            w.nonce
+        });
+        ble_write(&format!("HELLO:{nonce:08x}\n"));
+    }
+
+    pub fn answer(self, code: u32) {
+        let line = world(|w| {
+            let mut signer = Signer::new(Key::new(code, w.nonce, w.salt));
+            let line = signer.sign("GET_STATUS");
+            w.signer = Some(signer);
+            line
+        });
+        self.pair.set(Some(Pair::Checking));
+        ble_write(&format!("{line}\n"));
+    }
+
+    /// What the device says before it obeys. True if the line was about that.
+    fn pairing(self, line: &str) -> bool {
+        if let Some(salt) = line.strip_prefix("CODE:").and_then(|s| u32::from_str_radix(s, 16).ok()) {
+            world(|w| w.salt = salt);
+            self.pair.set(Some(Pair::Enter));
+            return true;
+        }
+        let error = line.strip_prefix("ERROR:").and_then(|c| CommandError::ALL.into_iter().find(|e| e.code() == c));
+        let next = match (self.pair.get_untracked(), error) {
+            // The device was switched off and on, and has forgotten this phone.
+            (None, Some(CommandError::Locked)) if self.link.get_untracked() == Link::Device => {
+                self.hello();
+                return true;
+            }
+            (None, _) => return false,
+            (_, None) => {
+                // A status comes only to a phone that was believed.
+                if self.pair.get_untracked() == Some(Pair::Checking) && Status::parse(line).is_some() {
+                    self.pair.set(None);
+                    self.send(Command::SetLang(self.lang.get_untracked()));
+                }
+                return false;
+            }
+            (Some(Pair::Asking), Some(CommandError::Bad)) => Pair::Old,
+            (_, Some(CommandError::Busy)) => Pair::Busy,
+            (_, Some(CommandError::TooFast)) => Pair::Wait,
+            (Some(Pair::Checking), Some(CommandError::Locked)) => Pair::Wrong,
+            (Some(p), _) => p,
+        };
+        self.pair.set(Some(next));
+        true
     }
 
     /// Something done with the hands to the demo device or its skin.
@@ -230,6 +334,9 @@ impl App {
     }
 
     fn line(self, t: f64, line: &str) {
+        if self.pairing(line) {
+            return;
+        }
         if let Some(code) = line.strip_prefix("ERROR:") {
             if let Some(e) = CommandError::ALL.into_iter().find(|e| e.code() == code) {
                 self.notice.set(Some(explain(e)));
@@ -292,8 +399,12 @@ impl App {
             "connected" => {
                 world(|w| w.connected_ms = now_ms());
                 self.link.set(Link::Device);
-                self.send(Command::SetLang(self.lang.get_untracked()));
-                self.send(Command::GetStatus);
+                if world(|w| w.signer.is_some()) {
+                    self.pair.set(None);
+                    self.send(Command::GetStatus);
+                } else {
+                    self.hello();
+                }
             }
             other => {
                 self.back_to_demo();
@@ -317,6 +428,7 @@ impl App {
     fn back_to_demo(self) {
         self.forget();
         self.active.set(None);
+        self.pair.set(None);
         self.link.set(Link::Demo);
         world(|w| w.demo = Demo::in_session());
         self.touch(|_| {});
@@ -367,7 +479,7 @@ impl App {
         if ping {
             match link {
                 Link::Demo => world(|w| w.demo.receive("PING")),
-                Link::Device => ble_write("PING\n"),
+                Link::Device => self.signed("PING"),
                 Link::Connecting => {}
             }
         }
@@ -401,6 +513,7 @@ fn explain(e: CommandError) -> Both {
         CommandError::Resting => ("М'яз відпочиває. Додайте струм під час наступного скорочення.", "The muscle is resting. Raise the current during the next contraction."),
         CommandError::Blocked => ("Прилад заблокував вихід. Причину видно на його екрані.", "The device has blocked its output. Its screen shows why."),
         CommandError::Unsupported => ("Прилад цього не вміє.", "The device does not support this."),
+        CommandError::Locked => ("Прилад не слухає цей телефон: потрібен код з його екрана.", "The device does not obey this phone: it needs the code on its screen."),
     }
 }
 
@@ -449,8 +562,8 @@ fn More(app: App) -> impl IntoView {
         <section class="page">
             <h1>{move || app.t("Ще", "More")}</h1>
             <Doors app doors=[
-                (View::Lab, ("Щоденник", "Diary"), ("Порівняти самопочуття до й після сеансу", "Compare how you feel before and after a session")),
-                (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені та що вийшло", "Which currents researchers tried and what came of it")),
+                (View::Lab, ("Щоденник", "Diary"), ("Замітки на точках тіла й порівняння самопочуття", "Notes on places of the body and how you feel after a session")),
+                (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені, та імітація іншого приладу", "Which currents researchers tried, and imitating another device")),
             ]/>
         </section>
     }
@@ -498,6 +611,7 @@ fn Root() -> impl IntoView {
             }}
         </main>
         <Show when=move || app.gate.get()><device::Gate app/></Show>
+        <Show when=move || app.pair.get().is_some()><device::Code app/></Show>
     }
 }
 

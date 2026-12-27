@@ -1,6 +1,6 @@
 //! The device on the page: its real screen, buttons and knob, and the warnings
 //! shown before a real one is connected.
-use crate::{world, App, Link};
+use crate::{world, App, Link, Pair};
 use bioreso_core::{Button, State};
 use leptos::{html::Canvas, prelude::*};
 use std::time::Duration;
@@ -47,6 +47,44 @@ pub fn Gate(app: App) -> impl IntoView {
                     <button on:click=move |_| app.gate.set(false)>{move || app.t("Скасувати", "Cancel")}</button>
                 </div>
             </div>
+        </div>
+    }
+}
+
+/// Proof that the person with the phone is the person at the device.
+#[component]
+pub fn Code(app: App) -> impl IntoView {
+    let typed = RwSignal::new(String::new());
+    let code = Memo::new(move |_| typed.with(|t| (t.len() == 6).then(|| t.parse::<u32>().ok()).flatten()));
+    let open = move || matches!(app.pair.get(), Some(Pair::Enter | Pair::Wrong));
+    view! {
+        <div class="veil" role="dialog" aria-modal="true" aria-labelledby="code-title">
+            <form class="gate" on:submit=move |e| {
+                e.prevent_default();
+                if let (Some(c), true) = (code.get_untracked(), open()) {
+                    typed.set(String::new());
+                    app.answer(c);
+                }
+            }>
+                <h2 id="code-title"><label for="code">{move || app.t("Введіть код з екрана приладу", "Enter the code on the device screen")}</label></h2>
+                <p>{move || app.t("Код потрібен, щоб чужий телефон поруч не міг підняти струм.", "The code keeps a stranger's phone nearby from raising the current.")}</p>
+                <input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="000000" prop:value=typed
+                    on:input=move |e| typed.set(event_target_value(&e).chars().filter(char::is_ascii_digit).take(6).collect())/>
+                <p class:stopped=move || !matches!(app.pair.get(), Some(Pair::Asking | Pair::Enter | Pair::Checking)) role="status">{move || match app.pair.get() {
+                    Some(Pair::Asking) => app.t("Чекаю на прилад…", "Waiting for the device…"),
+                    Some(Pair::Checking) => app.t("Перевіряю…", "Checking…"),
+                    Some(Pair::Wrong) => app.t("Код не збігся. Спробуйте ще раз або попросіть новий.", "The code did not match. Try again or ask for a new one."),
+                    Some(Pair::Busy) => app.t("На приладі йде сеанс. Зупиніть його й попросіть новий код.", "A session is running. Stop it on the device and ask for a new code."),
+                    Some(Pair::Wait) => app.t("Забагато помилок. Зачекайте хвилину й попросіть новий код.", "Too many wrong answers. Wait a minute and ask for a new code."),
+                    Some(Pair::Old) => app.t("У приладі стара прошивка. Оновіть її, щоб керувати з телефона.", "The device has old firmware. Update it to control it from the phone."),
+                    _ => app.t("Код видно півтори хвилини.", "The code is shown for a minute and a half."),
+                }}</p>
+                <div class="row">
+                    <button class="main" type="submit" disabled=move || code.get().is_none() || !open()>{move || app.t("Підтвердити", "Confirm")}</button>
+                    <button type="button" on:click=move |_| { typed.set(String::new()); app.hello() }>{move || app.t("Новий код", "New code")}</button>
+                    <button type="button" on:click=move |_| app.leave()>{move || app.t("Від'єднати", "Disconnect")}</button>
+                </div>
+            </form>
         </div>
     }
 }

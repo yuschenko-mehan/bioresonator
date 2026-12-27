@@ -1,7 +1,7 @@
 //! Point map: all standard points and the centres of tradition on a turning
 //! body, what is known about each, and how to stimulate it or why not to.
 use crate::{
-    atlas::{index, points, Closed, Point, Rule, CENTRES, MERIDIANS},
+    atlas::{index, is_urgent, points, roles, Closed, Point, Rule, CENTRES, MERIDIANS},
     body::{Sex, WHOLE},
     needs::{self, Aim, Checks, Need, Needs, Places},
     studied::{studied, Close, Proof, Spot, OURS},
@@ -98,8 +98,9 @@ fn Card(app: App, scene: Scene, p: &'static Point) -> impl IntoView {
         <p>{move || app.say(place)}</p>
         {spot.map(|s| view! {
             <p><strong>{move || app.t("Перевірте себе. ", "Check yourself. ")}</strong>{move || app.say(s.check)}</p>
-            <Fold app title=("Що каже традиція", "What tradition says")><p>{move || app.say(s.tradition)}</p></Fold>
         })}
+        <Tradition app p/>
+        {index(p.code).map(|i| view! { <Fold app title=("Моя замітка до цієї точки", "My note on this point")><crate::notes::Write app place=Pick::Point(i)/></Fold> })}
         <Fold app title=("Що відомо про цю точку", "What is known about this point")>{match spot {
             Some(s) => view! {
                 <p><strong class=if s.proof == Proof::Current { "yes" } else { "no" }>{move || match s.proof {
@@ -110,6 +111,23 @@ fn Card(app: App, scene: Scene, p: &'static Point) -> impl IntoView {
             }.into_any(),
             None => view! { <p>{move || app.t("Для цієї точки ми досліджень струму через шкіру не добирали, тому жодної дії не обіцяємо.", "We have not collected trials of current through the skin for this point, so we promise no effect.")}</p> }.into_any(),
         }}</Fold>
+    }
+}
+
+/// Every point has this one, so that nobody mistakes it for a finding.
+#[component]
+fn Tradition(app: App, p: &'static Point) -> impl IntoView {
+    view! {
+        <h3>{move || app.t("За що відповідає в традиції", "What tradition uses it for")}</h3>
+        <p class="role">{move || {
+            let all = roles(p.code).map(|(_, both)| app.say(both)).collect::<Vec<_>>().join(", ");
+            let mut c = all.chars();
+            c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect::<String>() + ".")
+        }}</p>
+        <p class="small">{move || app.t("Це звичай із китайських підручників, а не доведена дія.", "This is custom from Chinese textbooks, not a proven effect.")}
+            {roles(p.code).any(|(k, _)| is_urgent(k)).then_some(move || app.t(
+                " Біль у серці, задишка, судоми, непритомність, раптова слабкість чи кров: негайно до лікаря або швидка, а не точки.",
+                " Heart pain, trouble breathing, fits, fainting, sudden weakness or blood: a doctor or an ambulance at once, not points."))}</p>
     }
 }
 
@@ -163,8 +181,8 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
     view! {
         <h2>{need.map(|_| view! { <i class="step">"4"</i> })}{move || app.t("Передайте налаштування", "Send the settings")}</h2>
         {need.is_none().then(|| view! { <p>{move || app.say(how)}</p> })}
-        // A studied point says this in its own words.
-        {spot.is_none().then(|| p.cautions().map(|c| view! { <p class="stopped">{move || app.say(c)}</p> }).collect_view())}
+        {p.cautions().map(|c| view! { <p class="stopped">{move || app.say(c)}</p> }).collect_view()}
+        <crate::control::Electrodes app/>
         <p class="nums">{move || {
             let m = mode.get();
             let hz = match m.rates(hz) { (lo, hi) if lo == hi => lo.to_string(), (lo, hi) => format!("{lo}/{hi}") };
@@ -235,6 +253,7 @@ pub fn Points(app: App) -> impl IntoView {
             Some(n) => n.picks(),
             None => filter.get().list(meridian.get(), &query.get()),
         }),
+        free: false,
     };
     let mode = RwSignal::new(Mode::P1);
     let sent = RwSignal::new(None);
@@ -296,11 +315,13 @@ pub fn Points(app: App) -> impl IntoView {
                     <div class="card">{move || match scene.pick.get() {
                         Pick::Point(i) => view! { <Card app scene p=&points()[i]/> }.into_any(),
                         Pick::Centre(i) => view! { <CentreCard app at=i/> }.into_any(),
+                        Pick::Own(_) => ().into_any(),
                     }}</div>
                 </div>
                 <div>
                     {move || aim.need.get().map(|n| view! { <Checks app aim n/> })}
                     {move || match scene.pick.get() {
+                        Pick::Own(_) => ().into_any(),
                         Pick::Centre(_) => view! { <Refuse app why=("Усі ці місця лежать на голові, шиї, грудях, животі або хребті, де прилад не застосовують.", "All of these places lie on the head, neck, chest, abdomen or spine, where the device is not used.") sourced=true/> }.into_any(),
                         Pick::Point(i) => { let p = &points()[i]; match p.rule {
                             Rule::Allowed(zone) => {
@@ -325,7 +346,7 @@ pub fn Points(app: App) -> impl IntoView {
                     "The model shows an average body, not yours. Even trained doctors mark the same point in clearly different places, and skin resistance does not find it reliably. In a large review (39 trials, 20,827 people) the gap between real and sham needling was small. ")}
                     <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5927830" target="_blank" rel="noopener">"Journal of Pain, 2018"</a>", "<Source app url="https://opus.lib.uts.edu.au/handle/10453/134832" uk="огляд точності" en="review of precision"/></p>
             <p class="small">{move || app.t("Модель і місця точок: ", "Model and point places: ")}
-                <a href="https://github.com/Elwyn921/Acu361" target="_blank" rel="noopener">"Acu361"</a>", Z-Anatomy, BodyParts3D (CC BY-SA), MakeHuman (CC0). "{move || app.t("На жіночу модель точки перенесли ми.", "We carried the points over to the woman's model.")}</p>
+                <a href="https://github.com/Elwyn921/Acu361" target="_blank" rel="noopener">"Acu361"</a>", Z-Anatomy, BodyParts3D (CC BY-SA), MakeHuman (CC0). "{move || app.t("На жіночу модель точки перенесли ми, і фахівець їх не перевіряв. Для 148 точок ми виміряли частку шляху за стандартом ВООЗ: середня похибка близько 3 мм. На грудях і верхівці голови деякі точки розходяться з лінійкою на 2–7 см, бо їх поставлено за кістками; струм там заборонено. Решту 213 точок лінійкою не перевірити, їх звірено лише за описом.", "We carried the points over to the woman's model, and no specialist has checked them. For 148 points we measured the share of the way given by the WHO standard: the typical error is about 3 mm. On the chest and the top of the head some points differ from the ruler by 2–7 cm because they were placed by the bones; current is not allowed there. The other 213 cannot be checked with a ruler; only their descriptions were compared.")}" "<a href="https://github.com/Honglouqaz/tcm-meridian-3d" target="_blank" rel="noopener">{move || app.t("Набір для звірки, CC BY 4.0", "Set used for comparison, CC BY 4.0")}</a>"."</p>
                     </Fold>
                     <Fold app title=("Куди струм не можна", "Where current must not go")>
                     <div class="bans">

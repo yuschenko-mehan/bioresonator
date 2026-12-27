@@ -270,3 +270,15 @@ fieldset h3{margin:0 0 8px}
   .seek{grid-template-columns:minmax(0,1fr)}
   .map{gap:8px}.row .main,.setup .main{width:100%;min-height:54px}
 }
+
+.stops{display:grid;gap:18px;margin-bottom:12px}.stops li{border-top:1px solid var(--line);padding-top:6px}.stops .aims{margin-bottom:8px}.stops p{margin-top:6px}
+textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical;margin-bottom:10px}
+.write label{display:block;margin-bottom:6px}.write .main{width:100%}
+.notes li{border-top:1px solid var(--line);padding-block:12px;overflow-wrap:anywhere}.notes p{white-space:pre-line;margin:4px 0 8px}.notes time{color:var(--soft);font-size:15px}
+.notes .where{display:block;width:100%;text-align:left;margin-bottom:6px}
+.tabs{padding:18px 0 0 max(0px,var(--side,0px))}
+.code{font:600 34px/1.2 ui-monospace,monospace;letter-spacing:.22em;text-align:center;width:100%;min-height:64px;margin-top:16px;color:inherit;background:var(--field);border:2px solid var(--line);border-radius:12px}
+.record{margin-bottom:36px}.record .main{width:100%}.read,.copy{font-weight:600}
+.file{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.file:focus-within{outline:3px solid var(--blue);outline-offset:2px}

@@ -151,9 +151,8 @@ fn siphash(k0: u64, k1: u64, data: &[u8]) -> u64 {
         rounds(&mut v, 2);
         v[0] ^= m;
     };
-    let whole = data.chunks_exact(8);
-    let rest = whole.remainder();
-    whole.for_each(|c| absorb(word(c)));
+    let (whole, rest) = data.as_chunks::<8>();
+    whole.iter().for_each(|c| absorb(word(c)));
     absorb((data.len() as u64) << 56 | word(rest));
     v[2] ^= 0xff;
     rounds(&mut v, 4);

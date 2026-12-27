@@ -47,7 +47,9 @@
 - Імпульс двофазний і симетричний. Кожен сеанс починається з нуля.
 - Поки м'яз відпочиває між скороченнями, додати струм не можна, зменшити можна завжди.
 - Струм росте кроками по 0,5 мА. З телефона не частіше ніж раз на 0,25 с.
-- Запуск із телефона треба підтвердити кнопкою на приладі.
+- Телефон керує приладом лише після введення коду з його екрана. Запуск із телефона треба ще підтвердити ручкою.
+- Межа струму залежить від розміру електрода: до 2 мА середньоквадратичного струму на см².
+- Перед кожним сеансом прилад перевіряє себе на внутрішньому резисторі, поки електроди від'єднано.
 - Якщо телефон мовчить 3 с, сеанс зупиняється.
 - Поки підключено USB, вихід заблоковано.
 
@@ -60,7 +62,8 @@
 - Імпульси в базі мають посилання на відкриті публікації.
 - Режим P1 «голка без проколу» діє на точки струмом 2 і 100 Гц через шкіру. Чи дорівнює він голці, не доведено.
 - Карта всіх 361 точки стандарту ВООЗ на об'ємних моделях чоловіка й жінки. Струм дозволено для 137 точок на руках, ногах, попереку, крижах і сідницях. Решту 224 позначено як заборонені або замалі, з причиною. Дослідження струму, голок чи натискання зібрано для 18 точок.
-- Підказка «Де стимулювати?»: 10 скарг, зокрема поліневропатія ніг. Показує місця, чи допоміг там струм, і не передає налаштувань, доки не перевірено чутливість та заборони.
+- Підказка «Де стимулювати?»: 10 скарг, зокрема поліневропатія ніг. Показує місця по порядку, пояснює, як ставити електроди й чому саме там, чи допоміг струм, і не передає налаштувань, доки не перевірено чутливість та заборони.
+- Замітки людини на будь-якому місці тіла, і імітація іншого приладу за його записом (без форми й струму).
 - Енергетичні центри (даньтянь, чакри) показано лише як традицію: такої енергії не виміряли, струм туди не подають.
 
 Режими S1, M1, M2 і M3 власні; E1–E5 і P1 узяли ритм із відкритих робіт. Параметри режимів PS 705 не опубліковані.
@@ -74,7 +77,7 @@
 3. PB2: на платі WeAct немає дільника. Потрібен дріт від VBUS (анод D4) через 10 кОм / 4,7 кОм до PB2, перемичка SB1 розімкнена. З USB на піні близько 1,6 В, без USB близько 0 В. Обірваний дріт виглядає як «USB немає», тож це лише додатковий захист.
 4. PB5 перемикається щомілісекунди. Якщо зупинити процесор або викликати несправність, 24 В зникають за 15–30 мс.
 5. Апаратне обмеження струму спрацьовує без участі прошивки, так само як захист від фази, довшої приблизно за 1 мс.
-6. Замкніть по черзі кожен із транзисторів полярності Q1–Q4 (на резисторі). Апаратний захист цього не бачить, тож прошивка має показати «Заряди фаз не рівні» і вимкнути вихід.
+6. Замкніть по черзі кожен із транзисторів полярності Q1–Q4 (на резисторі). Апаратний захист цього не бачить, а струми фаз лишаються рівними. Самоперевірка має помітити це за напругою другої фази й не пустити струм до електродів.
 7. Пороги опору в `core/src/limits.rs` попередні. Їх треба відкалібрувати.
 8. Орієнтація екрана й напрямок енкодера.
 
@@ -116,7 +119,9 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 - Pulses are biphasic and symmetric. Every session starts at zero.
 - While a muscle rests between contractions the current cannot be raised; it can always be lowered.
 - Current rises in 0.5 mA steps; from the phone, at most once per 0.25 s.
-- A start from the phone must be confirmed with the knob on the device.
+- A phone controls the device only after the code on its screen is typed in. A start from the phone must also be confirmed with the knob.
+- The current limit depends on the electrode size: up to 2 mA r.m.s. per cm².
+- Before every session the device tests itself on an internal resistor with the electrodes disconnected.
 - If the phone is silent for 3 s, the session stops.
 - The output is blocked while USB is connected.
 
@@ -129,7 +134,8 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 - Pulses in the library link to open publications.
 - Mode P1, "needle-free", acts on points with 2 and 100 Hz current through the skin. Whether it equals a needle is unproven.
 - A map of all 361 points of the WHO standard on 3D models of a man and a woman. Current is allowed at 137 points on the arms, legs, lower back, sacrum and buttocks. The other 224 are marked as closed or too small, with the reason. Trials of current, needles or pressure are collected for 18 points.
-- "Where to stimulate?": 10 complaints, including neuropathy in the legs. It shows the places and whether current helped there, and sends no settings until feeling and contraindications are checked.
+- "Where to stimulate?": 10 complaints, including neuropathy in the legs. It shows the places in order, how to put the electrodes and why there, whether current helped, and sends no settings until feeling and contraindications are checked.
+- A person's own notes on any place of the body, and imitation of another device from its recording (not the shape or the current).
 - Energy centres (dantian, chakras) are shown as tradition only: no such energy has been measured, and no current goes there.
 
 Modes S1, M1, M2 and M3 are our own; E1–E5 and P1 take their rhythm from open papers. The PS 705 mode parameters are unpublished.
@@ -143,7 +149,7 @@ Use 500 Ω and 1 kΩ resistors only.
 3. PB2: the WeAct board has no divider. It needs a wire from VBUS (anode of D4) through 10 kΩ / 4.7 kΩ to PB2, with solder bridge SB1 open. The pin reads about 1.6 V with USB and about 0 V without. A broken wire looks like "no USB", so this is a secondary protection only.
 4. PB5 toggles every millisecond. Halting the processor or causing a fault removes the 24 V within 15–30 ms.
 5. The hardware current limit trips without the firmware, and so does the guard against a phase longer than about 1 ms.
-6. Short each polarity transistor Q1–Q4 in turn (on a resistor). The hardware does not catch this, so the firmware must show "Phase charges differ" and switch the output off.
+6. Short each polarity transistor Q1–Q4 in turn (on a resistor). The hardware does not catch this, and the phase currents stay equal. The self-check must notice it by the voltage of the second phase and keep the current from the electrodes.
 7. The resistance thresholds in `core/src/limits.rs` are preliminary and need calibration.
 8. Screen orientation and encoder direction.
 
@@ -170,7 +176,8 @@ JDY-23, 9600 baud, service `FFE0`, characteristic `FFE1`. One text command per l
 ```
 PING  GET_STATUS  START  STOP
 SET_AMP:5.5  SET_MODE:S1  SET_WIDTH:100  SET_FREQ:80  SET_TIME:10
-SET_SOUND:1  SET_LANG:UK  SAVE_PROFILE:1  LOAD_PROFILE:1
+SET_SOUND:1  SET_LANG:UK  SET_SIZE:4  SET_INNER:0  SAVE_PROFILE:1  LOAD_PROFILE:1
+HELLO:1a2b3c4d   then every command as COMMAND#number#tag
 ```
 
 `SET_WAVE` from the first spec answers `UNSUPPORTED`: arbitrary waves cannot guarantee equal phase charge.

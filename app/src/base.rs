@@ -277,6 +277,8 @@ pub fn Base(app: App) -> impl IntoView {
             </div>
 
             <div>
+                <crate::record::Record app/>
+                <h2>{move || app.t("Що пробували вчені", "What researchers tried")}</h2>
                 <p class="lead">{move || app.t(
                     "Числа взято з відкритих публікацій. Це опис того, що робили дослідники, а не призначення: діагноз і лікування лишаються за лікарем.",
                     "The numbers come from open publications. They describe what researchers did and are not a prescription: diagnosis and treatment stay with a doctor.")}</p>

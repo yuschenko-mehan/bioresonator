@@ -283,8 +283,19 @@ fn Score(app: App, id: &'static str, value: RwSignal<u8>) -> impl IntoView {
     }
 }
 
+/// The diary: notes on places of the body, and trials that compare modes.
 #[component]
 pub fn Lab(app: App) -> impl IntoView {
+    view! {
+        <div class="pick tabs" role="group">{[(true, "Мої точки", "My points"), (false, "Порівняння режимів", "Compare modes")].map(|(on, uk, en)| view! {
+            <button aria-pressed=move || (app.noting.get() == on).to_string() on:click=move |_| app.noting.set(on)>{move || app.t(uk, en)}</button>
+        })}</div>
+        <Show when=move || app.noting.get() fallback=move || view! { <Trials app/> }><crate::notes::Notes app/></Show>
+    }
+}
+
+#[component]
+fn Trials(app: App) -> impl IntoView {
     let zone = app.zone;
     let measure = RwSignal::new(Measure::Tension);
     let arm = RwSignal::new(None::<Arm>);
@@ -330,7 +341,7 @@ pub fn Lab(app: App) -> impl IntoView {
     view! {
         <section class="lab">
             <div class="who">
-                <h1>{move || app.t("Щоденник", "Diary")}</h1>
+                <h1>{move || app.t("Порівняння режимів", "Compare modes")}</h1>
                 <p>{move || app.t(
                     "Порівнюйте режими на собі: оцініть самопочуття до й після сеансу, і журнал покаже різницю для кожної зони.",
                     "Compare modes on yourself: rate how you feel before and after a session, and the journal shows the difference for each zone.")}</p>

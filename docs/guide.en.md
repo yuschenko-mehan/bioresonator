@@ -21,6 +21,9 @@
 | Real current 15% below the setting | The setting drops to the real current | Otherwise the current would leap by itself once contact improved |
 | Current above the setting | Fault, output off | The current regulator has failed |
 | Phase charges differ by over 10% three times running | Fault | Unequal phases irritate and can burn skin |
+| The self-check before a session failed | Fault, "Self-check failed" or "Output switch has failed" | With the electrodes disconnected by a relay, the device checks that 24 V can be cut and sends five pulses into its own 1 kΩ resistor. The check repeats every minute, during the rest in modes that have one |
+| Current too high for the chosen electrode | A lower limit | The device keeps under 2 mA r.m.s. per cm². Until a size is chosen it assumes the smallest electrodes |
+| A command from the phone without a valid signature | Refused with `LOCKED` | A stranger's phone nearby cannot control the current |
 | No measurement three times running | Fault | It must not work blind |
 | Supply outside 20–27 V | Fault | The boost converter has failed |
 | Hardware protection tripped (PB12) | Fault, cleared only by removing the battery | It acts without the program |
@@ -45,7 +48,7 @@ After a fault the PB5 signal also stops, and the external circuit removes the 24
 | Knob, turn | Running | Current ±0.5 mA |
 | | Ready | Next or previous mode |
 | | Menu | Choose a row or change its value |
-| Menu | Ready | Opens the menu: time, phase width, frequency, sound, language |
+| Menu | Ready | Opens the menu: time, phase width, frequency, electrodes, sound, language, where the current goes |
 | | Running | Stop |
 | Back | Ready | Shows the warnings again |
 | | Menu | Leave |
@@ -113,12 +116,16 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | :--- | :--- |
 | Home | Three large buttons: what troubles you, muscles, the device. The principle is folded below: change skin moisture and pressure and watch the voltage respond |
 | Device | Start, stop, current, mode, phase, frequency, time, three profiles, two-minute charts, log, comparing spots |
-| Muscles | Seven myostimulation modes with sources, waves of a "healthy cell", every sound to play |
-| Points | Choose what troubles you and the app leads through four steps: place, electrodes, conditions, settings. "Show all points on the body" opens the map: 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
-| More: Pulses from studies | 10 protocols from publications, and a generator that draws the pulse and sends the settings to the device |
-| More: Diary | How you feel before and after, modes compared for each body zone, sessions without current |
+| Muscles | Seven myostimulation modes with sources and an honest limit of strength, waves of a "healthy cell", every sound to play |
+| Points | Choose what troubles you and the app leads through four steps: what to do and why (places in order, how to put the electrodes, which nerve lies there), electrodes, conditions, settings. Every point says what tradition uses it for, apart from the research. "Show all points on the body" opens the map: 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
+| More: Pulses from studies | 10 protocols from publications, a pulse generator, and imitating another device: reads an oscilloscope recording of it and sends the width, rate and rhythm, but not the shape or the current |
+| More: Diary | "My points": notes on any place of the body or on a standard point. "Compare modes": how you feel before and after, sessions without current |
 
-**Demo.** Without a device the app runs the same logic as the firmware on simulated skin. "Lift an electrode", "Touch electrodes together", "Plug in USB" and "Break a transistor" show the protection at work.
+**Demo.** Without a device the app runs the same logic as the firmware on simulated skin. "Lift an electrode", "Touch electrodes together", "Plug in USB", "Break a transistor", "Short a switch", "Break the safety cut-off" and "Try to raise the current" from a stranger's phone show the protection at work.
+
+**Mock body.** The device can disconnect the electrodes and send the current into its own 1 kΩ resistor. The demo also offers dry, ordinary and moist skin.
+
+**What the device cannot do.** It does not read signals of muscles or the heart: that needs a separate low-noise input. It does not replay an arbitrary foreign shape: the output makes equal rectangular phases only.
 
 **The diary promises no miracles.** A mode is called better only after five sessions in it, five without current, and a statistical check. Records stay on the phone.
 
@@ -128,6 +135,8 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | :--- | :--- |
 | `core/src/limits.rs` | Every limit and threshold in one place |
 | `core/src/engine.rs` | Device states, safety rules, feedback |
+| `core/src/electrode.rs` | Electrode sizes and the current each allows |
+| `core/src/pairing.rs` | The code and the signature of Bluetooth commands |
 | `core/src/modes.rs` | Every mode and rhythm |
 | `core/src/sound.rs` | The melodies and what sounds at each level |
 | `core/src/protocol.rs` | Bluetooth commands |
@@ -160,10 +169,14 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | `SET_WIDTH:100` | Phase width, 50–300 µs |
 | `SET_FREQ:80` | Frequency, 10–150 Hz |
 | `SET_TIME:10` | Time, 1–20 min |
+| `SET_SIZE:4` | The smaller electrode: 0 round 1 cm, 1 round 2 cm, 2 round 3.2 cm, 3 4×4, 4 5×5, 5 5×9 cm |
+| `SET_INNER:1` | Mock body: current only inside the device |
 | `SET_SOUND:1`, `SET_LANG:UK` | Sound (0 alarms only, 1 all, 2 no clicks), language |
 | `SAVE_PROFILE:1`, `LOAD_PROFILE:1` | Profiles 1–3 |
 
-Refusals: `BAD`, a wrong command or value; `BUSY`, stop the session first; `NOT_READY`, the warnings have not been read; `TOO_FAST`, the current is being raised too quickly; `RESTING`, the muscle is resting: raise during a contraction; `BLOCKED`, USB, battery or a fault; `UNSUPPORTED`, arbitrary waves, which the device deliberately does not do.
+**The code.** The phone sends `HELLO:<8 hex digits>`; the device shows a six-digit code on its screen and answers `CODE:<8 digits>`. From then on every command looks like `COMMAND#number#tag`, where the SipHash-2-4 tag depends on the code and both numbers. Without a tag only `STOP` works. After three wrong answers there is no code for a minute. A code lasts until the device is switched off. Somebody who records the radio traffic can try all codes at home, so this stops a stranger's phone, not a prepared attacker.
+
+Refusals: `BAD`, a wrong command or value; `BUSY`, stop the session first; `NOT_READY`, the warnings have not been read; `TOO_FAST`, the current is being raised too quickly; `RESTING`, the muscle is resting: raise during a contraction; `BLOCKED`, USB, battery or a fault; `LOCKED`, the phone has not proved that it knows the code; `UNSUPPORTED`, arbitrary waves, which the device deliberately does not do.
 
 ## 9. What has and has not been checked
 
