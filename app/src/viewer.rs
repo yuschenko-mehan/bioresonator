@@ -1,0 +1,248 @@
+//! The turning body on the point map: drawing, dragging and tapping.
+use crate::{
+    atlas::{points, Closed, Rule, CENTRES, MERIDIANS},
+    body::{bodies, mirrored, Body, Camera, Picture, Sex, Sign, BLUE, HEIGHT, INK, PAPER, RED, V3, WHOLE, WIDTH},
+    App,
+};
+use leptos::{ev::PointerEvent, html::Canvas, prelude::*};
+use std::{cell::RefCell, f32::consts::{FRAC_PI_2, PI}};
+use wasm_bindgen::{Clamped, JsCast};
+use web_sys::{CanvasRenderingContext2d, ImageData};
+
+/// What is looked at: a point of the standard or a centre of tradition.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Pick { Point(usize), Centre(usize) }
+
+#[derive(Clone, Copy)]
+pub struct Scene {
+    pub sex: RwSignal<Sex>,
+    pub camera: RwSignal<Camera>,
+    pub pick: RwSignal<Pick>,
+    /// What the filters leave on the body.
+    pub shown: Memo<Vec<Pick>>,
+}
+
+const CLOSEST: f32 = 6.0;
+/// Codes are written beside the points from this scale on.
+const CODES_FROM: f32 = 2.2;
+
+impl Pick {
+    pub fn at(self, b: &Body) -> V3 {
+        match self {
+            Pick::Point(i) => b.points[i],
+            Pick::Centre(i) => CENTRES[i].at(b),
+        }
+    }
+
+    fn paired(self) -> bool { matches!(self, Pick::Point(i) if points()[i].paired()) }
+
+    pub fn code(self, english: bool) -> String {
+        match self {
+            Pick::Point(i) => points()[i].code.into(),
+            Pick::Centre(i) => CENTRES[i].code(english),
+        }
+    }
+}
+
+impl Scene {
+    /// Turns the body so that the chosen place faces the viewer.
+    pub fn choose(self, pick: Pick) {
+        self.pick.set(pick);
+        self.look();
+    }
+
+    pub fn look(self) {
+        let (b, pick) = (bodies().of(self.sex.get_untracked()), self.pick.get_untracked());
+        let groin = matches!(pick, Pick::Point(i) if points()[i].rule == Rule::Closed(Closed::Groin));
+        let scale = self.camera.with_untracked(|c| c.scale);
+        let near = scale > WHOLE.scale;
+        let c = STUDIO.with_borrow_mut(|s| s.picture.view_of(b, bodies(), pick.at(b), scale, near && !groin));
+        // At full height only turn; closer in, tilt too and centre on the place.
+        self.camera.set(if near { c } else { Camera { yaw: c.yaw, ..WHOLE } });
+    }
+
+    pub fn turn_to(self, yaw: f32) {
+        self.camera.update(|c| { c.yaw = yaw; c.pitch = 0.0 });
+    }
+
+    pub fn zoom(self, by: f32) {
+        let from = self.camera.with_untracked(|c| c.scale);
+        let to = (from * by).clamp(WHOLE.scale, CLOSEST);
+        if to <= WHOLE.scale {
+            self.camera.update(|c| *c = Camera { yaw: c.yaw, ..WHOLE });
+        } else {
+            self.camera.update(|c| c.scale = to);
+            if from <= WHOLE.scale {
+                self.look();
+            }
+        }
+    }
+
+    fn drag(self, dx: f32, dy: f32) {
+        self.camera.update(|c| {
+            c.yaw = (c.yaw + dx * 0.008 + PI).rem_euclid(2.0 * PI) - PI;
+            if c.scale > WHOLE.scale {
+                c.centre[1] = (c.centre[1] + dy / c.scale).clamp(0.0, 1700.0);
+            }
+        });
+    }
+}
+
+struct Studio {
+    picture: Picture,
+    /// Where the visible points are, for tapping.
+    spots: Vec<(Pick, f32, f32)>,
+    /// Fingers on the picture, and how far the first one has moved.
+    fingers: Vec<(i32, f32, f32)>,
+    moved: f32,
+}
+
+thread_local! {
+    static STUDIO: RefCell<Studio> = RefCell::new(Studio { picture: Picture::new(), spots: vec![], fingers: vec![], moved: 0.0 });
+}
+
+fn sign(pick: Pick) -> (Sign, [u8; 3], [u8; 3]) {
+    match pick {
+        Pick::Centre(_) => (Sign::Disc, [255, 196, 60], INK),
+        Pick::Point(i) => match points()[i].rule {
+            Rule::Allowed(_) => (Sign::Disc, PAPER, INK),
+            Rule::Closed(_) => (Sign::Cross, RED, RED),
+            Rule::TooSmall => (Sign::Ring, INK, INK),
+        },
+    }
+}
+
+impl Studio {
+    fn draw(&mut self, sex: Sex, c: &Camera, chosen: Pick, shown: &[Pick]) {
+        let b = bodies().of(sex);
+        self.picture.body(b, bodies(), c);
+        if let Pick::Point(i) = chosen {
+            let m = points()[i].meridian;
+            for (_, course) in b.lines.iter().filter(|(k, _)| *k as usize == m) {
+                self.picture.line(c, course, MERIDIANS[m].colour);
+            }
+        }
+        self.spots.clear();
+        let r = (2.6 * (c.scale / WHOLE.scale).sqrt()).clamp(3.0, 8.0) * if shown.len() < 60 { 1.6 } else { 1.0 };
+        let sides = |p: Pick| { let at = p.at(b); [Some(at), p.paired().then(|| mirrored(at))].into_iter().flatten() };
+        for pick in shown.iter().filter(|p| **p != chosen) {
+            for at in sides(*pick) {
+                if let Some(xy) = self.picture.visible(c, at) {
+                    let (sign, fill, edge) = sign(*pick);
+                    self.picture.sign(xy, r, sign, fill, edge);
+                    self.spots.push((*pick, xy.0, xy.1));
+                }
+            }
+        }
+        for at in sides(chosen) {
+            if let Some(xy) = self.picture.visible(c, at) {
+                self.picture.sign(xy, r + 5.0, Sign::Disc, BLUE, PAPER);
+                self.spots.push((chosen, xy.0, xy.1));
+            }
+        }
+    }
+
+    fn nearest(&self, x: f32, y: f32, reach: f32) -> Option<Pick> {
+        self.spots.iter().map(|(p, sx, sy)| (p, (sx - x).hypot(sy - y)))
+            .filter(|(_, d)| *d <= reach).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(p, _)| *p)
+    }
+
+    /// Codes beside the points, without piling them up.
+    fn label(&self, context: &CanvasRenderingContext2d, chosen: Pick, all: bool, english: bool) {
+        context.set_font("600 19px Golos, system-ui, sans-serif");
+        let mut taken: Vec<(f32, f32)> = vec![];
+        for (pick, x, y) in self.spots.iter().rev() {
+            if *pick != chosen && (!all || taken.iter().any(|(tx, ty)| (tx - x).abs() < 66.0 && (ty - y).abs() < 24.0)) {
+                continue;
+            }
+            taken.push((*x, *y));
+            let code = pick.code(english);
+            let wide = code.chars().count() as f64 * 12.0 + 10.0;
+            let (x, y) = (*x as f64 + 14.0, *y as f64 - 13.0);
+            let x = if x + wide > WIDTH as f64 { x - wide - 28.0 } else { x };
+            context.set_fill_style_str(if *pick == chosen { "#3a36e0" } else { "rgba(255,255,255,.88)" });
+            context.fill_rect(x, y, wide, 26.0);
+            context.set_fill_style_str(if *pick == chosen { "#fff" } else { "#241029" });
+            let _ = context.fill_text(&code, x + 5.0, y + 20.0);
+        }
+    }
+}
+
+#[component]
+pub fn Viewer(app: App, scene: Scene) -> impl IntoView {
+    let canvas = NodeRef::<Canvas>::new();
+    Effect::new(move |_| {
+        let (camera, chosen, en) = (scene.camera.get(), scene.pick.get(), app.english());
+        let Some(context) = canvas.get().and_then(|c| c.get_context("2d").ok().flatten()).and_then(|c| c.dyn_into::<CanvasRenderingContext2d>().ok()) else { return };
+        STUDIO.with_borrow_mut(|s| {
+            scene.shown.with(|shown| s.draw(scene.sex.get(), &camera, chosen, shown));
+            if let Ok(image) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&s.picture.rgba), WIDTH as u32, HEIGHT as u32) {
+                let _ = context.put_image_data(&image, 0.0, 0.0);
+            }
+            s.label(&context, chosen, camera.scale >= CODES_FROM, en);
+        });
+    });
+    // Canvas pixels in one pixel of the page.
+    let ratio = move || canvas.get_untracked().map_or(1.0, |c| WIDTH as f32 / c.client_width().max(1) as f32);
+    let down = move |e: PointerEvent| {
+        if let Some(c) = canvas.get_untracked() {
+            let _ = c.set_pointer_capture(e.pointer_id());
+        }
+        STUDIO.with_borrow_mut(|s| {
+            if e.is_primary() {
+                s.fingers.clear();
+                s.moved = 0.0;
+            }
+            s.fingers.push((e.pointer_id(), e.offset_x() as f32, e.offset_y() as f32));
+        });
+    };
+    let drag = move |e: PointerEvent| {
+        let (x, y) = (e.offset_x() as f32, e.offset_y() as f32);
+        let step = STUDIO.with_borrow_mut(|s| {
+            let spread = |f: &[(i32, f32, f32)]| if let [a, b] = f { (a.1 - b.1).hypot(a.2 - b.2) } else { 0.0 };
+            let before = spread(&s.fingers);
+            let f = s.fingers.iter_mut().find(|f| f.0 == e.pointer_id())?;
+            let (dx, dy) = (x - f.1, y - f.2);
+            (f.1, f.2) = (x, y);
+            s.moved += dx.abs() + dy.abs();
+            let after = spread(&s.fingers);
+            Some((dx, dy, (before > 20.0 && after > 20.0).then(|| after / before), s.moved))
+        });
+        match step {
+            Some((_, _, Some(by), _)) => scene.zoom(by),
+            // A tap is never perfectly still.
+            Some((dx, dy, None, moved)) if moved > 6.0 => scene.drag(dx * ratio(), dy * ratio()),
+            _ => {}
+        }
+    };
+    let up = move |e: PointerEvent| {
+        let k = ratio();
+        let tapped = STUDIO.with_borrow_mut(|s| {
+            let single = s.fingers.len() == 1 && s.moved <= 6.0;
+            s.fingers.retain(|f| f.0 != e.pointer_id());
+            single.then(|| s.nearest(e.offset_x() as f32 * k, e.offset_y() as f32 * k, 20.0 * k)).flatten()
+        });
+        if let Some(p) = tapped {
+            scene.pick.set(p);
+        }
+    };
+    let lost = move |e: PointerEvent| STUDIO.with_borrow_mut(|s| s.fingers.retain(|f| f.0 != e.pointer_id()));
+    let whole = Memo::new(move |_| scene.camera.with(|c| c.scale <= WHOLE.scale));
+    view! {
+        <div class="viewer">
+            <canvas node_ref=canvas width=WIDTH height=HEIGHT class:near=move || !whole.get() role="img"
+                aria-label=move || app.t("Модель тіла з точками. Проведіть убік, щоб повернути.", "Body model with points. Drag sideways to turn it.")
+                on:pointerdown=down on:pointermove=drag on:pointerup=up on:pointercancel=lost></canvas>
+            <div class="lens">
+                <button aria-label=move || app.t("Наблизити", "Zoom in") on:click=move |_| scene.zoom(1.7)>"+"</button>
+                <button aria-label=move || app.t("Віддалити", "Zoom out") disabled=move || whole.get() on:click=move |_| scene.zoom(1.0 / 1.7)>"−"</button>
+            </div>
+            <div class="pick">
+                {[(0.0, "Спереду", "Front"), (PI, "Ззаду", "Back"), (-FRAC_PI_2, "Лівий бік", "Left side"), (FRAC_PI_2, "Правий бік", "Right side")].map(|(yaw, uk, en)| view! {
+                    <button on:click=move |_| scene.turn_to(yaw)>{move || app.t(uk, en)}</button>
+                })}
+                <button disabled=move || whole.get() on:click=move |_| scene.zoom(0.0)>{move || app.t("Усе тіло", "Whole body")}</button>
+            </div>
+        </div>
+    }
+}

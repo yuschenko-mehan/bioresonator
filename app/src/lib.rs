@@ -1,13 +1,19 @@
-//! Bioresonator app. One page, two views: the start page and the controls.
+//! Bioresonator app: the shared state, the link to the device or to the demo,
+//! and the frame around the views.
+mod atlas;
 mod base;
+mod body;
 mod canvas;
 mod control;
 mod demo;
+mod device;
 mod lab;
 mod muscles;
 mod points;
 mod sound;
 mod start;
+mod studied;
+mod viewer;
 
 use bioreso_core::{
     protocol::{Command, CommandError, LineReader},
@@ -16,7 +22,7 @@ use bioreso_core::{
 };
 use demo::Demo;
 use leptos::{html::Canvas, prelude::*};
-use std::{cell::RefCell, time::Duration};
+use std::cell::RefCell;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(module = "/src/ble.js")]
@@ -62,6 +68,9 @@ pub struct Event {
     pub why: Why,
 }
 
+/// The same text in Ukrainian and in English.
+pub type Both = (&'static str, &'static str);
+
 /// Statuses further apart than this do not count as one stretch of time.
 pub const STATUS_GAP_S: f64 = 3.0;
 /// Two minutes at two reports a second.
@@ -75,7 +84,7 @@ pub struct App {
     pub status: RwSignal<Option<Status>>,
     pub history: RwSignal<Vec<Point>>,
     pub events: RwSignal<Vec<Event>>,
-    pub notice: RwSignal<Option<(&'static str, &'static str)>>,
+    pub notice: RwSignal<Option<Both>>,
     pub audible: RwSignal<bool>,
     pub gate: RwSignal<bool>,
     /// The person's own records.
@@ -84,6 +93,8 @@ pub struct App {
     /// Body zone chosen in the lab, or handed to it by the point map.
     pub zone: RwSignal<lab::Zone>,
 }
+
+type OnText = Closure<dyn FnMut(String)>;
 
 struct World {
     demo: Demo,
@@ -95,7 +106,8 @@ struct World {
     frame_ms: f64,
     pinged_ms: f64,
     connected_ms: f64,
-    _callbacks: Option<(Closure<dyn FnMut(String)>, Closure<dyn FnMut(String)>)>,
+    /// Kept alive for as long as the link may call them.
+    _callbacks: Option<(OnText, OnText)>,
 }
 
 thread_local! {
@@ -142,6 +154,10 @@ impl App {
     pub fn t(self, uk: &'static str, en: &'static str) -> &'static str {
         self.lang.get().pick(uk, en)
     }
+
+    pub fn say(self, (uk, en): Both) -> &'static str { self.t(uk, en) }
+
+    pub fn english(self) -> bool { self.lang.get() == Lang::En }
 
     pub fn is(self, state: State) -> bool {
         self.status.with(|s| s.is_some_and(|s| s.state == state))
@@ -368,7 +384,7 @@ fn storage() -> Option<web_sys::Storage> {
     window().local_storage().ok().flatten()
 }
 
-fn explain(e: CommandError) -> (&'static str, &'static str) {
+fn explain(e: CommandError) -> Both {
     match e {
         CommandError::Bad => ("Це значення поза дозволеними межами.", "This value is outside the limits."),
         CommandError::Busy => ("Спершу зупиніть сеанс.", "Stop the session first."),
@@ -377,53 +393,6 @@ fn explain(e: CommandError) -> (&'static str, &'static str) {
         CommandError::Resting => ("М'яз відпочиває. Додайте струм під час наступного скорочення.", "The muscle is resting. Raise the current during the next contraction."),
         CommandError::Blocked => ("Прилад заблокував вихід. Причину видно на його екрані.", "The device has blocked its output. Its screen shows why."),
         CommandError::Unsupported => ("Прилад цього не вміє.", "The device does not support this."),
-    }
-}
-
-/// The device itself: its real screen, its buttons and its knob.
-#[component]
-pub fn Device(app: App) -> impl IntoView {
-    let canvas = NodeRef::<Canvas>::new();
-    canvas.on_load(|_| world(|w| w.mirror.refresh()));
-    let timer = set_interval_with_handle(move || app.frame(canvas), Duration::from_millis(33));
-    on_cleanup(move || if let Ok(t) = timer { t.clear() });
-    let still = move || app.link.get() != Link::Demo;
-    view! {
-        <div class="device" class:live=move || app.is(State::Running)>
-            <canvas node_ref=canvas width="320" height="240" role="img"
-                aria-label=move || app.t("Екран приладу", "Device screen")></canvas>
-            <div class="keys" class:asked=move || app.is(State::Confirm)>
-                <button on:click=move |_| app.press(Button::Menu) disabled=still>{move || app.t("Меню", "Menu")}</button>
-                <button on:click=move |_| app.press(Button::Back) disabled=still>{move || app.t("Назад", "Back")}</button>
-                <div class="knob">
-                    <button class="turn" on:click=move |_| app.touch(|d| d.turn(-1)) disabled=still
-                        aria-label=move || app.t("Повернути ручку ліворуч", "Turn the knob left")>"−"</button>
-                    <button class="cap" on:click=move |_| app.press(Button::Ok) disabled=still
-                        aria-label=move || app.t("Натиснути ручку", "Press the knob")></button>
-                    <button class="turn" on:click=move |_| app.touch(|d| d.turn(1)) disabled=still
-                        aria-label=move || app.t("Повернути ручку праворуч", "Turn the knob right")>"+"</button>
-                </div>
-            </div>
-        </div>
-    }
-}
-
-#[component]
-fn Gate(app: App) -> impl IntoView {
-    view! {
-        <div class="veil" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-            <div class="gate">
-                <h2 id="gate-title">{move || app.t("Прилад не можна застосовувати, якщо є хоч щось із цього", "Do not use the device if any of these apply")}</h2>
-                <ul>{move || app.lang.get().warnings().into_iter().map(|w| view! { <li>{w}</li> }).collect_view()}</ul>
-                <p>{move || app.t(
-                    "Вихідний каскад ще не перевірено на справжній платі. Спершу під'єднайте резистор 1 кОм, а не тіло.",
-                    "The output stage has not been checked on a real board yet. Connect a 1 kΩ resistor first, not a body.")}</p>
-                <div class="row">
-                    <button class="main" on:click=move |_| app.connect_now()>{move || app.t("Нічого з цього, під'єднати", "None apply, connect")}</button>
-                    <button on:click=move |_| app.gate.set(false)>{move || app.t("Скасувати", "Cancel")}</button>
-                </div>
-            </div>
-        </div>
     }
 }
 
@@ -452,7 +421,7 @@ fn Root() -> impl IntoView {
         </header>
         <Show when=move || app.notice.get().is_some()>
             <div class="notice" role="status">
-                <span>{move || app.notice.get().map(|(uk, en)| app.t(uk, en))}</span>
+                <span>{move || app.notice.get().map(|n| app.say(n))}</span>
                 <button on:click=move |_| app.notice.set(None)>{move || app.t("Закрити", "Close")}</button>
             </div>
         </Show>
@@ -466,7 +435,7 @@ fn Root() -> impl IntoView {
                 View::Control => view! { <control::Control app/> }.into_any(),
             }}
         </main>
-        <Show when=move || app.gate.get()><Gate app/></Show>
+        <Show when=move || app.gate.get()><device::Gate app/></Show>
     }
 }
 

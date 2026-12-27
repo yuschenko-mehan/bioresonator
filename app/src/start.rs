@@ -1,5 +1,5 @@
 //! Start page: what this is, how the loop works, and what is not done yet.
-use crate::{App, Device, View};
+use crate::{device::Device, App, View};
 use bioreso_core::sim::Skin;
 use leptos::prelude::*;
 

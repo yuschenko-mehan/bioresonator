@@ -36,6 +36,7 @@
 | `app/` | Застосунок на Rust (WebAssembly): демо, керування, карта точок, база імпульсів, лабораторія |
 | `android/` | Тонка обгортка на Java: вікно з застосунком і Bluetooth. Логіки приладу в ній немає |
 | `hardware/` | Схема KiCad, карта пінів, розміщення, перелік деталей, симуляція |
+| `tools/body/` | Скрипти, якими зроблено моделі тіла й місця точок |
 | `docs/` | Докладні пояснення двома мовами |
 
 ### Межі
@@ -56,7 +57,8 @@
 - Лабораторія має контрольні сеанси без струму, щоб відрізнити дію від очікування.
 - Імпульси в базі мають посилання на відкриті публікації.
 - Режим P1 «голка без проколу» діє на точки струмом 2 і 100 Гц через шкіру. Чи дорівнює він голці, не доведено.
-- Карта з 18 точок: де шукати, як перевірити місце, як стимулювати. Традицію й докази показано окремо. Ще 12 відомих точок позначено червоним: чому їх чіпати не можна.
+- Карта всіх 361 точки стандарту ВООЗ на об'ємних моделях чоловіка й жінки. Струм дозволено для 137 точок на руках, ногах, попереку, крижах і сідницях. Решту 224 позначено як заборонені або замалі, з причиною. Дослідження струму, голок чи натискання зібрано для 18 точок.
+- Енергетичні центри (даньтянь, чакри) показано лише як традицію: такої енергії не виміряли, струм туди не подають.
 
 Режими S1, M1, M2 і M3 власні; E1–E5 і P1 узяли ритм із відкритих робіт. Параметри режимів PS 705 не опубліковані.
 
@@ -100,6 +102,7 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 | `app/` | Rust app (WebAssembly): demo, control, point map, pulse library, lab |
 | `android/` | Thin Java wrapper: a window for the app, and Bluetooth. It holds no device logic |
 | `hardware/` | KiCad schematic, pin map, placement, parts list, simulation |
+| `tools/body/` | Scripts that made the body models and point places |
 | `docs/` | Detailed explanations in both languages |
 
 ### Limits
@@ -120,7 +123,8 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 - The lab includes sessions without current, to separate effect from expectation.
 - Pulses in the library link to open publications.
 - Mode P1, "needle-free", acts on points with 2 and 100 Hz current through the skin. Whether it equals a needle is unproven.
-- A map of 18 points: where to find them, how to check the place, how to stimulate. Tradition and evidence are shown apart. Another 12 well-known points are marked red, with the reason to leave them alone.
+- A map of all 361 points of the WHO standard on 3D models of a man and a woman. Current is allowed at 137 points on the arms, legs, lower back, sacrum and buttocks. The other 224 are marked as closed or too small, with the reason. Trials of current, needles or pressure are collected for 18 points.
+- Energy centres (dantian, chakras) are shown as tradition only: no such energy has been measured, and no current goes there.
 
 Modes S1, M1, M2 and M3 are our own; E1–E5 and P1 take their rhythm from open papers. The PS 705 mode parameters are unpublished.
 
@@ -173,6 +177,7 @@ Unbounded and Golos Text, SIL Open Font License; licence texts are in `app/asset
 - Код, застосунок і тексти / Code, app and texts: [MIT](LICENSE).
 - Схема, плата й малюнки в `hardware/` / Schematic, board and drawings in `hardware/`: [CERN-OHL-P-2.0](hardware/LICENSE).
 - Шрифти / Fonts: SIL Open Font License.
+- Моделі тіла й місця точок / Body models and point places: CC BY-SA 4.0, [джерела / sources](app/assets/BODY-LICENSE.md).
 
 Можна вільно використовувати, змінювати й поширювати, зберігши текст ліцензії. Як допомогти: [CONTRIBUTING.md](CONTRIBUTING.md). / You may freely use, change and share it, keeping the licence text. How to help: [CONTRIBUTING.md](CONTRIBUTING.md).
 

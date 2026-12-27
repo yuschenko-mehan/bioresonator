@@ -3,11 +3,10 @@
 //!
 //! Numbers are copied from the linked papers. Where a paper left a parameter
 //! out, it is left out here too, and the pulse is not offered as reproducible.
-use crate::{App, View};
+use crate::{Both, App, View};
 use bioreso_core::{limits::*, protocol::{Command, Ma}, Lang, Mode, State};
 use leptos::prelude::*;
 
-type Both = (&'static str, &'static str);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Outcome {
@@ -289,19 +288,19 @@ pub fn Base(app: App) -> impl IntoView {
                     let plan = s.plan();
                     view! {
                         <li hidden=move || only.get() && plan.is_none()>
-                            <h2>{move || app.t(s.name.0, s.name.1)}</h2>
+                            <h2>{move || app.say(s.name)}</h2>
                             <p class="nums">{move || {
                                 let mut t = format!("{} {}, {} {}", range(s.width), app.t("мкс", "µs"), range(s.hz), app.t("Гц", "Hz"));
                                 if let Some(ua) = s.ua { t += &format!(", {} {}", number(Ma(ua).to_string()), app.t("мА", "mA")); }
                                 if let Some(m) = s.minutes { t += &format!(", {m} {}", app.t("хв", "min")); }
                                 t
                             }}</p>
-                            <p class="small">{move || app.t("Де: ", "Where: ")}{move || app.t(s.place.0, s.place.1)}</p>
+                            <p class="small">{move || app.t("Де: ", "Where: ")}{move || app.say(s.place)}</p>
                             <p><strong class=match s.outcome { Outcome::Better => "yes", _ => "no" }>{move || match s.outcome {
                                 Outcome::Better => app.t("Краще за порівняння. ", "Better than the comparison. "),
                                 Outcome::Same => app.t("Не краще за плацебо. ", "No better than placebo. "),
                                 Outcome::Uncompared => app.t("Без порівняння з плацебо. ", "Not compared with placebo. "),
-                            }}</strong>{move || app.t(s.result.0, s.result.1)}</p>
+                            }}</strong>{move || app.say(s.result)}</p>
                             {match (plan, s.mode) {
                                 (Some(p), _) => view! {
                                     <p class="small">{move || {
@@ -314,7 +313,7 @@ pub fn Base(app: App) -> impl IntoView {
                                     }}</p>
                                     <button on:click=move |_| take(p)>{move || app.t("Взяти в генератор", "Load into the generator")}</button>
                                 }.into_any(),
-                                (None, Err(why)) => view! { <p class="small">{move || app.t("Не відтворюється: ", "Cannot be played: ")}{move || app.t(why.0, why.1)}"."</p> }.into_any(),
+                                (None, Err(why)) => view! { <p class="small">{move || app.t("Не відтворюється: ", "Cannot be played: ")}{move || app.say(why)}"."</p> }.into_any(),
                                 _ => ().into_any(),
                             }}
                             <a href=s.url target="_blank" rel="noopener">{s.source}</a>

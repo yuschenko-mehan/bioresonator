@@ -119,13 +119,30 @@ async function points(){
  const p=await make();await T('points',async()=>{
   await nav(p,'Точки');await click(p,B(p,'Зупинити сеанс'));ok('stop from points',!(await B(p,'Передати на прилад').isDisabled()),'disabled');
   await click(p,B(p,'P1: голка без проколу'));await click(p,B(p,'Передати на прилад'));await click(p,B(p,'До керування'));eq('point sends P1',await pressed(M(p,'P1')),'true');await nav(p,'Точки');
-  const x=p.locator('.map .ban');eq('bans on figures',await x.count(),12);for(let i=0;i<12;i++){await x.nth(i).locator('.tap').click();ok('ban '+i,(await p.innerText('.stopped')).startsWith('Не стимулювати'),'no reason');}eq('ban list',await p.locator('.bans li').count(),12);
-  for(let i=0;i<18;i++){const l=p.locator('.map .pick button').nth(i);await click(p,l);eq('point '+i,await pressed(l),'true');const code=await l.innerText();ok('card '+code,(await p.innerText('.card h2')).startsWith(code),'title');
+  const codes=p.locator('.codes button'),title=()=>p.innerText('.card h2'),body=()=>p.evaluate(()=>document.querySelector('.viewer canvas').toDataURL());
+  // every filter, and how many points it leaves
+  for(const [n,k] of [['Можна струмом',137],['Не можна',224],['З дослідженнями',18],['Точки джерела ці',12],['Енергетичні центри',10],['Усі 361',361]]){await click(p,B(p,n));eq('filter '+n,await codes.count(),k);}
+  // the body: both sexes, four sides, zoom, dragging, tapping
+  for(const n of ['Жінка','Чоловік','Ззаду','Лівий бік','Правий бік','Спереду']){const h=await body();await click(p,B(p,n));ok('view '+n,h!==await body(),'same picture');}
+  await click(p,B(p,'Наблизити'));await click(p,B(p,'Наблизити'));await click(p,B(p,'Віддалити'));ok('zoomed',await p.locator('.viewer canvas.near').count()===1,'not near');
+  await click(p,B(p,'Усе тіло'));ok('whole body',await B(p,'Віддалити').isDisabled(),'still near');
+  const cv=p.locator('.viewer canvas');await cv.scrollIntoViewIfNeeded();let r=await cv.boundingBox(),h=await body();
+  await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+90,r.y+r.height/2,{steps:4});await p.mouse.up();ok('drag turns',h!==await body(),'same picture');
+  await click(p,B(p,'Спереду'));r=await cv.boundingBox();const was=await title();await p.mouse.click(r.x+r.width/2,r.y+r.height*.5-r.width/640*.54*165);await p.waitForTimeout(100);const now=await title();ok('tap on the navel',now!==was&&/^(CV|KI)/.test(now),now);
+  // search and meridian
+  const find=p.locator('.seek input'),mer=p.locator('.seek select');await find.fill('хегу');eq('search by name',await codes.allInnerTexts().then(x=>x.join()),'LI4');await find.fill('zzz');ok('nothing found',(await p.innerText('.codes')).includes('Такої точки немає'),'no message');await find.fill('');
+  let sum=0;for(let i=0;i<14;i++){await mer.selectOption(String(i));sum+=await codes.count();}eq('meridians add up',sum,361);await mer.selectOption('');
+  // all 361 buttons: the card names the point, and only allowed points can be sent
+  const all=await p.evaluate(async K=>{const key=eval(K),out=[],wait=()=>new Promise(r=>setTimeout(r));for(const b of [...document.querySelectorAll('.codes button')]){b.click();await wait();await wait();const t=x=>(document.querySelector(x)||{}).innerText||'';out.push({key:key(b),code:b.innerText,on:b.getAttribute('aria-pressed'),title:t('.card h2'),shut:b.classList.contains('shut'),refused:t('.map .stopped[role=status]').length>20,send:[...document.querySelectorAll('.row .main')].length});}return out},'('+KEY+')');
+  for(const a of all){hit.add(a.key);ok('point '+a.code,a.on==='true'&&a.title.startsWith(a.code+' ')&&a.refused===!a.send&&!(a.shut&&a.send),JSON.stringify(a));}
+  eq('points allowed',all.filter(a=>a.send).length,137);
+  await click(p,B(p,'Енергетичні центри'));for(let i=0;i<10;i++){await click(p,codes.nth(i));ok('centre '+i,(await p.innerText('.card')).includes('не виміряли')&&await p.locator('.map .main').count()===0,'claims or sends');}
+  // points with trials: what is written is what reaches the device
+  await click(p,B(p,'З дослідженнями'));
+  for(let i=0;i<18;i++){await click(p,B(p,'З дослідженнями'));const l=codes.nth(i),code=await l.innerText();await click(p,l);
    if(await pressed(B(p,'S1: рівний ритм'))!=='true')await click(p,B(p,'S1: рівний ритм'));const nums=await p.innerText('.nums');await click(p,B(p,'Передати на прилад'));await click(p,B(p,'До керування'));
    const s=(await p.locator('.desk label').allInnerTexts()).join(' ').replace(/\s+/g,' ');const [,w,hz,mi]=nums.match(/(\d+) мкс, (\d+) Гц, (\d+) хв/);
    ok('sent '+code,s.includes(w+' мкс')&&s.includes(hz+' Гц')&&s.includes(mi+' хв'),nums+' vs '+s);await nav(p,'Точки');}
-  const n=await p.locator('.map figure .spot').count();eq('dots on figures',n,18);
-  for(let i=0;i<n;i++){await p.locator('.map figure .spot .dot').nth(i).click();await p.waitForTimeout(60);eq('dot '+i,await p.locator('.map figure .spot.on').count(),1);}
   await click(p,B(p,'BL23'));await click(p,B(p,'Перевірити в лабораторії'));ok('to lab',(await p.innerText('.found h2')).startsWith('Поперек'),'zone');
  });await scan(p);await p.close();}
 async function base(){

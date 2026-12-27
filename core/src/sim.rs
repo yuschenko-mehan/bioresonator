@@ -14,7 +14,7 @@ pub struct Skin {
 
 impl Default for Skin {
     fn default() -> Self {
-        Skin { contact: 0.8, moisture: 0.15, touching: false, noise: 0x2F6E_2B1 }
+        Skin { contact: 0.8, moisture: 0.15, touching: false, noise: 0x02F6_E2B1 }
     }
 }
 

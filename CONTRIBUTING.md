@@ -13,6 +13,7 @@
 - Доріжки на платі. Що ще покращити у схемі, описано в [hardware/README.md](hardware/README.md).
 - Перевірка застосунку на різних телефонах зі справжнім JDY-23.
 - Нові дослідження для бази імпульсів і карти точок.
+- Перевірка місць точок на обох моделях акупунктуристом, насамперед на жіночій.
 
 **Правила безпеки, які не можна послаблювати**
 
@@ -37,7 +38,7 @@
 
 **Знайшли небезпеку?** Створіть issue зі словом «БЕЗПЕКА» на початку заголовка. Не публікуйте чужі медичні дані.
 
-Надсилаючи зміну, ви погоджуєтесь поширювати її за ліцензією відповідної частини: MIT для коду, CERN-OHL-P-2.0 для `hardware/`.
+Надсилаючи зміну, ви погоджуєтесь поширювати її за ліцензією відповідної частини: MIT для коду, CERN-OHL-P-2.0 для `hardware/`, CC BY-SA 4.0 для `app/assets/body.bin`.
 
 ## English
 
@@ -50,6 +51,7 @@ Thank you for wanting to improve the project. Write in Ukrainian or English.
 - Routing the board. Other circuit improvements are listed in [hardware/README.md](hardware/README.md).
 - Trying the app on different phones with a real JDY-23.
 - New studies for the pulse library and the point map.
+- Checking the point places on both models by an acupuncturist, the woman first.
 
 **Safety rules that must not be weakened**
 
@@ -74,4 +76,4 @@ A change to `core/src/limits.rs`, `core/src/engine.rs` or `firmware/src/output.r
 
 **Found a hazard?** Open an issue whose title starts with "SAFETY". Do not post anyone else's medical data.
 
-By sending a change you agree to share it under the licence of that part: MIT for code, CERN-OHL-P-2.0 for `hardware/`.
+By sending a change you agree to share it under the licence of that part: MIT for code, CERN-OHL-P-2.0 for `hardware/`, CC BY-SA 4.0 for `app/assets/body.bin`.

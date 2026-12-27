@@ -66,3 +66,15 @@ Locations come from the [WHO standard](https://www.who.int/publications/i/item/9
 | LR3 Taichong | current through the skin | 109 people after a stroke, 4 weeks. Current at ST36, LR3, GB34 and BL60 plus exercise improved walking more than exercise with the device off. This does not carry over to healthy people. | [Hong Kong Medical Journal, 2009](https://www.hkmj.org/system/files/hkm0906sp4p42.pdf) |
 
 Closed points (head, neck, chest, upper back, abdomen) and the reasons are in the app. Basis: [contraindications, University of Iowa, 2018](https://www.healthcare.uiowa.edu/marcom/uihc/pain_medicine/contraindication_precautions_best062018.pdf); for GB21, BL13 and BL15 it is our own caution.
+
+### Man and woman
+
+The WHO standard has one set of 361 points for everyone. It has no separate "male" and "female" points. Only a few places are described differently: ST17 (the nipple; in men the fourth rib space), ST18 (in women the middle of the crease under the breast) and CV1 (the perineum). The device is not for use in pregnancy at all.
+
+### Where the model comes from
+
+The places on the man's model come from the open dataset [Acu361](https://github.com/Elwyn921/Acu361), agreed by seven acupuncturists. We carried them over to the woman's model, keeping the shares of limb length and the levels of the trunk; no specialist has checked them yet. Some places on both models differ slightly from the proportions of the standard, so follow the description and use the model as a hint. The descriptions are ours, after the [WHO standard](https://www.who.int/publications/i/item/9290611057).
+
+### Energy centres
+
+Dantian and chakras are images from Chinese and Indian practice. [A review of measurements from 2008](https://pubmed.ncbi.nlm.nih.gov/18240287/) did not prove that even points and meridians differ electrically from the skin around them.

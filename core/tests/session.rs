@@ -145,7 +145,8 @@ fn every_button_stops() {
 
 #[test]
 fn faults_latch() {
-    let cases: [(fn(Pulse, Sample) -> Option<Sample>, Why); 3] = [
+    type Fault = fn(Pulse, Sample) -> Option<Sample>;
+    let cases: [(Fault, Why); 3] = [
         (|_, s| Some(Sample { i_minus_ua: s.i_minus_ua / 2, ..s }), Why::Imbalance),
         (|_, s| Some(Sample { i_plus_ua: s.i_plus_ua * 2, ..s }), Why::OverCurrent),
         (|_, _| None, Why::NoReading),

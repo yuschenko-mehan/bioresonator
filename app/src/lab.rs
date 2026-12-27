@@ -239,7 +239,7 @@ fn store(all: &[Trial]) -> bool {
     crate::storage().is_some_and(|s| s.set_item("lab", &table(all)).is_ok())
 }
 
-pub const SHAPES: [(Zone, &'static str); 13] = [
+pub const SHAPES: [(Zone, &str); 13] = [
     (Zone::Shoulder, "M62 104q-22 2-26 26l-4 40h26l10-30z"),
     (Zone::Shoulder, "M178 104q22 2 26 26l4 40h-26l-10-30z"),
     (Zone::Forearm, "M31 176h26l-8 66h-22z"),

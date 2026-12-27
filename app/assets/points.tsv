@@ -1,0 +1,361 @@
+LU1	Чжунфу	Zhongfu	中府	-c	Груди збоку зверху, на рівні першого міжребер'я, 6 цунів від середньої лінії, на 1 цунь нижче LU2.	Upper outer chest, level with the first rib space, 6 cun from the midline, 1 cun below LU2.
+LU2	Юньмень	Yunmen	云门	-c	Ямка під зовнішнім кінцем ключиці, 6 цунів від середньої лінії.	The hollow under the outer end of the collarbone, 6 cun from the midline.
+LU3	Тяньфу	Tianfu	天府	+U	Передньозовнішній бік плеча, біля зовнішнього краю біцепса, на 3 цуні нижче передньої складки пахви.	Front outer upper arm, at the outer edge of the biceps, 3 cun below the front armpit fold.
+LU4	Сябай	Xiabai	侠白	+U	Біля зовнішнього краю біцепса, на 4 цуні нижче передньої складки пахви.	At the outer edge of the biceps, 4 cun below the front armpit fold.
+LU5	Чицзе	Chize	尺泽	+F	Складка ліктя, у ямці з зовнішнього боку сухожилля біцепса.	Elbow crease, in the hollow on the outer side of the biceps tendon.
+LU6	Кунцзуй	Kongzui	孔最	+F	Внутрішній бік передпліччя з боку великого пальця, на лінії LU5–LU9, на 7 цунів вище складки зап'ястя.	Inner forearm, thumb side, on the line LU5–LU9, 7 cun above the wrist crease.
+LU7	Лєцюе	Lieque	列缺	+F	Край передпліччя з боку великого пальця, на 1,5 цуня вище складки зап'ястя, у жолобку між сухожиллями.	Thumb edge of the forearm, 1.5 cun above the wrist crease, in the groove between the tendons.
+LU8	Цзінцюй	Jingqu	经渠	+Fa	Між променевою кісткою й променевою артерією, на 1 цунь вище складки зап'ястя.	Between the radius and the radial artery, 1 cun above the wrist crease.
+LU9	Тайюань	Taiyuan	太渊	+Fa	Складка зап'ястя з боку великого пальця, у ямці поруч із місцем, де намацують пульс.	Wrist crease, thumb side, in the hollow beside where the pulse is felt.
+LU10	Юйцзі	Yuji	鱼际	+F	Подушечка великого пальця на долоні, посередині першої п'ясткової кістки, на межі світлої й темної шкіри.	The pad at the base of the thumb, middle of the first hand bone, where pale and darker skin meet.
+LU11	Шаошан	Shaoshang	少商	~d	Великий палець, біля зовнішнього кута нігтя, 0,1 цуня від нього.	Thumb, 0.1 cun from the outer corner of the nail.
+LI1	Шанян	Shangyang	商阳	~d	Вказівний палець, біля кута нігтя з боку великого пальця, 0,1 цуня від нього.	Index finger, 0.1 cun from the corner of the nail on the thumb side.
+LI2	Ерцзянь	Erjian	二间	~d	Вказівний палець, ямка одразу за суглобом основи, ближче до кінчика, з боку великого пальця.	Index finger, the hollow just beyond the knuckle, towards the tip, on the thumb side.
+LI3	Саньцзянь	Sanjian	三间	+F	Ямка перед суглобом основи вказівного пальця, ближче до зап'ястя, з боку великого пальця.	The hollow just before the index knuckle, towards the wrist, on the thumb side.
+LI4	Хегу	Hegu	合谷	+Fp	Тильний бік кисті, середина другої п'ясткової кістки з боку великого пальця.	Back of the hand, middle of the second hand bone, on the thumb side.
+LI5	Янсі	Yangxi	阳溪	+F	Зап'ястя з боку великого пальця: ямка між двома сухожиллями, коли великий палець відведено.	Wrist, thumb side: the hollow between two tendons when the thumb is stretched out.
+LI6	Пяньлі	Pianli	偏历	+F	Лінія LI5–LI11, на 3 цуні вище складки зап'ястя.	On the line LI5–LI11, 3 cun above the wrist crease.
+LI7	Веньлю	Wenliu	温溜	+F	Лінія LI5–LI11, на 5 цунів вище складки зап'ястя.	On the line LI5–LI11, 5 cun above the wrist crease.
+LI8	Сялянь	Xialian	下廉	+F	Лінія LI5–LI11, на 4 цуні нижче складки ліктя.	On the line LI5–LI11, 4 cun below the elbow crease.
+LI9	Шанлянь	Shanglian	上廉	+F	Лінія LI5–LI11, на 3 цуні нижче складки ліктя.	On the line LI5–LI11, 3 cun below the elbow crease.
+LI10	Шоусаньлі	Shousanli	手三里	+F	Лінія LI5–LI11, на 2 цуні нижче складки ліктя.	On the line LI5–LI11, 2 cun below the elbow crease.
+LI11	Цюйчи	Quchi	曲池	+F	Зовнішній бік ліктя, посередині між LU5 і зовнішнім виступом плечової кістки.	Outer elbow, midway between LU5 and the outer bump of the upper arm bone.
+LI12	Чжоуляо	Zhouliao	肘髎	+U	Над зовнішнім виступом плечової кістки біля ліктя, перед кістковим гребенем.	Above the outer bump of the upper arm bone at the elbow, in front of its ridge.
+LI13	Шоуулі	Shouwuli	手五里	+U	Зовнішній бік плеча, лінія LI11–LI15, на 3 цуні вище складки ліктя.	Outer upper arm, on the line LI11–LI15, 3 cun above the elbow crease.
+LI14	Біньао	Binao	臂臑	+U	Зовнішній бік плеча, перед краєм дельтоподібного м'яза, на 7 цунів вище LI11.	Outer upper arm, just in front of the edge of the deltoid, 7 cun above LI11.
+LI15	Цзяньюй	Jianyu	肩髃	+U	Плечовий суглоб: передня з двох ямок, що з'являються, коли руку підняти вбік.	Shoulder joint: the front one of the two hollows that appear when the arm is raised sideways.
+LI16	Цзюйгу	Jugu	巨骨	-k	Верх плеча, ямка між зовнішнім кінцем ключиці й остю лопатки.	Top of the shoulder, the hollow between the outer end of the collarbone and the spine of the shoulder blade.
+LI17	Тяньдін	Tianding	天鼎	-n	Шия збоку, на рівні перснеподібного хряща, за грудинно-ключично-соскоподібним м'язом.	Side of the neck, level with the cricoid cartilage, behind the large neck muscle.
+LI18	Футу	Futu	扶突	-n	Шия збоку, на рівні верхнього краю щитоподібного хряща, між двома головками м'яза.	Side of the neck, level with the top of the thyroid cartilage, between the two heads of the neck muscle.
+LI19	Коухеляо	Kouheliao	口禾髎	-h	Під краєм ніздрі, на рівні середини жолобка над губою.	Below the edge of the nostril, level with the middle of the groove above the lip.
+LI20	Їнсян	Yingxiang	迎香	-h	Носогубна складка, на рівні середини крила носа.	The nose-to-mouth fold, level with the middle of the nostril wing.
+ST1	Ченці	Chengqi	承泣	-e	Між оком і нижнім краєм очниці, прямо під зіницею.	Between the eyeball and the lower rim of the socket, straight below the pupil.
+ST2	Сибай	Sibai	四白	-e	Ямка в кістці під очницею, прямо під зіницею.	The hollow in the bone below the socket, straight below the pupil.
+ST3	Цзюйляо	Juliao	巨髎	-h	Прямо під зіницею, на рівні нижнього краю крила носа.	Straight below the pupil, level with the lower edge of the nostril wing.
+ST4	Діцан	Dicang	地仓	-h	0,4 цуня вбік від кута рота.	0.4 cun to the side of the corner of the mouth.
+ST5	Даїн	Daying	大迎	-n	Нижня щелепа, перед жувальним м'язом, де чути пульс лицьової артерії.	Lower jaw, in front of the chewing muscle, where the facial artery pulses.
+ST6	Цзяче	Jiache	颊车	-h	На ширину пальця вперед і вгору від кута нижньої щелепи, де м'яз випинається при стисканні зубів.	One finger width forward and up from the angle of the jaw, where the muscle bulges when the teeth clench.
+ST7	Сягуань	Xiaguan	下关	-h	Перед вухом, ямка між виличною дугою й вирізкою нижньої щелепи.	In front of the ear, the hollow between the cheekbone arch and the notch of the jaw.
+ST8	Тоувей	Touwei	头维	-h	Кут лоба, 0,5 цуня вище лінії волосся, 4,5 цуня від середньої лінії.	Corner of the forehead, 0.5 cun above the hairline, 4.5 cun from the midline.
+ST9	Женьїн	Renying	人迎	-n	Шия спереду, на рівні верху щитоподібного хряща, над сонною артерією.	Front of the neck, level with the top of the thyroid cartilage, over the carotid artery.
+ST10	Шуйту	Shuitu	水突	-n	Шия спереду, на рівні перснеподібного хряща, перед великим м'язом шиї.	Front of the neck, level with the cricoid cartilage, in front of the large neck muscle.
+ST11	Ціше	Qishe	气舍	-n	Низ шиї, над внутрішнім кінцем ключиці, між двома головками м'яза.	Base of the neck, above the inner end of the collarbone, between the two heads of the muscle.
+ST12	Цюепень	Quepen	缺盆	-n	Велика ямка над ключицею, 4 цуні від середньої лінії.	The large hollow above the collarbone, 4 cun from the midline.
+ST13	Ціху	Qihu	气户	-c	Під ключицею, 4 цуні від середньої лінії.	Below the collarbone, 4 cun from the midline.
+ST14	Куфан	Kufang	库房	-c	Груди, у першому міжребер'ї, 4 цуні від середньої лінії.	Chest, in the first rib space, 4 cun from the midline.
+ST15	Уї	Wuyi	屋翳	-c	Груди, у другому міжребер'ї, 4 цуні від середньої лінії.	Chest, in the second rib space, 4 cun from the midline.
+ST16	Їнчуан	Yingchuang	膺窗	-c	Груди, у третьому міжребер'ї, 4 цуні від середньої лінії.	Chest, in the third rib space, 4 cun from the midline.
+ST17	Жучжун	Ruzhong	乳中	-c	Центр соска. У чоловіків він лежить у четвертому міжребер'ї, у жінок його висота різна.	Centre of the nipple. In men it lies in the fourth rib space; in women its height varies.
+ST18	Жугень	Rugen	乳根	-c	П'яте міжребер'я, 4 цуні від середньої лінії. У чоловіків прямо під соском, у жінок посередині складки під груддю.	Fifth rib space, 4 cun from the midline. In men straight below the nipple, in women the middle of the crease under the breast.
+ST19	Бужун	Burong	不容	-b	Живіт, на 6 цунів вище пупка, 2 цуні від середньої лінії.	Abdomen, 6 cun above the navel, 2 cun from the midline.
+ST20	Ченмань	Chengman	承满	-b	Живіт, на 5 цунів вище пупка, 2 цуні від середньої лінії.	Abdomen, 5 cun above the navel, 2 cun from the midline.
+ST21	Лянмень	Liangmen	梁门	-b	Живіт, на 4 цуні вище пупка, 2 цуні від середньої лінії.	Abdomen, 4 cun above the navel, 2 cun from the midline.
+ST22	Гуаньмень	Guanmen	关门	-b	Живіт, на 3 цуні вище пупка, 2 цуні від середньої лінії.	Abdomen, 3 cun above the navel, 2 cun from the midline.
+ST23	Тайї	Taiyi	太乙	-b	Живіт, на 2 цуні вище пупка, 2 цуні від середньої лінії.	Abdomen, 2 cun above the navel, 2 cun from the midline.
+ST24	Хуажоумень	Huaroumen	滑肉门	-b	Живіт, на 1 цунь вище пупка, 2 цуні від середньої лінії.	Abdomen, 1 cun above the navel, 2 cun from the midline.
+ST25	Тяньшу	Tianshu	天枢	-b	Живіт, на рівні пупка, 2 цуні від середньої лінії.	Abdomen, level with the navel, 2 cun from the midline.
+ST26	Вайлін	Wailing	外陵	-b	Живіт, на 1 цунь нижче пупка, 2 цуні від середньої лінії.	Abdomen, 1 cun below the navel, 2 cun from the midline.
+ST27	Дацзюй	Daju	大巨	-b	Живіт, на 2 цуні нижче пупка, 2 цуні від середньої лінії.	Abdomen, 2 cun below the navel, 2 cun from the midline.
+ST28	Шуйдао	Shuidao	水道	-b	Живіт, на 3 цуні нижче пупка, 2 цуні від середньої лінії.	Abdomen, 3 cun below the navel, 2 cun from the midline.
+ST29	Гуйлай	Guilai	归来	-b	Живіт, на 4 цуні нижче пупка, 2 цуні від середньої лінії.	Abdomen, 4 cun below the navel, 2 cun from the midline.
+ST30	Цічун	Qichong	气冲	-g	Пах, на рівні верхнього краю лобка, 2 цуні від середньої лінії, над стегновою артерією.	Groin, level with the upper edge of the pubic bone, 2 cun from the midline, over the femoral artery.
+ST31	Бігуань	Biguan	髀关	+T	Верх стегна спереду, у ямці між трьома м'язами, приблизно на рівні низу лобка.	Top of the front thigh, in the hollow between three muscles, about level with the bottom of the pubic bone.
+ST32	Футу	Futu	伏兔	+T	Стегно спереду збоку, на 6 цунів вище верху колінної чашечки.	Front outer thigh, 6 cun above the top of the kneecap.
+ST33	Їньши	Yinshi	阴市	+T	Стегно спереду збоку, на 3 цуні вище верху колінної чашечки.	Front outer thigh, 3 cun above the top of the kneecap.
+ST34	Лянцю	Liangqiu	梁丘	+T	Стегно спереду збоку, на 2 цуні вище верху колінної чашечки.	Front outer thigh, 2 cun above the top of the kneecap.
+ST35	Дубі	Dubi	犊鼻	+K	Ямка під чашечкою з зовнішнього боку зв'язки, коли коліно зігнуте.	The hollow below the kneecap on the outer side of the ligament, with the knee bent.
+ST36	Цзусаньлі	Zusanli	足三里	+C	Гомілка спереду збоку, на 3 цуні нижче ST35, на ширину пальця від гребеня кістки.	Front outer shin, 3 cun below ST35, one finger width from the crest of the bone.
+ST37	Шанцзюйсюй	Shangjuxu	上巨虚	+C	На 6 цунів нижче ST35, на лінії ST35–ST41.	6 cun below ST35, on the line ST35–ST41.
+ST38	Тяокоу	Tiaokou	条口	+C	На 8 цунів нижче ST35, на лінії ST35–ST41.	8 cun below ST35, on the line ST35–ST41.
+ST39	Сяцзюйсюй	Xiajuxu	下巨虚	+C	На 9 цунів нижче ST35, на лінії ST35–ST41.	9 cun below ST35, on the line ST35–ST41.
+ST40	Фенлун	Fenglong	丰隆	+C	Зовнішній бік гомілки, на 8 цунів вище зовнішньої кісточки, на ширину пальця назовні від ST38.	Outer shin, 8 cun above the outer ankle bone, one finger width outward of ST38.
+ST41	Цзєсі	Jiexi	解溪	+O	Перед гомілковостопним суглобом, посередині, у ямці між двома сухожиллями.	Front of the ankle joint, in the middle, in the hollow between two tendons.
+ST42	Чунян	Chongyang	冲阳	+Oa	Верх стопи, найвища частина склепіння, де чути пульс.	Top of the foot, the highest part of the arch, where a pulse is felt.
+ST43	Сяньгу	Xiangu	陷谷	+O	Верх стопи, ямка між другою і третьою плесновими кістками, перед суглобами пальців.	Top of the foot, the hollow between the second and third foot bones, just before the toe joints.
+ST44	Нейтін	Neiting	内庭	~d	Між другим і третім пальцями стопи, за краєм перетинки.	Between the second and third toes, behind the edge of the web.
+ST45	Лідуй	Lidui	厉兑	~d	Другий палець стопи, 0,1 цуня від зовнішнього кута нігтя.	Second toe, 0.1 cun from the outer corner of the nail.
+SP1	Їньбай	Yinbai	隐白	~d	Великий палець стопи, 0,1 цуня від внутрішнього кута нігтя.	Big toe, 0.1 cun from the inner corner of the nail.
+SP2	Даду	Dadu	大都	~d	Великий палець стопи, ямка за суглобом основи, ближче до кінчика, з внутрішнього боку.	Big toe, the hollow beyond the base joint, towards the tip, on the inner side.
+SP3	Тайбай	Taibai	太白	+O	Внутрішній край стопи, ямка одразу за суглобом великого пальця, ближче до п'яти.	Inner edge of the foot, the hollow just behind the big toe joint, towards the heel.
+SP4	Гунсунь	Gongsun	公孙	+O	Внутрішній край стопи, спереду під основою першої плеснової кістки.	Inner edge of the foot, in front of and below the base of the first foot bone.
+SP5	Шанцю	Shangqiu	商丘	+O	Ямка спереду й знизу від внутрішньої кісточки, посередині до виступу човноподібної кістки.	The hollow in front of and below the inner ankle bone, midway to the bump of the navicular bone.
+SP6	Саньїньцзяо	Sanyinjiao	三阴交	+Cp	Внутрішній бік гомілки, на 3 цуні вище кісточки, за краєм кістки.	Inner side of the lower leg, 3 cun above the ankle bone, behind the edge of the shin bone.
+SP7	Лоугу	Lougu	漏谷	+C	Внутрішній бік гомілки, на 6 цунів вище кісточки, за краєм кістки.	Inner side of the lower leg, 6 cun above the ankle bone, behind the edge of the shin bone.
+SP8	Діцзі	Diji	地机	+C	Внутрішній бік гомілки, на 3 цуні нижче SP9, за краєм кістки.	Inner side of the lower leg, 3 cun below SP9, behind the edge of the shin bone.
+SP9	Їньлінцюань	Yinlingquan	阴陵泉	+C	Внутрішній бік коліна, у кутку під голівкою великої гомілкової кістки.	Inner side of the knee, in the corner under the head of the shin bone.
+SP10	Сюехай	Xuehai	血海	+T	Стегно зсередини, на 2 цуні вище верху чашечки, на вершині м'яза.	Inner thigh, 2 cun above the top of the kneecap, on the bulge of the muscle.
+SP11	Цзімень	Jimen	箕门	+Ta	Внутрішній бік стегна, на третині шляху від SP12 до верху чашечки, поруч зі стегновою артерією.	Inner thigh, one third of the way from SP12 to the top of the kneecap, beside the femoral artery.
+SP12	Чунмень	Chongmen	冲门	-g	Пахова складка, назовні від стегнової артерії.	Groin crease, on the outer side of the femoral artery.
+SP13	Фуше	Fushe	府舍	-b	Живіт, на 4,3 цуня нижче пупка, 4 цуні від середньої лінії.	Abdomen, 4.3 cun below the navel, 4 cun from the midline.
+SP14	Фуцзє	Fujie	腹结	-b	Живіт, на 1,3 цуня нижче пупка, 4 цуні від середньої лінії.	Abdomen, 1.3 cun below the navel, 4 cun from the midline.
+SP15	Дахен	Daheng	大横	-b	Живіт на рівні пупка, 4 цуні від нього.	Abdomen, level with the navel, 4 cun from it.
+SP16	Фуай	Fuai	腹哀	-b	Живіт, на 3 цуні вище пупка, 4 цуні від середньої лінії.	Abdomen, 3 cun above the navel, 4 cun from the midline.
+SP17	Шидоу	Shidou	食窦	-c	Груди, у п'ятому міжребер'ї, 6 цунів від середньої лінії.	Chest, in the fifth rib space, 6 cun from the midline.
+SP18	Тяньсі	Tianxi	天溪	-c	Груди, у четвертому міжребер'ї, 6 цунів від середньої лінії.	Chest, in the fourth rib space, 6 cun from the midline.
+SP19	Сюнсян	Xiongxiang	胸乡	-c	Груди, у третьому міжребер'ї, 6 цунів від середньої лінії.	Chest, in the third rib space, 6 cun from the midline.
+SP20	Чжоужун	Zhourong	周荣	-c	Груди, у другому міжребер'ї, 6 цунів від середньої лінії.	Chest, in the second rib space, 6 cun from the midline.
+SP21	Дабао	Dabao	大包	-c	Бік грудної клітки під пахвою, шосте міжребер'я.	Side of the chest below the armpit, sixth rib space.
+HT1	Цзіцюань	Jiquan	极泉	-a	Центр пахви, над пульсом артерії.	Centre of the armpit, over the pulse.
+HT2	Цінлін	Qingling	青灵	-a	Внутрішній бік плеча, на 3 цуні вище складки ліктя, поруч із біцепсом.	Inner upper arm, 3 cun above the elbow crease, beside the biceps.
+HT3	Шаохай	Shaohai	少海	+Fu	Внутрішній бік ліктя, між кінцем складки й внутрішнім виступом кістки.	Inner elbow, between the end of the crease and the inner bump of the bone.
+HT4	Ліндао	Lingdao	灵道	+F	Внутрішній бік передпліччя з боку мізинця, на 1,5 цуня вище складки зап'ястя, біля сухожилля.	Inner forearm, little finger side, 1.5 cun above the wrist crease, beside the tendon.
+HT5	Тунлі	Tongli	通里	+F	Там само, на 1 цунь вище складки зап'ястя.	On the same line, 1 cun above the wrist crease.
+HT6	Їньсі	Yinxi	阴郄	+F	Там само, на 0,5 цуня вище складки зап'ястя.	On the same line, 0.5 cun above the wrist crease.
+HT7	Шеньмень	Shenmen	神门	+F	Складка зап'ястя з боку мізинця, у ямці біля сухожилля.	Wrist crease, little finger side, in the hollow beside the tendon.
+HT8	Шаофу	Shaofu	少府	+F	Долоня, між четвертою і п'ятою п'ястковими кістками, куди торкається мізинець у кулаці.	Palm, between the fourth and fifth hand bones, where the little finger touches in a fist.
+HT9	Шаочун	Shaochong	少冲	~d	Мізинець, 0,1 цуня від кута нігтя з боку безіменного пальця.	Little finger, 0.1 cun from the corner of the nail on the ring finger side.
+SI1	Шаоцзе	Shaoze	少泽	~d	Мізинець, 0,1 цуня від зовнішнього кута нігтя.	Little finger, 0.1 cun from the outer corner of the nail.
+SI2	Цяньгу	Qiangu	前谷	~d	Мізинець, ямка за суглобом основи, ближче до кінчика, по зовнішньому краю.	Little finger, the hollow beyond the knuckle, towards the tip, on the outer edge.
+SI3	Хоусі	Houxi	后溪	+F	Край кисті, ямка одразу за суглобом мізинця, ближче до зап'ястя, у кінці складки долоні.	Edge of the hand, the hollow just before the little finger knuckle, towards the wrist, at the end of the palm crease.
+SI4	Ваньгу	Wangu	腕骨	+F	Край кисті, ямка між основою п'ятої п'ясткової кістки й кісткою зап'ястя.	Edge of the hand, the hollow between the base of the fifth hand bone and the wrist bone.
+SI5	Янгу	Yanggu	阳谷	+F	Край зап'ястя з боку мізинця, ямка за відростком ліктьової кістки.	Edge of the wrist, little finger side, the hollow beyond the tip of the ulna.
+SI6	Янлао	Yanglao	养老	+F	Тильний бік передпліччя, ямка біля голівки ліктьової кістки, на 1 цунь вище складки зап'ястя.	Back of the forearm, the hollow beside the head of the ulna, 1 cun above the wrist crease.
+SI7	Чжичжен	Zhizheng	支正	+F	Край передпліччя з боку мізинця, на 5 цунів вище складки зап'ястя.	Little finger edge of the forearm, 5 cun above the wrist crease.
+SI8	Сяохай	Xiaohai	小海	+Fu	Жолобок між ліктьовим відростком і внутрішнім виступом: там, де б'ються «струмком».	The groove between the point of the elbow and its inner bump: the funny bone.
+SI9	Цзяньчжень	Jianzhen	肩贞	-c	Ззаду під плечовим суглобом, на 1 цунь вище задньої складки пахви.	Behind and below the shoulder joint, 1 cun above the back armpit fold.
+SI10	Наошу	Naoshu	臑俞	-c	Над задньою складкою пахви, одразу під остю лопатки.	Above the back armpit fold, just under the spine of the shoulder blade.
+SI11	Тяньцзун	Tianzong	天宗	-c	Середина лопатки, на третині шляху від її ості до нижнього кута.	Middle of the shoulder blade, one third of the way from its spine to its lower corner.
+SI12	Бінфен	Bingfeng	秉风	-c	Лопатка, над серединою її ості.	Shoulder blade, above the middle of its spine.
+SI13	Цюйюань	Quyuan	曲垣	-c	Лопатка, над внутрішнім кінцем її ості.	Shoulder blade, above the inner end of its spine.
+SI14	Цзяньвайшу	Jianwaishu	肩外俞	-c	Спина, на рівні першого грудного хребця, 3 цуні від середньої лінії.	Back, level with the first chest vertebra, 3 cun from the midline.
+SI15	Цзяньчжуншу	Jianzhongshu	肩中俞	-k	Основа шиї ззаду, на рівні сьомого шийного хребця, 2 цуні від середньої лінії.	Base of the neck behind, level with the seventh neck vertebra, 2 cun from the midline.
+SI16	Тяньчуан	Tianchuang	天窗	-n	Шия збоку, за великим м'язом, на рівні верху щитоподібного хряща.	Side of the neck, behind the large muscle, level with the top of the thyroid cartilage.
+SI17	Тяньжун	Tianrong	天容	-n	Шия, за кутом нижньої щелепи, перед великим м'язом.	Neck, behind the angle of the jaw, in front of the large muscle.
+SI18	Цюаньляо	Quanliao	颧髎	-h	Ямка під виличною кісткою, прямо під зовнішнім кутом ока.	The hollow under the cheekbone, straight below the outer corner of the eye.
+SI19	Тінгун	Tinggong	听宫	-h	Перед козелком вуха, ямка, що з'являється при відкритому роті.	In front of the small flap of the ear, the hollow that appears when the mouth opens.
+BL1	Цзінмін	Jingming	睛明	-e	Ямка трохи вище внутрішнього кута ока.	The hollow just above the inner corner of the eye.
+BL2	Цзаньчжу	Zanzhu	攒竹	-e	Ямка біля внутрішнього кінця брови.	The hollow at the inner end of the eyebrow.
+BL3	Мейчун	Meichong	眉冲	-h	0,5 цуня вище лінії волосся, над внутрішнім кінцем брови.	0.5 cun above the hairline, above the inner end of the eyebrow.
+BL4	Цюйча	Qucha	曲差	-h	Голова, на 0,5 цуня вище передньої лінії волосся, 1,5 цуня від середньої лінії.	Head, 0.5 cun above the front hairline, 1.5 cun from the midline.
+BL5	Учу	Wuchu	五处	-h	Голова, на 1 цунь вище передньої лінії волосся, 1,5 цуня від середньої лінії.	Head, 1 cun above the front hairline, 1.5 cun from the midline.
+BL6	Ченгуан	Chengguang	承光	-h	Голова, на 2,5 цуня вище передньої лінії волосся, 1,5 цуня від середньої лінії.	Head, 2.5 cun above the front hairline, 1.5 cun from the midline.
+BL7	Тунтянь	Tongtian	通天	-h	Голова, на 4 цуні вище передньої лінії волосся, 1,5 цуня від середньої лінії.	Head, 4 cun above the front hairline, 1.5 cun from the midline.
+BL8	Лоцюе	Luoque	络却	-h	Голова, на 5,5 цуня вище передньої лінії волосся, 1,5 цуня від середньої лінії.	Head, 5.5 cun above the front hairline, 1.5 cun from the midline.
+BL9	Юйчжень	Yuzhen	玉枕	-h	Потилиця, на рівні верху потиличного виступу, 1,3 цуня від середньої лінії.	Back of the head, level with the top of the bony bump, 1.3 cun from the midline.
+BL10	Тяньчжу	Tianzhu	天柱	-k	Шия ззаду, на рівні другого шийного хребця, біля зовнішнього краю трапецієподібного м'яза.	Back of the neck, level with the second neck vertebra, at the outer edge of the trapezius.
+BL11	Дачжу	Dazhu	大杼	-c	Спина, під остистим відростком першого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the first chest vertebra, 1.5 cun from the midline.
+BL12	Фенмень	Fengmen	风门	-c	Спина, під остистим відростком другого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the second chest vertebra, 1.5 cun from the midline.
+BL13	Фейшу	Feishu	肺俞	-c	Спина, під остистим відростком третього грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the third chest vertebra, 1.5 cun from the midline.
+BL14	Цзюеїньшу	Jueyinshu	厥阴俞	-c	Спина, під остистим відростком четвертого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the fourth chest vertebra, 1.5 cun from the midline.
+BL15	Сіньшу	Xinshu	心俞	-c	Спина, під остистим відростком п'ятого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the fifth chest vertebra, 1.5 cun from the midline.
+BL16	Душу	Dushu	督俞	-c	Спина, під остистим відростком шостого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the sixth chest vertebra, 1.5 cun from the midline.
+BL17	Гешу	Geshu	膈俞	-c	Спина, під остистим відростком сьомого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the seventh chest vertebra, 1.5 cun from the midline.
+BL18	Ганьшу	Ganshu	肝俞	-c	Спина, під остистим відростком дев'ятого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the ninth chest vertebra, 1.5 cun from the midline.
+BL19	Даньшу	Danshu	胆俞	-c	Спина, під остистим відростком десятого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the tenth chest vertebra, 1.5 cun from the midline.
+BL20	Пішу	Pishu	脾俞	-c	Спина, під остистим відростком одинадцятого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the eleventh chest vertebra, 1.5 cun from the midline.
+BL21	Вейшу	Weishu	胃俞	-c	Спина, під остистим відростком дванадцятого грудного хребця, 1,5 цуня від середньої лінії.	Back, below the spinous process of the twelfth chest vertebra, 1.5 cun from the midline.
+BL22	Саньцзяошу	Sanjiaoshu	三焦俞	+B	Поперек, під остистим відростком першого поперекового хребця, 1,5 цуня від середньої лінії.	Lower back, below the spinous process of the first lumbar vertebra, 1.5 cun from the midline.
+BL23	Шеньшу	Shenshu	肾俞	+B	Поперек, під остистим відростком другого поперекового хребця, 1,5 цуня від середньої лінії.	Lower back, below the spinous process of the second lumbar vertebra, 1.5 cun from the midline.
+BL24	Ціхайшу	Qihaishu	气海俞	+B	Поперек, під остистим відростком третього поперекового хребця, 1,5 цуня від середньої лінії.	Lower back, below the spinous process of the third lumbar vertebra, 1.5 cun from the midline.
+BL25	Дачаншу	Dachangshu	大肠俞	+B	Поперек, під остистим відростком четвертого поперекового хребця, 1,5 цуня від середньої лінії.	Lower back, below the spinous process of the fourth lumbar vertebra, 1.5 cun from the midline.
+BL26	Гуаньюаньшу	Guanyuanshu	关元俞	+B	Поперек, під остистим відростком п'ятого поперекового хребця, 1,5 цуня від середньої лінії.	Lower back, below the spinous process of the fifth lumbar vertebra, 1.5 cun from the midline.
+BL27	Сяочаншу	Xiaochangshu	小肠俞	+Bp	Крижі, на рівні першого крижового отвору, 1,5 цуня від середньої лінії.	Sacrum, level with the first opening, 1.5 cun from the midline.
+BL28	Пангуаншу	Pangguangshu	膀胱俞	+Bp	Крижі, на рівні другого крижового отвору, 1,5 цуня від середньої лінії.	Sacrum, level with the second opening, 1.5 cun from the midline.
+BL29	Чжунлушу	Zhonglushu	中膂俞	+Bp	Крижі, на рівні третього крижового отвору, 1,5 цуня від середньої лінії.	Sacrum, level with the third opening, 1.5 cun from the midline.
+BL30	Байхуаньшу	Baihuanshu	白环俞	+Bp	Крижі, на рівні четвертого крижового отвору, 1,5 цуня від середньої лінії.	Sacrum, level with the fourth opening, 1.5 cun from the midline.
+BL31	Шанляо	Shangliao	上髎	+Bp	Крижі, над першим крижовим отвором.	Sacrum, over its first opening.
+BL32	Чиляо	Chiliao	次髎	+Bp	Крижі, над другим крижовим отвором.	Sacrum, over its second opening.
+BL33	Чжунляо	Zhongliao	中髎	+Bp	Крижі, над третім крижовим отвором.	Sacrum, over its third opening.
+BL34	Сяляо	Xialiao	下髎	+Bp	Крижі, над четвертим крижовим отвором.	Sacrum, over its fourth opening.
+BL35	Хуейян	Huiyang	会阳	-g	0,5 цуня вбік від кінчика куприка.	0.5 cun to the side of the tip of the tailbone.
+BL36	Ченфу	Chengfu	承扶	+T	Середина складки під сідницею.	Middle of the crease under the buttock.
+BL37	Їньмень	Yinmen	殷门	+T	Стегно ззаду, на 6 цунів нижче складки під сідницею.	Back of the thigh, 6 cun below the crease under the buttock.
+BL38	Фусі	Fuxi	浮郄	+K	Стегно ззаду, на 1 цунь вище підколінної складки, біля зовнішнього сухожилля.	Back of the thigh, 1 cun above the knee crease, beside the outer tendon.
+BL39	Вейян	Weiyang	委阳	+Kv	Підколінна складка, біля внутрішнього краю зовнішнього сухожилля.	Knee crease, at the inner edge of the outer tendon.
+BL40	Вейчжун	Weizhong	委中	+Kv	Середина підколінної складки.	Middle of the crease behind the knee.
+BL41	Фуфень	Fufen	附分	-c	Спина, під остистим відростком другого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the second chest vertebra, 3 cun from the midline.
+BL42	Поху	Pohu	魄户	-c	Спина, під остистим відростком третього грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the third chest vertebra, 3 cun from the midline.
+BL43	Гаохуан	Gaohuang	膏肓	-c	Спина, під остистим відростком четвертого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the fourth chest vertebra, 3 cun from the midline.
+BL44	Шеньтан	Shentang	神堂	-c	Спина, під остистим відростком п'ятого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the fifth chest vertebra, 3 cun from the midline.
+BL45	Їсі	Yixi	譩譆	-c	Спина, під остистим відростком шостого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the sixth chest vertebra, 3 cun from the midline.
+BL46	Гегуань	Geguan	膈关	-c	Спина, під остистим відростком сьомого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the seventh chest vertebra, 3 cun from the midline.
+BL47	Хуньмень	Hunmen	魂门	-c	Спина, під остистим відростком дев'ятого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the ninth chest vertebra, 3 cun from the midline.
+BL48	Янган	Yanggang	阳纲	-c	Спина, під остистим відростком десятого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the tenth chest vertebra, 3 cun from the midline.
+BL49	Їше	Yishe	意舍	-c	Спина, під остистим відростком одинадцятого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the eleventh chest vertebra, 3 cun from the midline.
+BL50	Вейцан	Weicang	胃仓	-c	Спина, під остистим відростком дванадцятого грудного хребця, 3 цуні від середньої лінії.	Back, below the spinous process of the twelfth chest vertebra, 3 cun from the midline.
+BL51	Хуанмень	Huangmen	肓门	+B	Поперек, під остистим відростком першого поперекового хребця, 3 цуні від середньої лінії.	Lower back, below the spinous process of the first lumbar vertebra, 3 cun from the midline.
+BL52	Чжиши	Zhishi	志室	+B	Поперек, під остистим відростком другого поперекового хребця, 3 цуні від середньої лінії.	Lower back, below the spinous process of the second lumbar vertebra, 3 cun from the midline.
+BL53	Баохуан	Baohuang	胞肓	+Bp	Крижі, на рівні другого крижового отвору, 3 цуні від середньої лінії.	Sacrum, level with the second opening, 3 cun from the midline.
+BL54	Чжибянь	Zhibian	秩边	+Bp	Крижі, на рівні четвертого крижового отвору, 3 цуні від середньої лінії.	Sacrum, level with the fourth opening, 3 cun from the midline.
+BL55	Хеян	Heyang	合阳	+C	Литка, на 2 цуні нижче підколінної складки, посередині.	Calf, 2 cun below the knee crease, in the middle.
+BL56	Ченцзінь	Chengjin	承筋	+C	Литка, на 5 цунів нижче підколінної складки, між двома черевцями м'яза.	Calf, 5 cun below the knee crease, between the two bellies of the muscle.
+BL57	Ченшань	Chengshan	承山	+C	Задній бік гомілки посередині, де литковий м'яз переходить у сухожилля.	Middle of the back of the leg, where the calf muscle turns into tendon.
+BL58	Фейян	Feiyang	飞扬	+C	Зовнішній бік литки, на 7 цунів вище BL60, біля нижнього краю м'яза.	Outer calf, 7 cun above BL60, at the lower edge of the muscle.
+BL59	Фуян	Fuyang	跗阳	+C	На 3 цуні вище BL60, між малою гомілковою кісткою й ахілловим сухожиллям.	3 cun above BL60, between the fibula and the Achilles tendon.
+BL60	Куньлунь	Kunlun	昆仑	+Op	Ямка між зовнішньою кісточкою й ахілловим сухожиллям.	The hollow between the outer ankle bone and the Achilles tendon.
+BL61	Пуцань	Pucan	仆参	+O	Зовнішній бік п'яти, під BL60, на межі світлої й темної шкіри.	Outer heel, below BL60, where pale and darker skin meet.
+BL62	Шеньмай	Shenmai	申脉	+O	Ямка просто під зовнішньою кісточкою.	The hollow straight below the outer ankle bone.
+BL63	Цзіньмень	Jinmen	金门	+O	Зовнішній бік стопи, під переднім краєм кісточки, за основою п'ятої плеснової кістки.	Outer foot, below the front edge of the ankle bone, behind the base of the fifth foot bone.
+BL64	Цзінгу	Jinggu	京骨	+O	Зовнішній край стопи, перед виступом основи п'ятої плеснової кістки.	Outer edge of the foot, in front of the bump at the base of the fifth foot bone.
+BL65	Шугу	Shugu	束骨	+O	Зовнішній край стопи, одразу за суглобом мізинця, ближче до п'яти.	Outer edge of the foot, just behind the little toe joint, towards the heel.
+BL66	Цзутунгу	Zutonggu	足通谷	~d	Мізинець стопи, ямка за суглобом основи, ближче до кінчика.	Little toe, the hollow beyond the base joint, towards the tip.
+BL67	Чжиїнь	Zhiyin	至阴	~d	Мізинець стопи, 0,1 цуня від зовнішнього кута нігтя. Традиція забороняє її під час вагітності.	Little toe, 0.1 cun from the outer corner of the nail. Tradition forbids it in pregnancy.
+KI1	Юнцюань	Yongquan	涌泉	+O	Підошва, ямка в передній третині, коли пальці підігнуті.	Sole, the hollow in the front third when the toes are curled.
+KI2	Жаньгу	Rangu	然谷	+O	Внутрішній бік стопи, під виступом човноподібної кістки.	Inner side of the foot, below the bump of the navicular bone.
+KI3	Тайсі	Taixi	太溪	+O	Ямка між внутрішньою кісточкою й ахілловим сухожиллям.	The hollow between the inner ankle bone and the Achilles tendon.
+KI4	Дачжун	Dazhong	大钟	+O	Внутрішній бік стопи, над п'ятковою кісткою, перед краєм ахіллового сухожилля.	Inner side of the foot, above the heel bone, in front of the edge of the Achilles tendon.
+KI5	Шуйцюань	Shuiquan	水泉	+O	На 1 цунь нижче KI3, ямка на внутрішньому боці п'яти.	1 cun below KI3, the hollow on the inner side of the heel.
+KI6	Чжаохай	Zhaohai	照海	+O	Ямка на 1 цунь нижче кінчика внутрішньої кісточки.	The hollow 1 cun below the tip of the inner ankle bone.
+KI7	Фулю	Fuliu	复溜	+C	Внутрішній бік гомілки, на 2 цуні вище кісточки, перед ахілловим сухожиллям.	Inner side of the lower leg, 2 cun above the ankle bone, in front of the Achilles tendon.
+KI8	Цзяосінь	Jiaoxin	交信	+C	На 2 цуні вище кісточки, у ямці за краєм великої гомілкової кістки, трохи попереду KI7.	2 cun above the ankle bone, in the hollow behind the edge of the shin bone, a little in front of KI7.
+KI9	Чжубінь	Zhubin	筑宾	+C	Внутрішній бік гомілки, на 5 цунів вище KI3, між литкою й сухожиллям.	Inner side of the lower leg, 5 cun above KI3, between the calf and the tendon.
+KI10	Їньгу	Yingu	阴谷	+Kv	Підколінна складка з внутрішнього боку, біля сухожилля.	Knee crease on the inner side, beside the tendon.
+KI11	Хенгу	Henggu	横骨	-b	Живіт, на 5 цунів нижче пупка, 0,5 цуня від середньої лінії.	Abdomen, 5 cun below the navel, 0.5 cun from the midline.
+KI12	Дахе	Dahe	大赫	-b	Живіт, на 4 цуні нижче пупка, 0,5 цуня від середньої лінії.	Abdomen, 4 cun below the navel, 0.5 cun from the midline.
+KI13	Цісюе	Qixue	气穴	-b	Живіт, на 3 цуні нижче пупка, 0,5 цуня від середньої лінії.	Abdomen, 3 cun below the navel, 0.5 cun from the midline.
+KI14	Симань	Siman	四满	-b	Живіт, на 2 цуні нижче пупка, 0,5 цуня від середньої лінії.	Abdomen, 2 cun below the navel, 0.5 cun from the midline.
+KI15	Чжунчжу	Zhongzhu	中注	-b	Живіт, на 1 цунь нижче пупка, 0,5 цуня від середньої лінії.	Abdomen, 1 cun below the navel, 0.5 cun from the midline.
+KI16	Хуаншу	Huangshu	肓俞	-b	Живіт, на рівні пупка, 0,5 цуня від середньої лінії.	Abdomen, level with the navel, 0.5 cun from the midline.
+KI17	Шанцюй	Shangqu	商曲	-b	Живіт, на 2 цуні вище пупка, 0,5 цуня від середньої лінії.	Abdomen, 2 cun above the navel, 0.5 cun from the midline.
+KI18	Шигуань	Shiguan	石关	-b	Живіт, на 3 цуні вище пупка, 0,5 цуня від середньої лінії.	Abdomen, 3 cun above the navel, 0.5 cun from the midline.
+KI19	Їньду	Yindu	阴都	-b	Живіт, на 4 цуні вище пупка, 0,5 цуня від середньої лінії.	Abdomen, 4 cun above the navel, 0.5 cun from the midline.
+KI20	Футунгу	Futonggu	腹通谷	-b	Живіт, на 5 цунів вище пупка, 0,5 цуня від середньої лінії.	Abdomen, 5 cun above the navel, 0.5 cun from the midline.
+KI21	Юмень	Youmen	幽门	-b	Живіт, на 6 цунів вище пупка, 0,5 цуня від середньої лінії.	Abdomen, 6 cun above the navel, 0.5 cun from the midline.
+KI22	Булан	Bulang	步廊	-c	Груди, у п'ятому міжребер'ї, 2 цуні від середньої лінії.	Chest, in the fifth rib space, 2 cun from the midline.
+KI23	Шенфен	Shengfeng	神封	-c	Груди, у четвертому міжребер'ї, 2 цуні від середньої лінії.	Chest, in the fourth rib space, 2 cun from the midline.
+KI24	Лінсюй	Lingxu	灵墟	-c	Груди, у третьому міжребер'ї, 2 цуні від середньої лінії.	Chest, in the third rib space, 2 cun from the midline.
+KI25	Шеньцан	Shencang	神藏	-c	Груди, у другому міжребер'ї, 2 цуні від середньої лінії.	Chest, in the second rib space, 2 cun from the midline.
+KI26	Юйчжун	Yuzhong	彧中	-c	Груди, у першому міжребер'ї, 2 цуні від середньої лінії.	Chest, in the first rib space, 2 cun from the midline.
+KI27	Шуфу	Shufu	俞府	-c	Під ключицею, 2 цуні від середньої лінії.	Below the collarbone, 2 cun from the midline.
+PC1	Тяньчи	Tianchi	天池	-c	Четверте міжребер'я, 5 цунів від середньої лінії, збоку від соска.	Fourth rib space, 5 cun from the midline, to the side of the nipple.
+PC2	Тяньцюань	Tianquan	天泉	-a	Внутрішній бік плеча, на 2 цуні нижче передньої складки пахви, між головками біцепса.	Inner upper arm, 2 cun below the front armpit fold, between the heads of the biceps.
+PC3	Цюйцзе	Quze	曲泽	+Fa	Складка ліктя, ямка з внутрішнього боку сухожилля біцепса.	Elbow crease, the hollow on the inner side of the biceps tendon.
+PC4	Сімень	Ximen	郄门	+F	Внутрішній бік передпліччя, на 5 цунів вище складки зап'ястя, між двома сухожиллями.	Inner forearm, 5 cun above the wrist crease, between the two tendons.
+PC5	Цзяньши	Jianshi	间使	+F	Внутрішній бік передпліччя, на 3 цуні вище складки зап'ястя, між двома сухожиллями.	Inner forearm, 3 cun above the wrist crease, between the two tendons.
+PC6	Нейгуань	Neiguan	内关	+F	Внутрішній бік передпліччя, на 2 цуні вище складки зап'ястя, між двома сухожиллями.	Inner forearm, 2 cun above the wrist crease, between the two tendons.
+PC7	Далін	Daling	大陵	+F	Середина складки зап'ястя, між двома сухожиллями.	Middle of the wrist crease, between the two tendons.
+PC8	Лаогун	Laogong	劳宫	+F	Центр долоні, біля третьої п'ясткової кістки, куди торкається середній палець у кулаці.	Centre of the palm, beside the third hand bone, where the middle finger touches in a fist.
+PC9	Чжунчун	Zhongchong	中冲	~d	Самий кінчик середнього пальця.	The very tip of the middle finger.
+TE1	Гуаньчун	Guanchong	关冲	~d	Безіменний палець, 0,1 цуня від кута нігтя з боку мізинця.	Ring finger, 0.1 cun from the corner of the nail on the little finger side.
+TE2	Ємень	Yemen	液门	~d	Тильний бік кисті, між безіменним пальцем і мізинцем, над краєм перетинки.	Back of the hand, between the ring and little fingers, above the edge of the web.
+TE3	Чжунчжу	Zhongzhu	中渚	+F	Тильний бік кисті, ямка між четвертою і п'ятою п'ястковими кістками, одразу за суглобами.	Back of the hand, the hollow between the fourth and fifth hand bones, just behind the knuckles.
+TE4	Янчи	Yangchi	阳池	+F	Тильний бік зап'ястя, ямка з боку мізинця від сухожиль, що розгинають пальці.	Back of the wrist, the hollow on the little finger side of the tendons that straighten the fingers.
+TE5	Вайгуань	Waiguan	外关	+F	Тильний бік передпліччя, на 2 цуні вище складки зап'ястя, між двома кістками.	Back of the forearm, 2 cun above the wrist crease, between the two bones.
+TE6	Чжигоу	Zhigou	支沟	+F	Тильний бік передпліччя, на 3 цуні вище складки зап'ястя, між двома кістками.	Back of the forearm, 3 cun above the wrist crease, between the two bones.
+TE7	Хуейцзун	Huizong	会宗	+F	На рівні TE6, але ближче до ліктьової кістки, з боку мізинця.	Level with TE6 but closer to the ulna, on the little finger side.
+TE8	Саньянло	Sanyangluo	三阳络	+F	Тильний бік передпліччя, на 4 цуні вище складки зап'ястя, між двома кістками.	Back of the forearm, 4 cun above the wrist crease, between the two bones.
+TE9	Сиду	Sidu	四渎	+F	Тильний бік передпліччя, на 5 цунів нижче кінчика ліктя, між двома кістками.	Back of the forearm, 5 cun below the point of the elbow, between the two bones.
+TE10	Тяньцзін	Tianjing	天井	+U	Ямка на 1 цунь вище кінчика ліктя.	The hollow 1 cun above the point of the elbow.
+TE11	Цінленюань	Qinglengyuan	清冷渊	+U	Задній бік плеча, на 2 цуні вище кінчика ліктя.	Back of the upper arm, 2 cun above the point of the elbow.
+TE12	Сяоло	Xiaoluo	消泺	+U	Задній бік плеча, на 5 цунів вище кінчика ліктя.	Back of the upper arm, 5 cun above the point of the elbow.
+TE13	Наохуей	Naohui	臑会	+U	Задній бік плеча, біля нижнього краю дельтоподібного м'яза, на 3 цуні нижче кута акроміона.	Back of the upper arm, at the lower edge of the deltoid, 3 cun below the corner of the shoulder bone.
+TE14	Цзяньляо	Jianliao	肩髎	+U	Плечовий суглоб: задня з двох ямок, що з'являються, коли руку підняти вбік.	Shoulder joint: the back one of the two hollows that appear when the arm is raised sideways.
+TE15	Тяньляо	Tianliao	天髎	-k	Над верхнім внутрішнім кутом лопатки.	Above the upper inner corner of the shoulder blade.
+TE16	Тянью	Tianyou	天牖	-n	Шия, на рівні кута нижньої щелепи, за великим м'язом.	Neck, level with the angle of the jaw, behind the large muscle.
+TE17	Їфен	Yifeng	翳风	-n	За мочкою вуха, ямка перед соскоподібним відростком.	Behind the ear lobe, the hollow in front of the mastoid bone.
+TE18	Чимай	Chimai	瘈脉	-h	За вухом, центр соскоподібного відростка.	Behind the ear, centre of the mastoid bone.
+TE19	Лусі	Luxi	颅息	-h	За вухом, вище TE18, на третині шляху від TE20 до TE17.	Behind the ear, above TE18, one third of the way from TE20 to TE17.
+TE20	Цзяосунь	Jiaosun	角孙	-h	Голова, просто над верхівкою вуха.	Head, just above the tip of the ear.
+TE21	Ермень	Ermen	耳门	-h	Перед вирізкою над козелком вуха, ямка при відкритому роті.	In front of the notch above the ear flap, the hollow when the mouth opens.
+TE22	Ерхеляо	Erheliao	耳和髎	-h	Скроня, перед коренем вуха, за поверхневою скроневою артерією.	Temple, in front of the root of the ear, behind the temporal artery.
+TE23	Сичжукун	Sizhukong	丝竹空	-e	Ямка біля зовнішнього кінця брови.	The hollow at the outer end of the eyebrow.
+GB1	Тунцзиляо	Tongziliao	瞳子髎	-e	Ямка на 0,5 цуня назовні від зовнішнього кута ока.	The hollow 0.5 cun outward from the outer corner of the eye.
+GB2	Тінхуей	Tinghui	听会	-h	Перед вирізкою під козелком вуха, ямка при відкритому роті.	In front of the notch below the ear flap, the hollow when the mouth opens.
+GB3	Шангуань	Shangguan	上关	-h	Ямка над серединою виличної дуги, над ST7.	The hollow above the middle of the cheekbone arch, above ST7.
+GB4	Ханьянь	Hanyan	颔厌	-h	Скроня, чверть шляху від ST8 до GB7 вздовж лінії волосся.	Temple, a quarter of the way from ST8 to GB7 along the hairline.
+GB5	Сюаньлу	Xuanlu	悬颅	-h	Скроня, середина шляху від ST8 до GB7.	Temple, halfway from ST8 to GB7.
+GB6	Сюаньлі	Xuanli	悬厘	-h	Скроня, три чверті шляху від ST8 до GB7.	Temple, three quarters of the way from ST8 to GB7.
+GB7	Цюйбінь	Qubin	曲鬓	-h	Скроня перед вухом, на рівні його верхівки, біля лінії волосся.	Temple in front of the ear, level with its tip, at the hairline.
+GB8	Шуайгу	Shuaigu	率谷	-h	На 1,5 цуня вище лінії волосся, просто над верхівкою вуха.	1.5 cun above the hairline, straight above the tip of the ear.
+GB9	Тяньчун	Tianchong	天冲	-h	На 2 цуні вище лінії волосся, над заднім краєм кореня вуха.	2 cun above the hairline, above the back edge of the root of the ear.
+GB10	Фубай	Fubai	浮白	-h	За вухом, на третині дуги від GB9 до GB12.	Behind the ear, one third of the curve from GB9 to GB12.
+GB11	Тоуцяоїнь	Touqiaoyin	头窍阴	-h	За вухом, на двох третинах дуги від GB9 до GB12.	Behind the ear, two thirds of the curve from GB9 to GB12.
+GB12	Ваньгу	Wangu	完骨	-k	Ямка ззаду й знизу від соскоподібного відростка.	The hollow behind and below the mastoid bone.
+GB13	Беньшень	Benshen	本神	-h	0,5 цуня вище лінії волосся, 3 цуні від середньої лінії.	0.5 cun above the hairline, 3 cun from the midline.
+GB14	Янбай	Yangbai	阳白	-h	Лоб, на 1 цунь вище брови, над зіницею.	Forehead, 1 cun above the eyebrow, above the pupil.
+GB15	Тоуліньці	Toulinqi	头临泣	-h	Голова, на 0,5 цуня вище передньої лінії волосся, над зіницею.	Head, 0.5 cun above the front hairline, above the pupil.
+GB16	Мучуан	Muchuang	目窗	-h	Голова, на 1,5 цуня вище передньої лінії волосся, над зіницею.	Head, 1.5 cun above the front hairline, above the pupil.
+GB17	Чженїн	Zhengying	正营	-h	Голова, на 2,5 цуня вище передньої лінії волосся, над зіницею.	Head, 2.5 cun above the front hairline, above the pupil.
+GB18	Ченлін	Chengling	承灵	-h	Голова, на 4 цуні вище передньої лінії волосся, над зіницею.	Head, 4 cun above the front hairline, above the pupil.
+GB19	Наокун	Naokong	脑空	-h	Потилиця, на рівні верху потиличного виступу, над GB20.	Back of the head, level with the top of the bony bump, above GB20.
+GB20	Фенчи	Fengchi	风池	-k	Під потиличною кісткою, ямка між двома великими м'язами шиї.	Below the back of the skull, the hollow between the two large neck muscles.
+GB21	Цзяньцзін	Jianjing	肩井	-k	Верх плеча, посередині між сьомим шийним хребцем і зовнішнім кінцем плеча.	Top of the shoulder, midway between the seventh neck vertebra and the outer end of the shoulder.
+GB22	Юаньє	Yuanye	渊腋	-c	Бік грудної клітки під пахвою, четверте міжребер'я.	Side of the chest below the armpit, fourth rib space.
+GB23	Чжецзінь	Zhejin	辄筋	-c	Четверте міжребер'я, на 1 цунь попереду GB22.	Fourth rib space, 1 cun in front of GB22.
+GB24	Жиюе	Riyue	日月	-c	Сьоме міжребер'я, 4 цуні від середньої лінії.	Seventh rib space, 4 cun from the midline.
+GB25	Цзінмень	Jingmen	京门	-b	Біля вільного кінця дванадцятого ребра.	Beside the free end of the twelfth rib.
+GB26	Даймай	Daimai	带脉	-b	Бік живота на рівні пупка, під кінцем одинадцятого ребра.	Side of the abdomen, level with the navel, below the end of the eleventh rib.
+GB27	Ушу	Wushu	五枢	-b	На 3 цуні нижче рівня пупка, з внутрішнього боку від передньої верхньої ості таза.	3 cun below the level of the navel, on the inner side of the front hip bone.
+GB28	Вейдао	Weidao	维道	-b	На 0,5 цуня нижче й досередини від передньої верхньої ості таза.	0.5 cun below and inward of the front hip bone.
+GB29	Цзюйляо	Juliao	居髎	+T	Бік стегна, посередині між передньою верхньою остю таза й великим вертлюгом.	Side of the hip, midway between the front hip bone and the bony bump of the thigh.
+GB30	Хуаньтяо	Huantiao	环跳	+B	Сідниця, на третині шляху від великого вертлюга до крижової щілини.	Buttock, one third of the way from the bony bump of the thigh to the base of the sacrum.
+GB31	Фенши	Fengshi	风市	+T	Бік стегна, куди сягає кінчик середнього пальця опущеної руки.	Side of the thigh, where the tip of the middle finger reaches when the arm hangs.
+GB32	Чжунду	Zhongdu	中渎	+T	Бік стегна, на 7 цунів вище підколінної складки.	Side of the thigh, 7 cun above the knee crease.
+GB33	Сіянгуань	Xiyangguan	膝阳关	+K	Зовнішній бік коліна, ямка над і за виступом стегнової кістки.	Outer side of the knee, the hollow above and behind the bump of the thigh bone.
+GB34	Янлінцюань	Yanglingquan	阳陵泉	+C	Ямка спереду й знизу від голівки малої гомілкової кістки.	The hollow in front of and below the head of the fibula.
+GB35	Янцзяо	Yangjiao	阳交	+C	На 7 цунів вище зовнішньої кісточки, за малою гомілковою кісткою.	7 cun above the outer ankle bone, behind the fibula.
+GB36	Вайцю	Waiqiu	外丘	+C	На 7 цунів вище зовнішньої кісточки, перед малою гомілковою кісткою.	7 cun above the outer ankle bone, in front of the fibula.
+GB37	Гуанмін	Guangming	光明	+C	На 5 цунів вище зовнішньої кісточки, перед малою гомілковою кісткою.	5 cun above the outer ankle bone, in front of the fibula.
+GB38	Янфу	Yangfu	阳辅	+C	На 4 цуні вище зовнішньої кісточки, перед малою гомілковою кісткою.	4 cun above the outer ankle bone, in front of the fibula.
+GB39	Сюаньчжун	Xuanzhong	悬钟	+C	На 3 цуні вище зовнішньої кісточки, перед малою гомілковою кісткою.	3 cun above the outer ankle bone, in front of the fibula.
+GB40	Цюсюй	Qiuxu	丘墟	+O	Ямка спереду й знизу від зовнішньої кісточки.	The hollow in front of and below the outer ankle bone.
+GB41	Цзуліньці	Zulinqi	足临泣	+O	Верх стопи, місце, де сходяться четверта і п'ята плеснові кістки, збоку від сухожилля мізинця.	Top of the foot, where the fourth and fifth foot bones meet, beside the little toe tendon.
+GB42	Діухуей	Diwuhui	地五会	+O	Верх стопи, між четвертою і п'ятою плесновими кістками, перед суглобами пальців.	Top of the foot, between the fourth and fifth foot bones, just before the toe joints.
+GB43	Сясі	Xiaxi	侠溪	~d	Між четвертим і п'ятим пальцями стопи, за краєм перетинки.	Between the fourth and fifth toes, behind the edge of the web.
+GB44	Цзуцяоїнь	Zuqiaoyin	足窍阴	~d	Четвертий палець стопи, 0,1 цуня від зовнішнього кута нігтя.	Fourth toe, 0.1 cun from the outer corner of the nail.
+LR1	Дадунь	Dadun	大敦	~d	Великий палець стопи, 0,1 цуня від кута нігтя з боку другого пальця.	Big toe, 0.1 cun from the corner of the nail on the second toe side.
+LR2	Сінцзянь	Xingjian	行间	~d	Між великим і другим пальцями стопи, за краєм перетинки.	Between the big and second toes, behind the edge of the web.
+LR3	Тайчун	Taichong	太冲	+O	Верх стопи, у ямці, де сходяться кістки великого й другого пальців.	Top of the foot, in the hollow where the bones of the big and second toes meet.
+LR4	Чжунфен	Zhongfeng	中封	+O	Перед внутрішньою кісточкою, ямка біля сухожилля.	In front of the inner ankle bone, the hollow beside the tendon.
+LR5	Лігоу	Ligou	蠡沟	+C	Середина внутрішньої поверхні гомілкової кістки, на 5 цунів вище кісточки.	Middle of the inner face of the shin bone, 5 cun above the ankle bone.
+LR6	Чжунду	Zhongdu	中都	+C	Середина внутрішньої поверхні гомілкової кістки, на 7 цунів вище кісточки.	Middle of the inner face of the shin bone, 7 cun above the ankle bone.
+LR7	Сігуань	Xiguan	膝关	+C	Внутрішній бік гомілки, на 1 цунь позаду SP9.	Inner side of the lower leg, 1 cun behind SP9.
+LR8	Цюйцюань	Ququan	曲泉	+K	Внутрішній кінець підколінної складки, ямка біля сухожиль.	Inner end of the knee crease, the hollow beside the tendons.
+LR9	Їньбао	Yinbao	阴包	+T	Внутрішній бік стегна, на 4 цуні вище верху чашечки, між двома м'язами.	Inner thigh, 4 cun above the top of the kneecap, between two muscles.
+LR10	Цзуулі	Zuwuli	足五里	-g	Внутрішній бік стегна, на 3 цуні нижче ST30, над артерією.	Inner thigh, 3 cun below ST30, over the artery.
+LR11	Їньлянь	Yinlian	阴廉	-g	Внутрішній бік стегна, на 2 цуні нижче ST30.	Inner thigh, 2 cun below ST30.
+LR12	Цзімай	Jimai	急脉	-g	Пах, на рівні нижнього краю лобка, 2,5 цуня від середньої лінії.	Groin, level with the lower edge of the pubic bone, 2.5 cun from the midline.
+LR13	Чжанмень	Zhangmen	章门	-b	Бік живота, під кінцем одинадцятого ребра.	Side of the abdomen, below the end of the eleventh rib.
+LR14	Цімень	Qimen	期门	-c	Шосте міжребер'я, 4 цуні від середньої лінії.	Sixth rib space, 4 cun from the midline.
+GV1	Чанцян	Changqiang	长强	-g	Під кінчиком куприка, посередині до заднього проходу.	Below the tip of the tailbone, midway to the anus.
+GV2	Яошу	Yaoshu	腰俞	-s	Крижова щілина над куприком.	The opening of the sacrum above the tailbone.
+GV3	Яоянгуань	Yaoyangguan	腰阳关	-s	Поперек, під остистим відростком четвертого поперекового хребця, на середній лінії.	Lower back, below the spinous process of the fourth lumbar vertebra, on the midline.
+GV4	Мінмень	Mingmen	命门	-s	Поперек, під остистим відростком другого поперекового хребця, на середній лінії.	Lower back, below the spinous process of the second lumbar vertebra, on the midline.
+GV5	Сюаньшу	Xuanshu	悬枢	-s	Поперек, під остистим відростком першого поперекового хребця, на середній лінії.	Lower back, below the spinous process of the first lumbar vertebra, on the midline.
+GV6	Цзічжун	Jizhong	脊中	-c	Спина, під остистим відростком одинадцятого грудного хребця, на середній лінії.	Back, below the spinous process of the eleventh chest vertebra, on the midline.
+GV7	Чжуншу	Zhongshu	中枢	-c	Спина, під остистим відростком десятого грудного хребця, на середній лінії.	Back, below the spinous process of the tenth chest vertebra, on the midline.
+GV8	Цзіньсо	Jinsuo	筋缩	-c	Спина, під остистим відростком дев'ятого грудного хребця, на середній лінії.	Back, below the spinous process of the ninth chest vertebra, on the midline.
+GV9	Чжиян	Zhiyang	至阳	-c	Спина, під остистим відростком сьомого грудного хребця, на середній лінії.	Back, below the spinous process of the seventh chest vertebra, on the midline.
+GV10	Лінтай	Lingtai	灵台	-c	Спина, під остистим відростком шостого грудного хребця, на середній лінії.	Back, below the spinous process of the sixth chest vertebra, on the midline.
+GV11	Шеньдао	Shendao	神道	-c	Спина, під остистим відростком п'ятого грудного хребця, на середній лінії.	Back, below the spinous process of the fifth chest vertebra, on the midline.
+GV12	Шеньчжу	Shenzhu	身柱	-c	Спина, під остистим відростком третього грудного хребця, на середній лінії.	Back, below the spinous process of the third chest vertebra, on the midline.
+GV13	Таодао	Taodao	陶道	-c	Спина, під остистим відростком першого грудного хребця, на середній лінії.	Back, below the spinous process of the first chest vertebra, on the midline.
+GV14	Дачжуй	Dazhui	大椎	-k	Основа шиї, під остистим відростком сьомого шийного хребця.	Base of the neck, below the spinous process of the seventh neck vertebra.
+GV15	Ямень	Yamen	哑门	-k	Шия ззаду, ямка над другим шийним хребцем.	Back of the neck, the hollow above the second neck vertebra.
+GV16	Фенфу	Fengfu	风府	-k	Просто під потиличним виступом, у ямці між м'язами.	Just below the bony bump at the back of the skull, in the hollow between the muscles.
+GV17	Наоху	Naohu	脑户	-h	Ямка над потиличним виступом.	The hollow above the bony bump at the back of the skull.
+GV18	Цянцзянь	Qiangjian	强间	-h	Голова, на 4 цуні вище задньої лінії волосся, на середній лінії.	Head, 4 cun above the back hairline, on the midline.
+GV19	Хоудін	Houding	后顶	-h	Голова, на 5,5 цуня вище задньої лінії волосся, на середній лінії.	Head, 5.5 cun above the back hairline, on the midline.
+GV20	Байхуей	Baihui	百会	-h	Голова, на 5 цунів вище передньої лінії волосся, на середній лінії.	Head, 5 cun above the front hairline, on the midline.
+GV21	Цяньдін	Qianding	前顶	-h	Голова, на 3,5 цуня вище передньої лінії волосся, на середній лінії.	Head, 3.5 cun above the front hairline, on the midline.
+GV22	Сіньхуей	Xinhui	囟会	-h	Голова, на 2 цуні вище передньої лінії волосся, на середній лінії.	Head, 2 cun above the front hairline, on the midline.
+GV23	Шансін	Shangxing	上星	-h	Голова, на 1 цунь вище передньої лінії волосся, на середній лінії.	Head, 1 cun above the front hairline, on the midline.
+GV24	Шеньтін	Shenting	神庭	-h	Голова, на 0,5 цуня вище передньої лінії волосся, на середній лінії.	Head, 0.5 cun above the front hairline, on the midline.
+GV25	Суляо	Suliao	素髎	-h	Кінчик носа.	The tip of the nose.
+GV26	Шуйгоу	Shuigou	水沟	-h	Середина жолобка між носом і верхньою губою.	Middle of the groove between the nose and the upper lip.
+GV27	Дуйдуань	Duiduan	兑端	-h	Середина горбка верхньої губи.	Middle of the bump of the upper lip.
+GV28	Їньцзяо	Yinjiao	龈交	-h	У роті, де вуздечка верхньої губи переходить у ясна.	Inside the mouth, where the fold of the upper lip meets the gum.
+CV1	Хуейїнь	Huiyin	会阴	-g	Промежина. У чоловіків посередині між заднім проходом і калиткою, у жінок між заднім проходом і задньою спайкою статевих губ.	The perineum. In men midway between the anus and the scrotum, in women between the anus and the back join of the labia.
+CV2	Цюйгу	Qugu	曲骨	-g	Верхній край лобка, посередині.	Upper edge of the pubic bone, on the midline.
+CV3	Чжунцзі	Zhongji	中极	-b	Живіт, на 4 цуні нижче пупка, на середній лінії.	Abdomen, 4 cun below the navel, on the midline.
+CV4	Гуаньюань	Guanyuan	关元	-b	Живіт, на 3 цуні нижче пупка, на середній лінії.	Abdomen, 3 cun below the navel, on the midline.
+CV5	Шимень	Shimen	石门	-b	Живіт, на 2 цуні нижче пупка, на середній лінії.	Abdomen, 2 cun below the navel, on the midline.
+CV6	Ціхай	Qihai	气海	-b	Живіт, на 1,5 цуня нижче пупка, на середній лінії.	Abdomen, 1.5 cun below the navel, on the midline.
+CV7	Їньцзяо	Yinjiao	阴交	-b	Живіт, на 1 цунь нижче пупка, на середній лінії.	Abdomen, 1 cun below the navel, on the midline.
+CV8	Шеньцюе	Shenque	神阙	-b	Центр пупка.	Centre of the navel.
+CV9	Шуйфень	Shuifen	水分	-b	Живіт, на 1 цунь вище пупка, на середній лінії.	Abdomen, 1 cun above the navel, on the midline.
+CV10	Сявань	Xiawan	下脘	-b	Живіт, на 2 цуні вище пупка, на середній лінії.	Abdomen, 2 cun above the navel, on the midline.
+CV11	Цзяньлі	Jianli	建里	-b	Живіт, на 3 цуні вище пупка, на середній лінії.	Abdomen, 3 cun above the navel, on the midline.
+CV12	Чжунвань	Zhongwan	中脘	-b	Живіт, на 4 цуні вище пупка, на середній лінії.	Abdomen, 4 cun above the navel, on the midline.
+CV13	Шанвань	Shangwan	上脘	-b	Живіт, на 5 цунів вище пупка, на середній лінії.	Abdomen, 5 cun above the navel, on the midline.
+CV14	Цзюйцюе	Juque	巨阙	-b	Живіт, на 6 цунів вище пупка, на середній лінії.	Abdomen, 6 cun above the navel, on the midline.
+CV15	Цзювей	Jiuwei	鸠尾	-c	На 1 цунь нижче місця, де грудина переходить у мечоподібний відросток.	1 cun below where the breastbone meets its lower tip.
+CV16	Чжунтін	Zhongting	中庭	-c	Місце, де грудина переходить у мечоподібний відросток.	Where the breastbone meets its lower tip.
+CV17	Шаньчжун	Tanzhong	膻中	-c	Груди, у четвертому міжребер'ї, на середній лінії.	Chest, in the fourth rib space, on the midline.
+CV18	Юйтан	Yutang	玉堂	-c	Груди, у третьому міжребер'ї, на середній лінії.	Chest, in the third rib space, on the midline.
+CV19	Цзигун	Zigong	紫宫	-c	Груди, у другому міжребер'ї, на середній лінії.	Chest, in the second rib space, on the midline.
+CV20	Хуагай	Huagai	华盖	-c	Груди, у першому міжребер'ї, на середній лінії.	Chest, in the first rib space, on the midline.
+CV21	Сюаньцзі	Xuanji	璇玑	-c	На 1 цунь нижче ямки над грудиною.	1 cun below the notch above the breastbone.
+CV22	Тяньту	Tiantu	天突	-n	Ямка над грудиною.	The notch above the breastbone.
+CV23	Ляньцюань	Lianquan	廉泉	-n	Шия спереду, над під'язиковою кісткою.	Front of the neck, above the hyoid bone.
+CV24	Ченцзян	Chengjiang	承浆	-h	Ямка між нижньою губою й підборіддям.	The hollow between the lower lip and the chin.

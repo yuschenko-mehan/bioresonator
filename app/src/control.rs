@@ -1,5 +1,5 @@
 //! Controls: the same screen for the demo and for a real device.
-use crate::{App, Device, Link, Point};
+use crate::{device::Device, App, Link, Point};
 use bioreso_core::{limits::*, protocol::{Command, Ma}, Group, Lang, Mode, State, Status, Volume, Why};
 use leptos::prelude::*;
 
@@ -49,7 +49,7 @@ pub fn Control(app: App) -> impl IntoView {
     });
     let copied = RwSignal::new(false);
     let slider = move |id: &'static str, uk: &'static str, en: &'static str, unit: (&'static str, &'static str), lo: u32, hi: u32, step: u32, value: Memo<u32>, off: Signal<bool>, make: fn(u32) -> Command| view! {
-        <label for=id>{move || app.t(uk, en)}<output>{move || value.get()}" "{move || app.t(unit.0, unit.1)}</output></label>
+        <label for=id>{move || app.t(uk, en)}<output>{move || value.get()}" "{move || app.say(unit)}</output></label>
         <input id=id type="range" min=lo max=hi step=step prop:value=move || value.get() disabled=move || off.get()
             on:change:target=move |e| if let Ok(v) = e.target().value().parse() { app.send(make(v)) }/>
     };

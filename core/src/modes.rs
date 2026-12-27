@@ -185,7 +185,7 @@ impl Mode {
                 let up = if t < SWEEP_MS { t } else { 2 * SWEEP_MS - t };
                 SWEEP_LOW + ((SWEEP_HIGH - SWEEP_LOW) as u32 * up / SWEEP_MS) as u16
             }
-            Mode::P1 => if t_ms / TURN_MS % 2 == 0 { DISPERSE } else { DENSE },
+            Mode::P1 => if (t_ms / TURN_MS).is_multiple_of(2) { DISPERSE } else { DENSE },
             Mode::E1 => 1,
             _ => hz,
         };

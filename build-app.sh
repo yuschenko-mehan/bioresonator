@@ -9,3 +9,4 @@ mkdir -p dist/fonts
 wasm-bindgen --target web --remove-name-section --remove-producers-section --no-typescript --out-dir dist target/wasm32-unknown-unknown/release/bioreso_app.wasm
 cp app/index.html app/style.css dist/
 cp app/assets/fonts/* dist/fonts/
+cp app/assets/BODY-LICENSE.md dist/BODY-LICENSE.txt

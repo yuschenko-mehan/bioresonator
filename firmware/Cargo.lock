@@ -58,7 +58,7 @@ dependencies = [
 
 [[package]]
 name = "bioreso-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "embedded-graphics",
  "heapless 0.9.4",
@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "bioreso-firmware"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bioreso-core",
  "cortex-m",

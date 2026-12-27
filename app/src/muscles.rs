@@ -1,10 +1,9 @@
 //! Myostimulation: its programs with their evidence, what became of the
 //! "waves of a healthy cell", and the sounds of the device.
-use crate::{App, View};
+use crate::{Both, App, View};
 use bioreso_core::{limits::ceiling_ua, protocol::{Command, Ma}, Lang, Mode, Sound, State};
 use leptos::prelude::*;
 
-type Both = (&'static str, &'static str);
 
 struct Program {
     mode: Mode,
@@ -160,9 +159,9 @@ pub fn Muscles(app: App) -> impl IntoView {
                         </svg>
                         <p class="nums">{move || format!("{hz} {}, {width} {}, {} {} {}", app.t("Гц", "Hz"), app.t("мкс", "µs"),
                             app.t("до", "up to"), number(Ma(ceiling_ua(width)).to_string()), app.t("мА", "mA"))}</p>
-                        <p>{move || app.t(p.purpose.0, p.purpose.1)}</p>
-                        <p class="small">{move || app.t(p.evidence.0, p.evidence.1)}" "
-                            <a href=p.url target="_blank" rel="noopener">{move || app.t(p.source.0, p.source.1)}</a></p>
+                        <p>{move || app.say(p.purpose)}</p>
+                        <p class="small">{move || app.say(p.evidence)}" "
+                            <a href=p.url target="_blank" rel="noopener">{move || app.say(p.source)}</a></p>
                         <button aria-pressed=move || chosen().to_string() disabled=move || !idle.get()
                             on:click=move |_| { app.send(Command::SetMode(p.mode)); app.show(View::Control) }>
                             {move || app.t("Вибрати", "Choose")}" "{p.mode.code()}</button>
@@ -178,13 +177,13 @@ pub fn Muscles(app: App) -> impl IntoView {
                 "We found no single wavelength or strength for healthy cells in the research. What current through the skin can train is the link between nerve and muscle. Here are five options and what became of them.")}</p>
             <ul>{IDEAS.iter().map(|i| view! {
                 <li>
-                    <h3>{move || app.t(i.name.0, i.name.1)}</h3>
+                    <h3>{move || app.say(i.name)}</h3>
                     <div><p><strong class=if i.modes.is_empty() { "no" } else { "yes" }>{move || if i.modes.is_empty() {
                         app.t("Не вбудовано. ", "Not built in. ").to_string()
                     } else {
                         format!("{} {}. ", app.t("Вбудовано:", "Built in:"), i.modes.iter().map(|m| m.code()).collect::<Vec<_>>().join(", "))
-                    }}</strong>{move || app.t(i.text.0, i.text.1)}</p>
-                    <a href=i.url target="_blank" rel="noopener">{move || app.t(i.source.0, i.source.1)}</a></div>
+                    }}</strong>{move || app.say(i.text)}</p>
+                    <a href=i.url target="_blank" rel="noopener">{move || app.say(i.source)}</a></div>
                 </li>
             }).collect_view()}</ul>
         </section>
