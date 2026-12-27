@@ -56,7 +56,7 @@
 - Показує струм у мА, фазу в мкс, опір у кОм і заряд у мкКл, а не умовні поділки.
 - Оцінює якість контакту до того, як людина підніме струм.
 - Порівнює точки шкіри й показує різницю лише тоді, коли вона більша за розкид замірів.
-- Лабораторія має контрольні сеанси без струму, щоб відрізнити дію від очікування.
+- Щоденник має контрольні сеанси без струму, щоб відрізнити дію від очікування.
 - Імпульси в базі мають посилання на відкриті публікації.
 - Режим P1 «голка без проколу» діє на точки струмом 2 і 100 Гц через шкіру. Чи дорівнює він голці, не доведено.
 - Карта всіх 361 точки стандарту ВООЗ на об'ємних моделях чоловіка й жінки. Струм дозволено для 137 точок на руках, ногах, попереку, крижах і сідницях. Решту 224 позначено як заборонені або замалі, з причиною. Дослідження струму, голок чи натискання зібрано для 18 точок.
@@ -155,6 +155,7 @@ A medical electronics engineer must review the circuit before use on a person. D
 cargo test --workspace                       # core and app
 ./build-app.sh                               # web app into dist/
 node app/tests/buttons.mjs dist              # presses every button; needs Playwright
+node app/tests/phone.mjs dist                # walks the app on a phone-sized touch screen
 cd firmware && cargo build --release         # needs target thumbv7em-none-eabihf
 llvm-objcopy -O binary target/thumbv7em-none-eabihf/release/bioreso-firmware bioresonator.bin
 dfu-util -a 0 -s 0x08000000:leave -D bioresonator.bin   # board in BOOT0 mode, over USB

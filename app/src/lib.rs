@@ -45,6 +45,7 @@ pub enum View {
     Base,
     Points,
     Muscles,
+    More,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -175,6 +176,12 @@ impl App {
     }
 
     pub fn show(self, view: View) {
+        // The session on the opening picture is only a picture. Left running,
+        // it would keep every setting on the other pages locked.
+        if self.view.get_untracked() == View::Start && view != View::Start && self.link.get_untracked() == Link::Demo
+            && self.status.with_untracked(|s| s.is_some_and(|s| s.state != State::Idle)) {
+            self.send(Command::Stop);
+        }
         self.view.set(view);
         window().scroll_to_with_x_and_y(0.0, 0.0);
     }
@@ -397,6 +404,58 @@ fn explain(e: CommandError) -> Both {
     }
 }
 
+/// The five places of the app, always at hand. The rest is under the last one.
+const TABS: [(View, &str, Both); 5] = [
+    (View::Start, "M4 11L12 4L20 11V20H4Z", ("Головна", "Home")),
+    (View::Points, "M12 21C7 15 5 12 5 9.5A7 7 0 0 1 19 9.5C19 12 17 15 12 21ZM12 7V12M9.5 9.5H14.5", ("Точки", "Points")),
+    (View::Muscles, "M3 12H7L10 5L14 19L17 12H21", ("М'язи", "Muscles")),
+    (View::Control, "M7 3H17V21H7ZM9.5 6.5H14.5V11H9.5ZM12 15V17", ("Прилад", "Device")),
+    (View::More, "M4 7H20M4 12H20M4 17H20", ("Ще", "More")),
+];
+
+impl View {
+    /// Under which of the tabs the page is found.
+    fn tab(self) -> View {
+        match self { View::Base | View::Lab => View::More, v => v }
+    }
+
+    fn code(self) -> &'static str {
+        match self {
+            View::Start => "start", View::Points => "points", View::Muscles => "muscles", View::Control => "control",
+            View::More => "more", View::Base => "base", View::Lab => "lab",
+        }
+    }
+}
+
+/// Details that a first-time visitor can leave closed.
+#[component]
+pub fn Fold(app: App, title: Both, children: Children) -> impl IntoView {
+    view! { <details class="fold"><summary>{move || app.say(title)}</summary><div>{children()}</div></details> }
+}
+
+/// Big buttons that say where they lead.
+#[component]
+pub fn Doors<const N: usize>(app: App, doors: [(View, Both, Both); N]) -> impl IntoView {
+    view! {
+        <div class="doors">{doors.map(|(v, name, what)| view! {
+            <button on:click=move |_| app.show(v)><strong>{move || app.say(name)}</strong><span>{move || app.say(what)}</span></button>
+        })}</div>
+    }
+}
+
+#[component]
+fn More(app: App) -> impl IntoView {
+    view! {
+        <section class="page">
+            <h1>{move || app.t("Ще", "More")}</h1>
+            <Doors app doors=[
+                (View::Lab, ("Щоденник", "Diary"), ("Порівняти самопочуття до й після сеансу", "Compare how you feel before and after a session")),
+                (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені та що вийшло", "Which currents researchers tried and what came of it")),
+            ]/>
+        </section>
+    }
+}
+
 #[component]
 fn Root() -> impl IntoView {
     let app = App::new();
@@ -409,11 +468,6 @@ fn Root() -> impl IntoView {
     view! {
         <header>
             <button class="name" on:click=move |_| app.show(View::Start)>{move || app.t("Біорезонатор", "Bioresonator")}</button>
-            <nav>
-                {[(View::Control, "Керування", "Controls"), (View::Muscles, "М'язи", "Muscles"), (View::Points, "Точки", "Points"), (View::Base, "Імпульси", "Pulses"), (View::Lab, "Лабораторія", "Lab")].map(|(v, uk, en)| view! {
-                    <button aria-current=move || (app.view.get() == v).then_some("page") on:click=move |_| app.show(v)>{move || app.t(uk, en)}</button>
-                })}
-            </nav>
             <div class="langs" role="group" aria-label="Мова / Language">
                 {[(Lang::Uk, "Укр"), (Lang::En, "Eng")].map(|(l, name)| view! {
                     <button lang=l.pick("uk", "en") aria-pressed=move || (app.lang.get() == l).to_string() on:click=move |_| app.set_lang(l)>{name}</button>
@@ -426,7 +480,13 @@ fn Root() -> impl IntoView {
                 <button on:click=move |_| app.notice.set(None)>{move || app.t("Закрити", "Close")}</button>
             </div>
         </Show>
-        <main>
+        <nav>
+            {TABS.map(|(v, icon, name)| view! {
+                <button aria-current=move || (app.view.get().tab() == v).then_some("page") on:click=move |_| app.show(v)>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d=icon/></svg><span>{move || app.say(name)}</span></button>
+            })}
+        </nav>
+        <main data-view=move || app.view.get().code()>
             {move || match app.view.get() {
                 View::Start => view! { <start::Start app/> }.into_any(),
                 View::Base => view! { <base::Base app/> }.into_any(),
@@ -434,6 +494,7 @@ fn Root() -> impl IntoView {
                 View::Muscles => view! { <muscles::Muscles app/> }.into_any(),
                 View::Lab => view! { <lab::Lab app/> }.into_any(),
                 View::Control => view! { <control::Control app/> }.into_any(),
+                View::More => view! { <More app/> }.into_any(),
             }}
         </main>
         <Show when=move || app.gate.get()><device::Gate app/></Show>

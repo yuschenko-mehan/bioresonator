@@ -3,10 +3,10 @@
 use crate::{
     atlas::{index, points, Closed, Point, Rule, CENTRES, MERIDIANS},
     body::{Sex, WHOLE},
-    needs::{Aim, Need, Needs},
+    needs::{self, Aim, Checks, Need, Needs, Places},
     studied::{studied, Close, Proof, Spot, OURS},
     viewer::{Pick, Scene, Viewer},
-    App, Both, View,
+    App, Both, Fold, View,
 };
 use bioreso_core::{protocol::Command, Mode, State};
 use leptos::prelude::*;
@@ -15,8 +15,8 @@ use leptos::prelude::*;
 enum Filter { All, Allowed, Closed, Studied, Source, Centres }
 
 const FILTERS: [(Filter, &str, &str); 6] = [
-    (Filter::All, "Усі 361", "All 361"),
-    (Filter::Allowed, "Можна струмом", "Current allowed"),
+    (Filter::Allowed, "Де можна струмом: 137", "Current allowed: 137"),
+    (Filter::All, "Усі точки: 361", "All points: 361"),
     (Filter::Closed, "Не можна", "Not allowed"),
     (Filter::Studied, "З дослідженнями", "With trials"),
     (Filter::Source, "Точки джерела ці", "Source points of qi"),
@@ -53,29 +53,34 @@ fn Source(app: App, url: &'static str, uk: &'static str, en: &'static str) -> im
     view! { <a href=url target="_blank" rel="noopener">{move || app.t(uk, en)}</a> }
 }
 
-/// Filters, search and the list of codes.
+/// Search and filters. Codes are listed only once they are few enough to read.
 #[component]
-fn Finder(app: App, scene: Scene, filter: RwSignal<Filter>, meridian: RwSignal<Option<usize>>, query: RwSignal<String>, aim: Aim) -> impl IntoView {
+fn Finder(app: App, scene: Scene, filter: RwSignal<Filter>, meridian: RwSignal<Option<usize>>, query: RwSignal<String>) -> impl IntoView {
+    const FEW: usize = 70;
     let off = move || filter.get() == Filter::Centres;
+    let few = Memo::new(move |_| scene.shown.with(|s| s.len() <= FEW));
     view! {
-        <div class="pick">{FILTERS.map(|(f, uk, en)| view! {
-            <button aria-pressed=move || (filter.get() == f && aim.need.get().is_none()).to_string() on:click=move |_| { aim.clear(); filter.set(f) }>{move || app.t(uk, en)}</button>
-        })}</div>
         <div class="seek">
             <input type="search" prop:value=query disabled=off placeholder=move || app.t("Код або назва: PC6, Хегу", "Code or name: PC6, Hegu")
-                aria-label=move || app.t("Пошук точки", "Find a point") on:input=move |e| { aim.clear(); query.set(event_target_value(&e)) }/>
-            <select disabled=off aria-label=move || app.t("Меридіан", "Meridian") on:change=move |e| { aim.clear(); meridian.set(event_target_value(&e).parse().ok()) }>
+                aria-label=move || app.t("Пошук точки", "Find a point") on:input=move |e| query.set(event_target_value(&e))/>
+            <select class="filter" aria-label=move || app.t("Які точки показати", "Which points to show")
+                on:change=move |e| { if let Some(f) = event_target_value(&e).parse::<usize>().ok().and_then(|i| FILTERS.get(i)) { filter.set(f.0) } }>
+                {FILTERS.iter().enumerate().map(|(i, (f, uk, en))| view! { <option value=i selected=move || filter.get() == *f>{move || app.t(uk, en)}</option> }).collect_view()}
+            </select>
+            <select class="meridian" disabled=off aria-label=move || app.t("Меридіан", "Meridian") on:change=move |e| meridian.set(event_target_value(&e).parse().ok())>
                 <option value="">{move || app.t("Усі меридіани", "All meridians")}</option>
                 {MERIDIANS.iter().enumerate().map(|(i, m)| view! { <option value=i>{m.code}" "{move || app.say(m.name)}</option> }).collect_view()}
             </select>
         </div>
-        <div class="codes">
-            <For each=move || scene.shown.get() key=|p| *p let(p)>
-                <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| scene.choose(p)
-                    class:shut=matches!(p, Pick::Point(i) if matches!(points()[i].rule, Rule::Closed(_)))>{move || p.code(app.english())}</button>
-            </For>
-            {move || scene.shown.with(Vec::is_empty).then(|| view! { <p>{app.t("Такої точки немає. Спробуйте код, наприклад ST36.", "No such point. Try a code, such as ST36.")}</p> })}
-        </div>
+        <Show when=move || few.get()>
+            <div class="codes">
+                <For each=move || scene.shown.get() key=|p| *p let(p)>
+                    <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| scene.focus(p)
+                        class:shut=matches!(p, Pick::Point(i) if matches!(points()[i].rule, Rule::Closed(_)))>{move || p.code(app.english())}</button>
+                </For>
+                {move || scene.shown.with(Vec::is_empty).then(|| view! { <p>{app.t("Такої точки немає. Спробуйте код, наприклад ST36.", "No such point. Try a code, such as ST36.")}</p> })}
+            </div>
+        </Show>
     }
 }
 
@@ -93,11 +98,9 @@ fn Card(app: App, scene: Scene, p: &'static Point) -> impl IntoView {
         <p>{move || app.say(place)}</p>
         {spot.map(|s| view! {
             <p><strong>{move || app.t("Перевірте себе. ", "Check yourself. ")}</strong>{move || app.say(s.check)}</p>
-            <h3>{move || app.t("Що каже традиція", "What tradition says")}</h3>
-            <p>{move || app.say(s.tradition)}</p>
+            <Fold app title=("Що каже традиція", "What tradition says")><p>{move || app.say(s.tradition)}</p></Fold>
         })}
-        <h3>{move || app.t("Що показали дослідження", "What research found")}</h3>
-        {match spot {
+        <Fold app title=("Що відомо про цю точку", "What is known about this point")>{match spot {
             Some(s) => view! {
                 <p><strong class=if s.proof == Proof::Current { "yes" } else { "no" }>{move || match s.proof {
                     Proof::Current => app.t("Є дані про струм. ", "There are data on current. "),
@@ -106,7 +109,7 @@ fn Card(app: App, scene: Scene, p: &'static Point) -> impl IntoView {
                 }}</strong>{move || app.say(s.found)}" "<a href=s.url target="_blank" rel="noopener">{s.source}</a></p>
             }.into_any(),
             None => view! { <p>{move || app.t("Для цієї точки ми досліджень струму через шкіру не добирали, тому жодної дії не обіцяємо.", "We have not collected trials of current through the skin for this point, so we promise no effect.")}</p> }.into_any(),
-        }}
+        }}</Fold>
     }
 }
 
@@ -158,39 +161,40 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
         sent.set(Some(p.code));
     };
     view! {
-        <h2>{move || app.t("Як стимулювати", "How to stimulate")}</h2>
-        <p>{move || app.say(how)}</p>
-        {need.map(|n| view! { <p><strong>{move || app.t("Для скарги: ", "For: ")}{move || app.say(n.name)}</strong></p> })}
+        <h2>{need.map(|_| view! { <i class="step">"4"</i> })}{move || app.t("Передайте налаштування", "Send the settings")}</h2>
+        {need.is_none().then(|| view! { <p>{move || app.say(how)}</p> })}
         // A studied point says this in its own words.
         {spot.is_none().then(|| p.cautions().map(|c| view! { <p class="stopped">{move || app.say(c)}</p> }).collect_view())}
-        <div class="pick">{[(Mode::P1, "P1: голка без проколу", "P1: needle-free"), (Mode::S1, "S1: рівний ритм", "S1: steady rhythm")].map(|(m, uk, en)| view! {
-            <button aria-pressed=move || (mode.get() == m).to_string() on:click=move |_| { mode.set(m); sent.set(None) }>{move || app.t(uk, en)}</button>
-        })}</div>
         <p class="nums">{move || {
             let m = mode.get();
             let hz = match m.rates(hz) { (lo, hi) if lo == hi => lo.to_string(), (lo, hi) => format!("{lo}/{hi}") };
             format!("{}, {width_us} {}, {hz} {}, {minutes} {}", m.code(), app.t("мкс", "µs"), app.t("Гц", "Hz"), app.t("хв", "min"))
         }}</p>
-        <p class="small">{move || if mode.get() == Mode::P1 {
-            app.t("Хвиля з китайських досліджень стимуляції точок через шкіру: 3 с по 2 Гц, 3 с по 100 Гц. Прилад не проколює шкіру, і чи діє він як голка, не доведено.",
-                "The wave of Chinese studies that stimulate points through the skin: 3 s at 2 Hz, 3 s at 100 Hz. Nothing pierces the skin, and whether it acts like a needle is unproven.")
-        } else { app.say(basis) }}" "
-            <Show when=move || mode.get() == Mode::P1><Source app url="https://cjournal.hep.com.cn/2097-7174/CN/10.3969/j.issn.2097-7174.2026.02.011" uk="Китай, огляд, 2026" en="China, review, 2026"/></Show></p>
         <div class="row">
             <button class="main" disabled=move || !idle.get() || !checked() on:click=send>{move || app.t("Передати на прилад", "Send to the device")}</button>
-            <button on:click=move |_| { app.zone.set(zone); app.show(View::Lab) }>{move || app.t("Перевірити в лабораторії", "Test in the lab")}</button>
+            <button on:click=move |_| { app.zone.set(zone); app.show(View::Lab) }>{move || app.t("Вести щоденник", "Keep a diary")}</button>
         </div>
-        {move || (!checked()).then(|| view! { <p class="stopped">{app.t("Спершу позначте всі умови вгорі сторінки.", "First tick every condition at the top of the page.")}</p> })}
+        {move || (!checked()).then(|| view! { <p class="stopped">{app.t("Спершу позначте всі умови в кроці 3.", "First tick every condition in step 3.")}</p> })}
         {move || if sent.get() == Some(p.code) && app.notice.get().is_none() {
             view! { <p class="sent">{app.t("Передано. Перевірте на екрані приладу.", "Sent. Check the device screen.")}" "
-                <button on:click=move |_| app.show(View::Control)>{app.t("До керування", "Go to controls")}</button></p> }.into_any()
+                <button class="main" on:click=move |_| app.show(View::Control)>{app.t("До приладу", "Go to the device")}</button></p> }.into_any()
         } else if !idle.get() {
             view! { <p class="sent">{app.t("Прилад зараз зайнятий.", "The device is busy.")}" "
                 <button on:click=move |_| app.send(Command::Stop)>{app.t("Зупинити сеанс", "Stop the session")}</button></p> }.into_any()
         } else {
             ().into_any()
         }}
-        <h3>{move || app.t("Для кожної точки", "For every point")}</h3>
+        <Fold app title=("Змінити режим", "Change the mode")>
+        <div class="pick">{[(Mode::P1, "P1: голка без проколу", "P1: needle-free"), (Mode::S1, "S1: рівний ритм", "S1: steady rhythm")].map(|(m, uk, en)| view! {
+            <button aria-pressed=move || (mode.get() == m).to_string() on:click=move |_| { mode.set(m); sent.set(None) }>{move || app.t(uk, en)}</button>
+        })}</div>
+        <p class="small">{move || if mode.get() == Mode::P1 {
+            app.t("Хвиля з китайських досліджень стимуляції точок через шкіру: 3 с по 2 Гц, 3 с по 100 Гц. Прилад не проколює шкіру, і чи діє він як голка, не доведено.",
+                "The wave of Chinese studies that stimulate points through the skin: 3 s at 2 Hz, 3 s at 100 Hz. Nothing pierces the skin, and whether it acts like a needle is unproven.")
+        } else { app.say(basis) }}" "
+            <Show when=move || mode.get() == Mode::P1><Source app url="https://cjournal.hep.com.cn/2097-7174/CN/10.3969/j.issn.2097-7174.2026.02.011" uk="Китай, огляд, 2026" en="China, review, 2026"/></Show></p>
+        </Fold>
+        <Fold app title=("Як проводити сеанс", "How to run a session")>
         <ol class="steps">
             <li>{move || app.t("Очистіть шкіру. Подразнену чи пошкоджену шкіру не чіпайте.", "Clean the skin. Leave irritated or broken skin alone.")}</li>
             <li>{move || app.t("Торкніться шкіри легенько. Якщо дотик відчувається слабше, ніж деінде, струм сюди не можна: опік буде непомітним.", "Touch the skin lightly. If it feels duller than elsewhere, no current here: a burn would go unnoticed.")}</li>
@@ -198,6 +202,7 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
             <li>{move || app.t("Піднімайте струм від нуля до виразного, але приємного поколювання. Болю бути не повинно.", "Raise the current from zero to a clear but comfortable tingle. It must not hurt.")}</li>
             <li>{move || app.t("Після сеансу огляньте шкіру. Якщо почервоніння не минає, зробіть перерву.", "Check the skin afterwards. If redness does not fade, take a break.")}</li>
         </ol>
+        </Fold>
         <p class="small">{move || app.t(
             "Це довідка, а не призначення. Прототип ще не перевірено на стенді, тому поки що лише резистори, не шкіра.",
             "This is reference, not a prescription. The prototype has not been bench-tested, so for now use resistors only, not skin.")}</p>
@@ -213,12 +218,15 @@ fn Refuse(app: App, why: Both, sourced: bool) -> impl IntoView {
     }
 }
 
+/// One screen at a time: complaints first, then either the steps for one of
+/// them or the whole map.
 #[component]
 pub fn Points(app: App) -> impl IntoView {
-    let filter = RwSignal::new(Filter::All);
+    let filter = RwSignal::new(Filter::Allowed);
     let meridian = RwSignal::new(None);
     let query = RwSignal::new(String::new());
     let aim = Aim::new();
+    let map = RwSignal::new(false);
     let scene = Scene {
         sex: RwSignal::new(Sex::Man),
         camera: RwSignal::new(WHOLE),
@@ -230,45 +238,85 @@ pub fn Points(app: App) -> impl IntoView {
     };
     let mode = RwSignal::new(Mode::P1);
     let sent = RwSignal::new(None);
+    let top = || window().scroll_to_with_x_and_y(0.0, 0.0);
+    let choose = Callback::new(move |n: &'static Need| {
+        aim.choose(n);
+        mode.set(Mode::S1);
+        sent.set(None);
+        if let Some(p) = n.picks().first() {
+            scene.focus(*p);
+        }
+        top();
+    });
+    let all = Callback::new(move |()| {
+        mode.set(Mode::P1);
+        scene.camera.set(WHOLE);
+        map.set(true);
+        top();
+    });
+    let back = move |_| {
+        aim.clear();
+        map.set(false);
+        sent.set(None);
+        top();
+    };
     view! {
-        <Needs app scene aim picked=Callback::new(move |()| { mode.set(Mode::S1); sent.set(None) })/>
-        <section class="map" id="map">
-            <div class="model">
-                <h2>{move || app.t("Карта точок", "Point map")}</h2>
-                <div class="pick">{[(Sex::Man, "Чоловік", "Man"), (Sex::Woman, "Жінка", "Woman")].map(|(s, uk, en)| view! {
-                    <button aria-pressed=move || (scene.sex.get() == s).to_string() on:click=move |_| { scene.sex.set(s); if scene.camera.with_untracked(|c| c.scale > WHOLE.scale) { scene.look() } }>{move || app.t(uk, en)}</button>
-                })}</div>
-                <Viewer app scene/>
-                <ul class="legend small">
-                    <li><i class="may"/>{move || app.t("можна струмом", "current allowed")}</li>
-                    <li><i class="shut">"×"</i>{move || app.t("не можна", "not allowed")}</li>
-                    <li><i class="tiny"/>{move || app.t("замале місце для електрода", "too small for an electrode")}</li>
-                </ul>
-            </div>
-            <div>
-                <Finder app scene filter meridian query aim/>
-                <div class="card">{move || match scene.pick.get() {
-                    Pick::Point(i) => view! { <Card app scene p=&points()[i]/> }.into_any(),
-                    Pick::Centre(i) => view! { <CentreCard app at=i/> }.into_any(),
-                }}</div>
-            </div>
-            <div>
-                {move || match scene.pick.get() {
-                    Pick::Centre(_) => view! { <Refuse app why=("Усі ці місця лежать на голові, шиї, грудях, животі або хребті, де прилад не застосовують.", "All of these places lie on the head, neck, chest, abdomen or spine, where the device is not used.") sourced=true/> }.into_any(),
-                    Pick::Point(i) => { let p = &points()[i]; match p.rule {
-                        Rule::Allowed(zone) => {
-                            let need = aim.need.get().filter(|n| n.suits(p.code));
-                            view! { <Send app p zone mode sent aim need/> }.into_any()
-                        }
-                        Rule::Closed(c) => view! { <Refuse app why=c.why() sourced=!matches!(c, Closed::Armpit | Closed::Spine)/> }.into_any(),
-                        Rule::TooSmall => view! { <Refuse app why=("Точка на пальці, а електрод ширший за нього. Менший електрод зосередив би струм і міг би обпекти.", "The point is on a finger or toe, and an electrode is wider than that. A smaller one would concentrate the current and could burn.") sourced=false/> }.into_any(),
-                    } },
-                }}
-                <h3>{move || app.t("Як міряти пальцями", "Measuring with fingers")}</h3>
+        <Show when=move || aim.need.get().is_some() || map.get() fallback=move || view! { <Needs app choose all/> }>
+            <section class="map">
+                <div>
+                    <button class="back" on:click=back>{move || app.t("← Що турбує?", "← What troubles you?")}</button>
+                    {move || match aim.need.get() {
+                        Some(n) => view! {
+                            <h1>{move || app.say(n.name)}</h1>
+                            <needs::Verdict app n/>
+                            <Places app scene n/>
+                        }.into_any(),
+                        None => view! {
+                            <h1>{move || app.t("Усі точки", "All points")}</h1>
+                            <Finder app scene filter meridian query/>
+                        }.into_any(),
+                    }}
+                    <Viewer app scene/>
+                    <div class="pick">{[(Sex::Man, "Чоловік", "Man"), (Sex::Woman, "Жінка", "Woman")].map(|(s, uk, en)| view! {
+                        <button aria-pressed=move || (scene.sex.get() == s).to_string() on:click=move |_| { scene.sex.set(s); if scene.camera.with_untracked(|c| c.scale > WHOLE.scale) { scene.look() } }>{move || app.t(uk, en)}</button>
+                    })}</div>
+                    <Show when=move || aim.need.get().is_none()>
+                        <ul class="legend small">
+                            <li><i class="may"/>{move || app.t("можна струмом", "current allowed")}</li>
+                            <li><i class="shut">"×"</i>{move || app.t("не можна", "not allowed")}</li>
+                            <li><i class="tiny"/>{move || app.t("замале місце для електрода", "too small for an electrode")}</li>
+                        </ul>
+                    </Show>
+                </div>
+                <div>
+                    {move || aim.need.get().map(|n| view! {
+                        <h2><i class="step">"2"</i>{move || app.t("Поставте електроди", "Place the electrodes")}</h2>
+                        <p>{move || app.say(n.put)}</p>
+                    })}
+                    <div class="card">{move || match scene.pick.get() {
+                        Pick::Point(i) => view! { <Card app scene p=&points()[i]/> }.into_any(),
+                        Pick::Centre(i) => view! { <CentreCard app at=i/> }.into_any(),
+                    }}</div>
+                </div>
+                <div>
+                    {move || aim.need.get().map(|n| view! { <Checks app aim n/> })}
+                    {move || match scene.pick.get() {
+                        Pick::Centre(_) => view! { <Refuse app why=("Усі ці місця лежать на голові, шиї, грудях, животі або хребті, де прилад не застосовують.", "All of these places lie on the head, neck, chest, abdomen or spine, where the device is not used.") sourced=true/> }.into_any(),
+                        Pick::Point(i) => { let p = &points()[i]; match p.rule {
+                            Rule::Allowed(zone) => {
+                                let need = aim.need.get().filter(|n| n.suits(p.code));
+                                view! { <Send app p zone mode sent aim need/> }.into_any()
+                            }
+                            Rule::Closed(c) => view! { <Refuse app why=c.why() sourced=!matches!(c, Closed::Armpit | Closed::Spine)/> }.into_any(),
+                            Rule::TooSmall => view! { <Refuse app why=("Точка на пальці, а електрод ширший за нього. Менший електрод зосередив би струм і міг би обпекти.", "The point is on a finger or toe, and an electrode is wider than that. A smaller one would concentrate the current and could burn.") sourced=false/> }.into_any(),
+                        } },
+                    }}
+                    <Fold app title=("Як міряти пальцями", "Measuring with fingers")>
                 <p>{move || app.t(
                     "Беріть пальці тієї людини, на якій шукаєте. Ширина великого пальця це 1 цунь, чотири складені пальці це 3 цуні. На довгих ділянках точніше ділити відстань: від зап'ястя до ліктя 12 цунів, від верху чашечки до лобка 18, від коліна до кісточки 16.",
                     "Use the fingers of the person you are measuring. The width of the thumb is 1 cun, four fingers held together are 3 cun. Over long stretches it is more exact to divide the distance: wrist to elbow is 12 cun, top of the kneecap to pubic bone 18, knee to ankle 16.")}</p>
-                <h3>{move || app.t("Чоловік і жінка", "Man and woman")}</h3>
+                    </Fold>
+                    <Fold app title=("Чоловік і жінка, точність моделі", "Man and woman, how exact the model is")>
                 <p>{move || app.t(
                     "Стандарт ВООЗ має той самий набір точок для всіх. Різниться лише опис кількох місць: ST17, ST18 і CV1. Решта зсувається разом із пропорціями тіла, тому на моделях точки лежать на різній висоті.",
                     "The WHO standard has one set of points for everyone. Only a few places are described differently: ST17, ST18 and CV1. The rest shift with the proportions of the body, so they sit at different heights on the two models.")}" "<Source app url=WHO uk="Стандарт ВООЗ" en="WHO standard"/></p>
@@ -276,10 +324,11 @@ pub fn Points(app: App) -> impl IntoView {
                     "Модель показує середнє тіло, а не ваше. Навіть досвідчені лікарі ставлять ту саму точку в помітно різних місцях, а за опором шкіри її надійно не знайти. У великому огляді (39 досліджень, 20 827 людей) різниця між справжньою голкою та імітацією була малою. ",
                     "The model shows an average body, not yours. Even trained doctors mark the same point in clearly different places, and skin resistance does not find it reliably. In a large review (39 trials, 20,827 people) the gap between real and sham needling was small. ")}
                     <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5927830" target="_blank" rel="noopener">"Journal of Pain, 2018"</a>", "<Source app url="https://opus.lib.uts.edu.au/handle/10453/134832" uk="огляд точності" en="review of precision"/></p>
-            </div>
-        </section>
-        <section class="bans">
-            <h2>{move || app.t("Куди струм не можна", "Where current must not go")}</h2>
+            <p class="small">{move || app.t("Модель і місця точок: ", "Model and point places: ")}
+                <a href="https://github.com/Elwyn921/Acu361" target="_blank" rel="noopener">"Acu361"</a>", Z-Anatomy, BodyParts3D (CC BY-SA), MakeHuman (CC0). "{move || app.t("На жіночу модель точки перенесли ми.", "We carried the points over to the woman's model.")}</p>
+                    </Fold>
+                    <Fold app title=("Куди струм не можна", "Where current must not go")>
+                    <div class="bans">
             <p>{move || app.t(
                 "Голка в цих точках і струм через шкіру не те саме: струм розтікається ширше й глибше. Тому навіть відомі точки тут закрито.",
                 "A needle at these points and current through the skin are not the same: current spreads wider and deeper. So even well-known points are closed here.")}" "<Source app url=IOWA uk="Протипоказання, University of Iowa, 2018" en="Contraindications, University of Iowa, 2018"/></p>
@@ -290,8 +339,10 @@ pub fn Points(app: App) -> impl IntoView {
             <p>{move || app.t(
                 "Також ніде: на ранах і подразненій шкірі, над тромбом, пухлиною чи імплантом, при інфекції, після недавньої кровотечі чи опромінення цього місця. Якщо причину болю не з'ясовано, спершу до лікаря.",
                 "Also nowhere: on wounds or irritated skin, over a clot, tumour or implant, with an infection, or where there was recent bleeding or radiotherapy. If the cause of the pain is unknown, see a doctor first.")}</p>
-            <p class="small">{move || app.t("Модель і місця точок: ", "Model and point places: ")}
-                <a href="https://github.com/Elwyn921/Acu361" target="_blank" rel="noopener">"Acu361"</a>", Z-Anatomy, BodyParts3D (CC BY-SA), MakeHuman (CC0). "{move || app.t("На жіночу модель точки перенесли ми.", "We carried the points over to the woman's model.")}</p>
-        </section>
+                    </div>
+                    </Fold>
+                </div>
+            </section>
+        </Show>
     }
 }

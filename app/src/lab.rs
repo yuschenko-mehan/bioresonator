@@ -330,7 +330,7 @@ pub fn Lab(app: App) -> impl IntoView {
     view! {
         <section class="lab">
             <div class="who">
-                <h1>{move || app.t("Міні-лабораторія", "Mini lab")}</h1>
+                <h1>{move || app.t("Щоденник", "Diary")}</h1>
                 <p>{move || app.t(
                     "Порівнюйте режими на собі: оцініть самопочуття до й після сеансу, і журнал покаже різницю для кожної зони.",
                     "Compare modes on yourself: rate how you feel before and after a session, and the journal shows the difference for each zone.")}</p>
@@ -356,7 +356,7 @@ pub fn Lab(app: App) -> impl IntoView {
                     (_, true) => view! {
                         <h2>{move || app.t("Дослід триває", "Trial in progress")}</h2>
                         <p>{move || app.t("Запустіть сеанс і доведіть його до кінця. Потім поверніться сюди й оцініть самопочуття.", "Start the session and let it finish. Then come back here and rate how you feel.")}</p>
-                        <button class="main" on:click=move |_| app.show(View::Control)>{move || app.t("До керування", "Go to controls")}</button>
+                        <button class="main" on:click=move |_| app.show(View::Control)>{move || app.t("До приладу", "Go to the device")}</button>
                         <button on:click=move |_| app.active.set(None)>{move || app.t("Скасувати дослід", "Cancel the trial")}</button>
                     }.into_any(),
                     _ => view! {

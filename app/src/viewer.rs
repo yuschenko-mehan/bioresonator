@@ -5,7 +5,7 @@ use crate::{
     App,
 };
 use leptos::{ev::PointerEvent, html::Canvas, prelude::*};
-use std::{cell::RefCell, f32::consts::{FRAC_PI_2, PI}};
+use std::{cell::RefCell, f32::consts::PI};
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, ImageData};
 
@@ -23,6 +23,8 @@ pub struct Scene {
 }
 
 const CLOSEST: f32 = 6.0;
+/// Shows about a third of the body.
+const CLEAR: f32 = 1.5;
 /// Codes are written beside the points from this scale on.
 const CODES_FROM: f32 = 2.2;
 
@@ -49,6 +51,12 @@ impl Scene {
     pub fn choose(self, pick: Pick) {
         self.pick.set(pick);
         self.look();
+    }
+
+    /// Chooses a place and brings it close enough to make out.
+    pub fn focus(self, pick: Pick) {
+        self.camera.update(|c| c.scale = c.scale.max(CLEAR));
+        self.choose(pick);
     }
 
     pub fn look(self) {
@@ -222,8 +230,11 @@ pub fn Viewer(app: App, scene: Scene) -> impl IntoView {
             s.fingers.retain(|f| f.0 != e.pointer_id());
             single.then(|| s.nearest(e.offset_x() as f32 * k, e.offset_y() as f32 * k, 20.0 * k)).flatten()
         });
-        if let Some(p) = tapped {
-            scene.pick.set(p);
+        match tapped {
+            // On a whole body the points are too small to be sure of the tap.
+            Some(p) if scene.camera.with_untracked(|c| c.scale <= WHOLE.scale) => scene.focus(p),
+            Some(p) => scene.pick.set(p),
+            None => {}
         }
     };
     let lost = move |e: PointerEvent| STUDIO.with_borrow_mut(|s| s.fingers.retain(|f| f.0 != e.pointer_id()));
@@ -238,11 +249,12 @@ pub fn Viewer(app: App, scene: Scene) -> impl IntoView {
                 <button aria-label=move || app.t("Віддалити", "Zoom out") disabled=move || whole.get() on:click=move |_| scene.zoom(1.0 / 1.7)>"−"</button>
             </div>
             <div class="pick">
-                {[(0.0, "Спереду", "Front"), (PI, "Ззаду", "Back"), (-FRAC_PI_2, "Лівий бік", "Left side"), (FRAC_PI_2, "Правий бік", "Right side")].map(|(yaw, uk, en)| view! {
+                {[(0.0, "Спереду", "Front"), (PI, "Ззаду", "Back")].map(|(yaw, uk, en)| view! {
                     <button on:click=move |_| scene.turn_to(yaw)>{move || app.t(uk, en)}</button>
                 })}
                 <button disabled=move || whole.get() on:click=move |_| scene.zoom(0.0)>{move || app.t("Усе тіло", "Whole body")}</button>
             </div>
+            <p class="small">{move || app.t("Проведіть убік, щоб повернути. Торкніться точки, щоб дізнатися про неї.", "Drag sideways to turn. Tap a point to learn about it.")}</p>
         </div>
     }
 }

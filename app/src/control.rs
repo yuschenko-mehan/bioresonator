@@ -1,6 +1,6 @@
 //! Controls: the same screen for the demo and for a real device.
-use crate::{device::Device, App, Link, Point};
-use bioreso_core::{limits::*, protocol::{Command, Ma}, Group, Lang, Mode, State, Status, Volume, Why};
+use crate::{device::Device, App, Fold, Link, Point};
+use bioreso_core::{limits::*, protocol::{Command, Ma}, Button, Group, Lang, Mode, State, Status, Volume, Why};
 use leptos::prelude::*;
 
 /// One small chart. `y` returns nothing where there was no reading, and the
@@ -57,8 +57,9 @@ pub fn Control(app: App) -> impl IntoView {
 
     view! {
         <section class="bar">
+            <h1>{move || app.t("Прилад", "Device")}</h1>
             <p>{move || match app.link.get() {
-                Link::Demo => app.t("Демо зі змодельованою шкірою", "Demo on simulated skin"),
+                Link::Demo => app.t("Демо: шкіра уявна, струму немає", "Demo: imaginary skin, no current"),
                 Link::Connecting => app.t("З'єднуюся…", "Connecting…"),
                 Link::Device => app.t("Прилад під'єднано", "Device connected"),
             }}</p>
@@ -80,11 +81,6 @@ pub fn Control(app: App) -> impl IntoView {
         })}
 
         <section class="desk">
-            <div class="col">
-                <Device app/>
-                <Show when=move || app.link.get() == Link::Demo><Hands app/></Show>
-            </div>
-
             <div class="col">
                 <div class="now" class:on=move || running.get() class:bad=move || app.is(State::Fault)>
                     <p class="state" role="status">
@@ -113,8 +109,14 @@ pub fn Control(app: App) -> impl IntoView {
                         State::Probing => app.t("Іде перевірка контакту слабкими імпульсами.", "Checking contact with weak pulses."),
                         State::Fault if s.why == Why::HardwareTrip => app.t("Вийміть батарею та перевірте плату.", "Remove the battery and check the board."),
                         State::Fault => app.t("Усуньте причину й натисніть «Назад» на приладі.", "Fix the cause and press Back on the device."),
+                        State::Idle => app.t("Натисніть «Старт». Струм почнеться з нуля.", "Press Start. The current begins at zero."),
                         _ => "",
                     })}</p>
+                    <Show when=move || app.is(State::Confirm) && app.link.get() == Link::Demo>
+                        <button class="go" on:click=move |_| app.press(Button::Ok)>{move || app.t("Дозволити старт", "Allow the start")}</button>
+                        <p class="hint">{move || app.t("У демо ця кнопка замінює ручку приладу.", "In the demo this button stands in for the knob.")}</p>
+                    </Show>
+                    <p class="hint"><strong>{move || mode.get().map(|m| m.code())}</strong>" "{move || mode.get().map(|m| app.lang.get().mode(m))}</p>
                 </div>
 
                 <dl class="facts">
@@ -133,32 +135,19 @@ pub fn Control(app: App) -> impl IntoView {
                     <div><dt>{move || app.t("Батарея", "Battery")}</dt><dd>{move || status().map(|s| format!("{} %", s.battery))}</dd></div>
                 </dl>
 
-                <figure>
-                    <figcaption><span>{move || app.t("Останні дві хвилини", "Last two minutes")}</span>
-                        <button on:click=move |_| {
-                            let text = app.history.with_untracked(|h| csv(h));
-                            let promise = window().navigator().clipboard().write_text(&text);
-                            leptos::task::spawn_local(async move {
-                                copied.set(wasm_bindgen_futures::JsFuture::from(promise).await.is_ok());
-                            });
-                        }>{move || if copied.get() { app.t("Скопійовано", "Copied") } else { app.t("Копіювати CSV", "Copy CSV") }}</button>
-                    </figcaption>
-                    <svg viewBox="0 0 640 250" role="img" aria-label=move || app.t("Графіки опору та струму", "Resistance and current charts")>
-                        <text x="0" y="16">{move || app.t("Опір, кОм", "Resistance, kΩ")}</text>
-                        <path class="grid" d="M0 30H600M0 80H600M0 130H600"/>
-                        <text x="606" y="35">{move || peak.get() / 1_000}</text><text x="606" y="85">{move || peak.get() / 2_000}</text><text x="606" y="135">"0"</text>
-                        <path class="z" d=move || app.history.with(|h| line(h, 30.0, 100.0, peak.get() as f64, |p| p.z.map(f64::from)))/>
-                        <text x="0" y="168">{move || app.t("Струм, мА", "Current, mA")}</text>
-                        <path class="grid" d="M0 180H600M0 240H600"/>
-                        <text x="606" y="185">{move || ceiling.get() / 1_000}</text><text x="606" y="245">"0"</text>
-                        <path class="a" d=move || app.history.with(|h| line(h, 180.0, 60.0, ceiling.get().max(1) as f64, |p| Some(p.ua as f64)))/>
-                    </svg>
-                </figure>
             </div>
 
             <div class="col">
+                <Device app/>
+                <Show when=move || app.link.get() == Link::Demo>
+                    <Fold app title=("Спробуйте завадити приладу", "Try to upset the device")><Hands app/></Fold>
+                </Show>
+            </div>
+
+            <div class="col">
+                <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
+                <Fold app title=("Режим і налаштування", "Mode and settings")>
                 <fieldset disabled=move || busy.get()>
-                    <legend>{move || app.t("Режим", "Mode")}</legend>
                     {[Group::Points, Group::Muscles].map(|g| view! {
                         <h3>{move || app.lang.get().group(g)}</h3>
                         <div class="modes">{Mode::ALL.into_iter().filter(|m| m.group() == g).map(|m| view! {
@@ -182,22 +171,43 @@ pub fn Control(app: App) -> impl IntoView {
                             <button on:click=move |_| app.send(Command::SaveProfile(n))>{move || app.t("Записати", "Save")}</button></div>
                     })}</div>
                 </fieldset>
-                <div>
-                    <h2>{move || app.t("Звук приладу", "Device sound")}</h2>
+                </Fold>
+                <Fold app title=("Звук приладу", "Device sound")>
                     <div class="pick volume">{Volume::ALL.map(|v| view! {
                         <button aria-pressed=move || status().is_some_and(|s| s.sound == v).to_string()
                             on:click=move |_| app.send(Command::SetSound(v))>{move || app.lang.get().volume(v)}</button>
                     })}</div>
-                </div>
-                <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
-
-                <Spots app/>
-
-                <h2>{move || app.t("Журнал", "Log")}</h2>
+                </Fold>
+                <Fold app title=("Графік", "Chart")>
+                <figure>
+                    <figcaption><span>{move || app.t("Останні дві хвилини", "Last two minutes")}</span>
+                        <button on:click=move |_| {
+                            let text = app.history.with_untracked(|h| csv(h));
+                            let promise = window().navigator().clipboard().write_text(&text);
+                            leptos::task::spawn_local(async move {
+                                copied.set(wasm_bindgen_futures::JsFuture::from(promise).await.is_ok());
+                            });
+                        }>{move || if copied.get() { app.t("Скопійовано", "Copied") } else { app.t("Копіювати CSV", "Copy CSV") }}</button>
+                    </figcaption>
+                    <svg viewBox="0 0 640 250" role="img" aria-label=move || app.t("Графіки опору та струму", "Resistance and current charts")>
+                        <text x="0" y="16">{move || app.t("Опір, кОм", "Resistance, kΩ")}</text>
+                        <path class="grid" d="M0 30H600M0 80H600M0 130H600"/>
+                        <text x="606" y="35">{move || peak.get() / 1_000}</text><text x="606" y="85">{move || peak.get() / 2_000}</text><text x="606" y="135">"0"</text>
+                        <path class="z" d=move || app.history.with(|h| line(h, 30.0, 100.0, peak.get() as f64, |p| p.z.map(f64::from)))/>
+                        <text x="0" y="168">{move || app.t("Струм, мА", "Current, mA")}</text>
+                        <path class="grid" d="M0 180H600M0 240H600"/>
+                        <text x="606" y="185">{move || ceiling.get() / 1_000}</text><text x="606" y="245">"0"</text>
+                        <path class="a" d=move || app.history.with(|h| line(h, 180.0, 60.0, ceiling.get().max(1) as f64, |p| Some(p.ua as f64)))/>
+                    </svg>
+                </figure>
+                </Fold>
+                <Fold app title=("Порівняння точок", "Compare spots")><Spots app/></Fold>
+                <Fold app title=("Журнал", "Log")>
                 <ol class="log">{move || app.events.with(|v| v.iter().rev().take(12).map(|e| view! {
                     <li><time>{format!("{}:{:02}", e.second / 60, e.second % 60)}</time>
                         <span>{app.lang.get().state(e.state)}{(e.why != Why::Nothing).then(|| format!(": {}", app.lang.get().why(e.why).to_lowercase()))}</span></li>
                 }).collect_view())}</ol>
+                </Fold>
             </div>
         </section>
     }
@@ -222,7 +232,6 @@ fn Spots(app: App) -> impl IntoView {
     let number = move |v: f64| { let s = format!("{:.1}", v / 1e3); if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s } };
     view! {
         <div class="spots">
-            <h2>{move || app.t("Порівняння точок", "Compare spots")}</h2>
             <p class="small">{move || app.t(
                 "Запустіть сеанс, лишіть струм на нулі, торкніться точки й запишіть замір. Різниця залежить від поту й притиску, тож це підказка, а не діагноз.",
                 "Start a session, leave the current at zero, touch a spot and record it. Differences depend on sweat and pressure, so this is a hint, not a diagnosis.")}</p>
@@ -256,7 +265,6 @@ fn Hands(app: App) -> impl IntoView {
     let (short, usb, broken) = (RwSignal::new(false), RwSignal::new(false), RwSignal::new(false));
     view! {
         <div class="hands">
-            <h2>{move || app.t("Спробуйте завадити приладу", "Try to upset the device")}</h2>
             <label for="contact">{move || app.t("Притиск електродів", "Electrode pressure")}<output>{move || contact.get()}" %"</output></label>
             <input id="contact" type="range" min="0" max="100" prop:value=move || contact.get()
                 on:input:target=move |e| {

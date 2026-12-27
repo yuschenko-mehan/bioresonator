@@ -111,16 +111,16 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 
 | Page | What it is for |
 | :--- | :--- |
-| Start | Explains the principle: change skin moisture and pressure and watch the voltage respond |
-| Controls | Start, stop, current, mode, phase, frequency, time, three profiles, two-minute charts, log, comparing spots |
+| Home | Three large buttons: what troubles you, muscles, the device. The principle is folded below: change skin moisture and pressure and watch the voltage respond |
+| Device | Start, stop, current, mode, phase, frequency, time, three profiles, two-minute charts, log, comparing spots |
 | Muscles | Seven myostimulation modes with sources, waves of a "healthy cell", every sound to play |
-| Points | Choose a complaint at the top and the app shows places, evidence and conditions. All 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
-| Pulses | 10 protocols from publications, and a generator that draws the pulse and sends the settings to the device |
-| Lab | How you feel before and after, modes compared for each body zone, sessions without current |
+| Points | Choose what troubles you and the app leads through four steps: place, electrodes, conditions, settings. "Show all points on the body" opens the map: 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
+| More: Pulses from studies | 10 protocols from publications, and a generator that draws the pulse and sends the settings to the device |
+| More: Diary | How you feel before and after, modes compared for each body zone, sessions without current |
 
 **Demo.** Without a device the app runs the same logic as the firmware on simulated skin. "Lift an electrode", "Touch electrodes together", "Plug in USB" and "Break a transistor" show the protection at work.
 
-**The lab promises no miracles.** A mode is called better only after five sessions in it, five without current, and a statistical check. Records stay on the phone.
+**The diary promises no miracles.** A mode is called better only after five sessions in it, five without current, and a statistical check. Records stay on the phone.
 
 ## 7. Source files
 
@@ -145,6 +145,7 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | `app/src/*.rs` | One file per page of the app |
 | `app/src/ble.js`, `android/` | Bluetooth in the browser and on Android |
 | `app/tests/buttons.mjs` | Presses every button of the app and checks the result |
+| `app/tests/phone.mjs` | Walks the app by touch on a phone-sized screen |
 
 ## 8. Bluetooth commands
 

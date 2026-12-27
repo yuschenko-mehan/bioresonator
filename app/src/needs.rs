@@ -6,7 +6,7 @@
 use crate::{
     atlas::index,
     viewer::{Pick, Scene},
-    App, Both,
+    App, Both, Fold,
 };
 use leptos::prelude::*;
 
@@ -35,6 +35,30 @@ pub struct Need {
     pub hz: u16,
     pub minutes: u8,
     pub basis: Both,
+}
+
+/// The places in plain words: a code says nothing to a newcomer.
+const PLAIN: [(&str, Both); 16] = [
+    ("GB34", ("Під коліном ззовні", "Below the knee, outside")),
+    ("ST36", ("Гомілка спереду", "Front of the shin")),
+    ("SP6", ("Над кісточкою зсередини", "Above the ankle, inside")),
+    ("KI3", ("За кісточкою зсередини", "Behind the ankle, inside")),
+    ("GB30", ("Сідниця", "Buttock")),
+    ("BL57", ("Литка", "Calf")),
+    ("BL23", ("Поперек вище", "Lower back, upper")),
+    ("BL25", ("Поперек нижче", "Lower back, lower")),
+    ("ST34", ("Над коліном ззовні", "Above the knee, outside")),
+    ("SP10", ("Над коліном зсередини", "Above the knee, inside")),
+    ("SP9", ("Під коліном зсередини", "Below the knee, inside")),
+    ("LI11", ("Згин ліктя ззовні", "Elbow crease, outside")),
+    ("LI10", ("Нижче ліктя ззовні", "Below the elbow, outside")),
+    ("BL60", ("За кісточкою ззовні", "Behind the ankle, outside")),
+    ("PC6", ("Над зап'ястям, з боку долоні", "Above the wrist, palm side")),
+    ("HT7", ("Зап'ястя з боку мізинця", "Wrist, little finger side")),
+];
+
+fn plain(code: &str) -> Both {
+    PLAIN.iter().find(|p| p.0 == code).map_or(("", ""), |p| p.1)
 }
 
 /// For every complaint.
@@ -209,7 +233,7 @@ impl Aim {
         }
     }
 
-    fn choose(self, n: &'static Need) {
+    pub fn choose(self, n: &'static Need) {
         // Old answers belong to the old complaint.
         self.ticked.set(vec![false; n.asks().count()]);
         self.need.set(Some(n));
@@ -219,65 +243,62 @@ impl Aim {
     pub fn ready(self) -> bool { self.ticked.with(|t| t.iter().all(|t| *t)) }
 }
 
+/// The first screen: what troubles you?
 #[component]
-pub fn Needs(app: App, scene: Scene, aim: Aim, picked: Callback<()>) -> impl IntoView {
-    let choose = move |n: &'static Need| {
-        aim.choose(n);
-        picked.run(());
-        if let Some(p) = n.picks().first() {
-            scene.choose(*p);
-        }
-    };
+pub fn Needs(app: App, choose: Callback<&'static Need>, all: Callback<()>) -> impl IntoView {
     view! {
-        <section class="needs">
-            <h1>{move || app.t("Де стимулювати?", "Where to stimulate?")}</h1>
-            <p>{move || app.t(
-                "Виберіть, що турбує. Застосунок покаже місця, де це пробували, і чи допомогло. Це довідка, а не діагноз чи лікування.",
-                "Choose what troubles you. The app shows the places where it was tried and whether it helped. This is reference, not a diagnosis or treatment.")}</p>
-            <div class="pick">{NEEDS.iter().map(|n| view! {
-                <button aria-pressed=move || aim.need.get().is_some_and(|a| std::ptr::eq(a, n)).to_string() on:click=move |_| choose(n)>{move || app.say(n.name)}</button>
+        <section class="page needs">
+            <h1>{move || app.t("Що турбує?", "What troubles you?")}</h1>
+            <p>{move || app.t("Виберіть, і застосунок покаже, куди ставити електроди. Це довідка, а не лікування.", "Choose, and the app shows where to put the electrodes. This is reference, not treatment.")}</p>
+            <div class="list">{NEEDS.iter().map(|n| view! {
+                <button on:click=move |_| choose.run(n)>{move || app.say(n.name)}</button>
             }).collect_view()}</div>
-            {move || aim.need.get().map(|n| view! { <Advice app scene aim n/> })}
+            <button class="wide" on:click=move |_| all.run(())>{move || app.t("Показати всі точки на тілі", "Show all points on the body")}</button>
             <p class="small">{move || app.t(
-                "Головний біль, шия, серце, шлунок і живіт: місць не пропонуємо, бо струм на голову, шию, груди й живіт цим приладом заборонено.",
-                "Headache, neck, heart, stomach and belly: we suggest no places, because this device must not send current to the head, neck, chest or abdomen.")}</p>
+                "Для голови, шиї, серця й живота місць немає: струм туди цим приладом заборонено.",
+                "There are no places for the head, neck, heart or belly: this device must not send current there.")}</p>
         </section>
     }
 }
 
+/// Did it help, in one line; the studies are one tap away.
 #[component]
-fn Advice(app: App, scene: Scene, aim: Aim, n: &'static Need) -> impl IntoView {
+pub fn Verdict(app: App, n: &'static Need) -> impl IntoView {
     view! {
-        <div class="advice">
-            <div>
-                <h2>{move || app.say(n.name)}</h2>
-                <p><strong class=if n.answer == Answer::Some { "yes" } else { "no" }>{move || match n.answer {
-                    Answer::Some => app.t("Є слабкі дані, що може допомогти. ", "Weak data say it may help. "),
-                    Answer::Unclear => app.t("Невідомо, чи допоможе струм. ", "Unknown whether current helps. "),
-                    Answer::No => app.t("Струм не допоміг краще за звичайне лікування чи імітацію. ", "Current did no better than usual care or sham. "),
-                }}</strong>{move || app.say(n.found)}
-                {n.sources.iter().map(|(name, url)| view! { " "<a href=*url target="_blank" rel="noopener">{*name}</a> }).collect_view()}</p>
-                <h3>{move || app.t("Де ставити", "Where to put them")}</h3>
-                <div class="aims">{n.picks().into_iter().map(|p| view! {
-                    <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| {
-                        scene.choose(p);
-                        if let Some(e) = document().get_element_by_id("map") {
-                            e.scroll_into_view();
-                        }
-                    }>{move || p.code(app.english())}</button>
-                }).collect_view()}</div>
-                <p>{move || app.say(n.put)}</p>
-            </div>
-            <div>
-                <h3>{move || app.t("Перед сеансом позначте все, що правда", "Before a session, tick all that is true")}</h3>
-                {n.asks().enumerate().map(|(i, ask)| view! {
-                    <label><input type="checkbox" prop:checked=move || aim.ticked.with(|t| t.get(i).copied().unwrap_or(false))
-                        on:change=move |e| { let on = event_target_checked(&e); aim.ticked.update(|t| if let Some(t) = t.get_mut(i) { *t = on }) }/>
-                        <span>{move || app.say(ask)}</span></label>
-                }).collect_view()}
-                <p>{move || app.t("Якщо хоч щось неправда або ви не певні, струм не вмикайте.", "If anything is untrue or you are not sure, do not use current.")}</p>
-                <p class="stopped">{move || app.say(n.doctor)}</p>
-            </div>
+        <p class="verdict"><strong class=if n.answer == Answer::Some { "yes" } else { "no" }>{move || match n.answer {
+            Answer::Some => app.t("Може допомогти, але докази слабкі.", "It may help, but the evidence is weak."),
+            Answer::Unclear => app.t("Невідомо, чи допоможе струм.", "Unknown whether current helps."),
+            Answer::No => app.t("У дослідженнях струм не допоміг краще за звичайне лікування чи імітацію.", "In trials current did no better than usual care or sham."),
+        }}</strong></p>
+        <Fold app title=("Що показали дослідження", "What research found")>
+            <p>{move || app.say(n.found)}</p>
+            <p>{n.sources.iter().map(|(name, url)| view! { <a href=*url target="_blank" rel="noopener">{*name}</a>" " }).collect_view()}</p>
+        </Fold>
+    }
+}
+
+#[component]
+pub fn Places(app: App, scene: Scene, n: &'static Need) -> impl IntoView {
+    view! {
+        <h2><i class="step">"1"</i>{move || app.t("Виберіть місце", "Choose a place")}</h2>
+        <div class="aims">{n.picks().into_iter().zip(n.places).map(|(p, code)| view! {
+            <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| scene.focus(p)>{move || app.say(plain(code))}" "<b>{*code}</b></button>
+        }).collect_view()}</div>
+    }
+}
+
+#[component]
+pub fn Checks(app: App, aim: Aim, n: &'static Need) -> impl IntoView {
+    view! {
+        <div class="checks">
+            <h2><i class="step">"3"</i>{move || app.t("Позначте все, що правда", "Tick all that is true")}</h2>
+            {n.asks().enumerate().map(|(i, ask)| view! {
+                <label><input type="checkbox" prop:checked=move || aim.ticked.with(|t| t.get(i).copied().unwrap_or(false))
+                    on:change=move |e| { let on = event_target_checked(&e); aim.ticked.update(|t| if let Some(t) = t.get_mut(i) { *t = on }) }/>
+                    <span>{move || app.say(ask)}</span></label>
+            }).collect_view()}
+            <p>{move || app.t("Якщо хоч щось неправда або ви не певні, струм не вмикайте.", "If anything is untrue or you are not sure, do not use current.")}</p>
+            <p class="stopped">{move || app.say(n.doctor)}</p>
         </div>
     }
 }
@@ -293,6 +314,7 @@ mod tests {
         for n in &NEEDS {
             assert!(!n.places.is_empty() && !n.sources.is_empty(), "{}", n.name.1);
             for code in n.places {
+                assert!(!plain(code).0.is_empty(), "{code}");
                 assert!(matches!(points()[index(code).unwrap()].rule, Rule::Allowed(_)), "{code}");
             }
             for c in [Command::SetMode(Mode::S1), Command::SetWidth(n.width_us), Command::SetFreq(n.hz), Command::SetTime(n.minutes)] {

@@ -267,7 +267,7 @@ pub fn Base(app: App) -> impl IntoView {
                 </div>
                 {move || if sent.get() && app.notice.get().is_none() {
                     view! { <p class="sent">{app.t("Передано. Перевірте на екрані приладу.", "Sent. Check the device screen.")}" "
-                        <button on:click=move |_| app.show(View::Control)>{app.t("До керування", "Go to controls")}</button></p> }.into_any()
+                        <button on:click=move |_| app.show(View::Control)>{app.t("До приладу", "Go to the device")}</button></p> }.into_any()
                 } else if !idle.get() {
                     view! { <p class="sent">{app.t("Прилад зараз зайнятий.", "The device is busy.")}" "
                         <button on:click=move |_| app.send(Command::Stop)>{app.t("Зупинити сеанс", "Stop the session")}</button></p> }.into_any()
@@ -288,7 +288,7 @@ pub fn Base(app: App) -> impl IntoView {
                     let plan = s.plan();
                     view! {
                         <li hidden=move || only.get() && plan.is_none()>
-                            <h2>{move || app.say(s.name)}</h2>
+                            <details class="fold"><summary>{move || app.say(s.name)}</summary><div>
                             <p class="nums">{move || {
                                 let mut t = format!("{} {}, {} {}", range(s.width), app.t("мкс", "µs"), range(s.hz), app.t("Гц", "Hz"));
                                 if let Some(ua) = s.ua { t += &format!(", {} {}", number(Ma(ua).to_string()), app.t("мА", "mA")); }
@@ -317,6 +317,7 @@ pub fn Base(app: App) -> impl IntoView {
                                 _ => ().into_any(),
                             }}
                             <a href=s.url target="_blank" rel="noopener">{s.source}</a>
+                            </div></details>
                         </li>
                     }
                 }).collect_view()}</ul>

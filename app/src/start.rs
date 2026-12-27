@@ -1,5 +1,5 @@
 //! Start page: what this is, how the loop works, and what is not done yet.
-use crate::{device::Device, App, View};
+use crate::{device::Device, App, Doors, Fold, View};
 use bioreso_core::sim::Skin;
 use leptos::prelude::*;
 
@@ -54,22 +54,31 @@ pub fn Start(app: App) -> impl IntoView {
             <div>
                 <h1>{move || app.t("Стимулятор, який слухає тіло", "A stimulator that listens to the body")}</h1>
                 <p>{move || app.t(
-                    "За задумом він діє на точки тіла, як голка в акупунктурі, але струмом і без проколу, а також має діяти на м'язи. На тілі ще не перевірено. На кожному імпульсі він вимірює, як тіло відповідає. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
-                    "The idea is to act on points of the body like an acupuncture needle, but with current and without piercing, and it is also meant to act on muscles. It has not been tested on a body yet. On every pulse it measures how the body responds. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
-                <div class="row">
-                    <button class="main" on:click=move |_| app.show(View::Control)>{move || app.t("Відкрити демо", "Open the demo")}</button>
-                    <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
-                </div>
+                    "Це демо: прилад не під'єднано, струму немає. Подивіться, як усе працюватиме.",
+                    "This is a demo: no device is connected and there is no current. See how it will work.")}</p>
+                <Doors app doors=[
+                    (View::Points, ("Що турбує?", "What troubles you?"), ("Покаже, куди ставити електроди", "Shows where to put the electrodes")),
+                    (View::Muscles, ("Тренувати м'язи", "Train muscles"), ("Сім режимів скорочення", "Seven ways to contract")),
+                    (View::Control, ("Спробувати прилад", "Try the device"), ("Запуск і струм на уявній шкірі", "Start it on simulated skin")),
+                ]/>
                 <p class="small">{move || app.t(
-                    "На малюнку працює та сама програма, що й у приладі, зі змодельованою шкірою.",
-                    "The picture runs the same program as the device, on simulated skin.")}</p>
+                    "Дослідний прототип, а не медичний виріб. На тілі ще не перевірено, хвороб він не лікує.",
+                    "A research prototype, not a medical device. Not yet tested on a body, and it does not treat disease.")}</p>
+                <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
             </div>
             <Device app/>
         </section>
 
-        <section class="skin">
+        <section class="page">
+        <h2>{move || app.t("Докладніше", "Learn more")}</h2>
+        <Fold app title=("Навіщо цей прилад", "What the device is for")>
+            <p>{move || app.t(
+                "За задумом він діє на точки тіла, як голка в акупунктурі, але струмом і без проколу, а також на м'язи. На кожному імпульсі він вимірює, як тіло відповідає. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
+                "The idea is to act on points of the body like an acupuncture needle, but with current and without piercing, and on muscles. On every pulse it measures how the body responds. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
+        </Fold>
+        <Fold app title=("Чому волога шкіра краще проводить струм", "Why moist skin conducts better")>
+        <div class="skin">
             <div>
-                <h2>{move || app.t("Волога шкіра краще проводить струм", "Moist skin conducts better")}</h2>
                 <p>{move || app.t(
                     "Прилад задає струм, а тіло між електродами відповідає напругою. Стрибок на початку показує переважно тканини під шкірою, плавне зростання показує верхній шар шкіри. Найбільше на число впливає саме шкіра. Порухайте повзунки.",
                     "The device sets the current and the body between the electrodes answers with voltage. The jump at the start mostly shows the tissue under the skin, the slow rise shows the outer skin. Skin affects the number most. Move the sliders.")}</p>
@@ -92,21 +101,23 @@ pub fn Start(app: App) -> impl IntoView {
                 <text class="mark" x="135" y="70" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
                 <text class="mark" x="344" y="108" text-anchor="middle">{move || app.t("100 мкс", "100 µs")}</text>
             </svg>
-        </section>
+        </div>
+        </Fold>
 
-        <section class="rules">
-            <h2>{move || app.t("Що прошивка робить сама", "What the firmware does by itself")}</h2>
+        <Fold app title=("Як прилад захищає", "How the device protects you")>
+        <div class="rules">
+            <h3>{move || app.t("Що прошивка робить сама", "What the firmware does by itself")}</h3>
             <ul>{rules.map(|r| view! {
                 <li><strong>{move || app.t(r[0], r[2])}</strong><span>{move || app.t(r[1], r[3])}</span></li>
             })}</ul>
-            <h2>{move || app.t("Межі, які не можна обійти з телефона", "Limits the phone cannot override")}</h2>
+            <h3>{move || app.t("Межі, які не можна обійти з телефона", "Limits the phone cannot override")}</h3>
             <dl class="limits">{limits.map(|r| view! {
                 <div><dd>{move || app.t(r[0], r[2])}</dd><dt>{move || app.t(r[1], r[3])}</dt></div>
             })}</dl>
-        </section>
+        </div>
+        </Fold>
 
-        <section class="honest">
-            <h2>{move || app.t("Що вже є, а чого ще немає", "What exists and what does not yet")}</h2>
+        <Fold app title=("Що вже є, а чого ще немає", "What exists and what does not yet")>
             <div class="two">
                 <div>
                     <h3>{move || app.t("Готово", "Done")}</h3>
@@ -128,6 +139,7 @@ pub fn Start(app: App) -> impl IntoView {
             <p>{move || app.t(
                 "Це дослідний прототип, а не медичний виріб. Він нічого не діагностує і не лікує. Чи діє він так само, як голка, не доведено. Режими M1–M3 власні: параметри PS 705 не опубліковані.",
                 "This is a research prototype, not a medical device. It does not diagnose or treat anything. Whether it acts as a needle does is unproven. Modes M1–M3 are our own: the PS 705 parameters are unpublished.")}</p>
+        </Fold>
         </section>
     }
 }

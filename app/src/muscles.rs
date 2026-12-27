@@ -1,6 +1,6 @@
 //! Myostimulation: its programs with their evidence, what became of the
 //! "waves of a healthy cell", and the sounds of the device.
-use crate::{Both, App, View};
+use crate::{Both, Fold, App, View};
 use bioreso_core::{limits::ceiling_ua, protocol::{Command, Ma}, Lang, Mode, Sound, State};
 use leptos::prelude::*;
 
@@ -137,11 +137,11 @@ pub fn Muscles(app: App) -> impl IntoView {
     let number = move |s: String| if app.lang.get() == Lang::Uk { s.replace('.', ",") } else { s };
     view! {
         <section class="muscles">
-            <h1>{move || app.t("Міостимуляція", "Myostimulation")}</h1>
+            <h1>{move || app.t("Тренувати м'язи", "Train muscles")}</h1>
             <p>{move || app.t(
-                "Сім режимів для м'язів. Виберіть режим, а струм піднімайте самі, від нуля до видимого скорочення без болю. На тілі прилад ще не перевіряли.",
-                "Seven programs for muscles. Choose one, then raise the current yourself, from zero to a visible contraction without pain. The device has not been tested on a body yet.")}</p>
-            <p>{move || app.t(
+                "Відкрийте режим, прочитайте, для чого він, і натисніть «Вибрати». Далі струм піднімаєте самі, від нуля до скорочення без болю.",
+                "Open a program, read what it is for and press Choose. Then raise the current yourself, from zero to a contraction without pain.")}</p>
+            <p class="stopped">{move || app.t(
                 "Не на грудях, шиї, голові й животі; не з кардіостимулятором чи іншим імплантом; не під час вагітності, при епілепсії, на свіжих травмах. Болить або зводить м'яз: зупиніть.",
                 "Not on the chest, neck, head or abdomen; not with a pacemaker or other implant; not during pregnancy, with epilepsy or on fresh injuries. If it hurts or cramps, stop.")}</p>
             <Show when=move || !idle.get()>
@@ -152,26 +152,29 @@ pub fn Muscles(app: App) -> impl IntoView {
                 let (width, hz) = p.mode.preset();
                 let chosen = move || mode.get() == Some(p.mode);
                 view! {
-                    <li class:on=chosen>
-                        <h2>{p.mode.code()}" "<span>{move || app.lang.get().mode(p.mode)}</span></h2>
+                    <li class:on=chosen><details class="fold">
+                        <summary><span>{move || app.lang.get().mode(p.mode)}</span>" "<small>{p.mode.code()}</small></summary>
+                        <div>
+                        <p>{move || app.say(p.purpose)}</p>
                         <svg viewBox="0 0 600 50" preserveAspectRatio="none" role="img" aria-label=move || app.t("Одна хвилина роботи", "One minute of work")>
                             <path class="work" d=minute(p.mode)/><path class="grid" d="M0 45H600"/>
                         </svg>
                         <p class="nums">{move || format!("{hz} {}, {width} {}, {} {} {}", app.t("Гц", "Hz"), app.t("мкс", "µs"),
                             app.t("до", "up to"), number(Ma(ceiling_ua(width)).to_string()), app.t("мА", "mA"))}</p>
-                        <p>{move || app.say(p.purpose)}</p>
                         <p class="small">{move || app.say(p.evidence)}" "
                             <a href=p.url target="_blank" rel="noopener">{move || app.say(p.source)}</a></p>
                         <button aria-pressed=move || chosen().to_string() disabled=move || !idle.get()
                             on:click=move |_| { app.send(Command::SetMode(p.mode)); app.show(View::Control) }>
                             {move || app.t("Вибрати", "Choose")}" "{p.mode.code()}</button>
+                        </div></details>
                     </li>
                 }
             }).collect_view()}</ul>
         </section>
 
-        <section class="ideas">
-            <h2>{move || app.t("Чи є хвиля здорової клітини?", "Is there a wave of a healthy cell?")}</h2>
+        <section class="page">
+        <Fold app title=("Чи є хвиля здорової клітини?", "Is there a wave of a healthy cell?")>
+        <div class="ideas">
             <p>{move || app.t(
                 "Однієї довжини чи сили хвилі для здорових клітин у дослідженнях не знайдено. Те, що можна тренувати струмом через шкіру, це зв'язок нерва з м'язом. Ось п'ять варіантів і що з ними зроблено.",
                 "We found no single wavelength or strength for healthy cells in the research. What current through the skin can train is the link between nerve and muscle. Here are five options and what became of them.")}</p>
@@ -186,16 +189,18 @@ pub fn Muscles(app: App) -> impl IntoView {
                     <a href=i.url target="_blank" rel="noopener">{move || app.say(i.source)}</a></div>
                 </li>
             }).collect_view()}</ul>
-        </section>
-
-        <section class="sounds">
-            <h2>{move || app.t("Звуки приладу", "Sounds of the device")}</h2>
+        </div>
+        </Fold>
+        <Fold app title=("Послухати звуки приладу", "Hear the sounds of the device")>
+        <div class="sounds">
             <p>{move || app.t(
-                "Натисніть, щоб почути. Які звуки лишити, вибирають у «Керуванні» або в меню приладу. Тривогу й втрату контакту чутно завжди.",
-                "Press to listen. Choose which sounds you want in Controls or in the device menu. Alarms and contact loss always sound.")}</p>
+                "Натисніть, щоб почути. Які звуки лишити, вибирають на сторінці «Прилад» або в меню приладу. Тривогу й втрату контакту чутно завжди.",
+                "Press to listen. Choose which sounds you want on the Device page or in the device menu. Alarms and contact loss always sound.")}</p>
             <ul>{Sound::SIGNALS.map(|s| view! {
                 <li><button on:click=move |_| app.hear(s)>{move || app.lang.get().sound(s)}</button></li>
             })}</ul>
+        </div>
+        </Fold>
         </section>
     }
 }
