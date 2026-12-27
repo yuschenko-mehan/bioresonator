@@ -78,3 +78,39 @@ The places on the man's model come from the open dataset [Acu361](https://github
 ### Energy centres
 
 Dantian and chakras are images from Chinese and Indian practice. [A review of measurements from 2008](https://pubmed.ncbi.nlm.nih.gov/18240287/) did not prove that even points and meridians differ electrically from the skin around them.
+
+## Suggestions by complaint
+
+In the Points section you can choose what troubles you. The app shows the places where it was tried, whether it helped, and what to check before any current. Settings are not sent to the device until every condition is ticked.
+
+| Complaint | Places | What was found |
+|---|---|---|
+| Neuropathy in the legs | GB34, ST36, SP6, KI3 | May ease pain for some weeks; weak evidence |
+| Sciatica | GB30, BL57 | [64 people](https://pubmed.ncbi.nlm.nih.gov/10534590/): pain −23% against −8% with sham |
+| Overactive bladder | KI3, SP6 | [137 women](https://pmc.ncbi.nlm.nih.gov/articles/PMC8341038): less urgency |
+| Nausea | PC6 | [26 trials after surgery](https://pmc.ncbi.nlm.nih.gov/articles/PMC10231798): roughly halved |
+| Period pain | SP6 | [Cochrane review](https://www.cochrane.org/evidence/CD013331_tens-electrical-nerve-stimulation-through-skin-effective-treatment-period-pain-and-does-it-cause): may help, but not at this place |
+| Poor sleep | HT7 | [Pressure helped](https://pubmed.ncbi.nlm.nih.gov/20056221/); current was not tested |
+| Lower back | BL23, BL25 | [No better than sham](https://www.aafp.org/pubs/afp/issues/2010/1015/p991.html) |
+| Knee arthritis | ST34, SP10, SP9 | [NICE does not recommend it](https://nice.org.uk/guidance/ng226/chapter/Rationale-and-impact) |
+| Tennis elbow | LI11, LI10 | [241 people](https://pmc.ncbi.nlm.nih.gov/articles/PMC3759476): no added benefit |
+| Heel pain | KI3, BL60 | [26 people](https://pubmed.ncbi.nlm.nih.gov/19917733/): no added benefit |
+
+### Neuropathy in the legs: what different countries say
+
+- **Brazil.** [Review](https://scielo.br/j/rbfis/a/xd9dmWWJy479NzHpdmTtXbJ/?lang=en): 5 trials, 132 people, slightly less pain than with sham; the two 12-week trials showed no difference.
+- **USA.** [Academy of Neurology](https://www.aafp.org/pubs/afp/issues/2010/1015/p991.html): current is "probably effective" in diabetic neuropathy. After [chemotherapy](https://iro.uiowa.edu/esploro/outputs/journalArticle/Wireless-transcutaneous-electric-nerve-stimulation-TENS/9984516956702771) (142 people) the difference from sham is unreliable.
+- **France.** [Recommendations](https://www.sfetd-douleur.org/wp-content/uploads/2021/02/synthèse-RECOS-DN-langue-française1.pdf): a weak recommendation, only for a small painful area with feeling preserved.
+- **Netherlands.** [Guideline](https://richtlijnendatabase.nl/richtlijn/pijnlijke_diabetische_neuropathie_pdnp/niet-medicamenteuze_behandeling_pdnp.html): may be tried if medicines did not help; weak evidence.
+- **Germany.** [Guideline](https://link.springer.com/doi/10.1186/s42466-020-00063-3): not recommended in general for lack of evidence, only in single cases. A [needle trial](https://pmc.ncbi.nlm.nih.gov/articles/PMC10784801/) of 62 people: less numbness than on a waiting list, but there was no sham and the nerves did not change.
+- **Russia.** [75 people](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8871830/): 100 Hz, 100 µs at the peroneal and tibial nerves. No sham group.
+- **China.** [Review of 36 papers on needles with current](https://search.napstic.cn/literature/periodical/010gzzyydxxb202405026): most often SP6, ST36 and LI4.
+- **World.** [Cochrane](https://pubmed.ncbi.nlm.nih.gov/28905362/): 15 trials, very low certainty, no conclusion.
+
+In Korean and Spanish we found no suitable trials of current through the skin of the legs. We searched the open web, not closed databases.
+
+**The main danger.** Numb skin does not feel a burn. So the app's first question is the [touch the toes test](https://www.diabetes.org.uk/guide-to-diabetes/complications/feet/touch-the-toes): if four or fewer of six touches are felt, a doctor is needed, not current.
+
+### DEIR
+
+The Russian school DEIR describes seven chakras and flows of energy along the spine. The [part of its book](https://books.yandex.ru/books/DWqZUZqA/read-online) we read has no points on the legs, no advice for neuropathy and no studies. A [critical review](https://lifehacker.ru/eniologiya/amp/) calls this kind of teaching pseudoscience. We took no places for current from it.

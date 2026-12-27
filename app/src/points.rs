@@ -3,6 +3,7 @@
 use crate::{
     atlas::{index, points, Closed, Point, Rule, CENTRES, MERIDIANS},
     body::{Sex, WHOLE},
+    needs::{Aim, Need, Needs},
     studied::{studied, Close, Proof, Spot, OURS},
     viewer::{Pick, Scene, Viewer},
     App, Both, View,
@@ -54,16 +55,16 @@ fn Source(app: App, url: &'static str, uk: &'static str, en: &'static str) -> im
 
 /// Filters, search and the list of codes.
 #[component]
-fn Finder(app: App, scene: Scene, filter: RwSignal<Filter>, meridian: RwSignal<Option<usize>>, query: RwSignal<String>) -> impl IntoView {
+fn Finder(app: App, scene: Scene, filter: RwSignal<Filter>, meridian: RwSignal<Option<usize>>, query: RwSignal<String>, aim: Aim) -> impl IntoView {
     let off = move || filter.get() == Filter::Centres;
     view! {
         <div class="pick">{FILTERS.map(|(f, uk, en)| view! {
-            <button aria-pressed=move || (filter.get() == f).to_string() on:click=move |_| filter.set(f)>{move || app.t(uk, en)}</button>
+            <button aria-pressed=move || (filter.get() == f && aim.need.get().is_none()).to_string() on:click=move |_| { aim.clear(); filter.set(f) }>{move || app.t(uk, en)}</button>
         })}</div>
         <div class="seek">
             <input type="search" prop:value=query disabled=off placeholder=move || app.t("Код або назва: PC6, Хегу", "Code or name: PC6, Hegu")
-                aria-label=move || app.t("Пошук точки", "Find a point") on:input=move |e| query.set(event_target_value(&e))/>
-            <select disabled=off aria-label=move || app.t("Меридіан", "Meridian") on:change=move |e| meridian.set(event_target_value(&e).parse().ok())>
+                aria-label=move || app.t("Пошук точки", "Find a point") on:input=move |e| { aim.clear(); query.set(event_target_value(&e)) }/>
+            <select disabled=off aria-label=move || app.t("Меридіан", "Meridian") on:change=move |e| { aim.clear(); meridian.set(event_target_value(&e).parse().ok()) }>
                 <option value="">{move || app.t("Усі меридіани", "All meridians")}</option>
                 {MERIDIANS.iter().enumerate().map(|(i, m)| view! { <option value=i>{m.code}" "{move || app.say(m.name)}</option> }).collect_view()}
             </select>
@@ -124,15 +125,26 @@ fn CentreCard(app: App, at: usize) -> impl IntoView {
             "Це образ із китайської або індійської практики, а не місце в анатомії. Огляд вимірювань навіть для точок і меридіанів не довів, що вони електрично відрізняються від сусідньої шкіри.",
             "This is an image from Chinese or Indian practice, not a place in anatomy. Even for points and meridians, a review of measurements did not prove that they differ electrically from the skin around them.")}" "
             <a href="https://pubmed.ncbi.nlm.nih.gov/18240287/" target="_blank" rel="noopener">"Ahn, 2008"</a></p>
+        <h3>{move || app.t("Що є в ДЭИР", "What DEIR has")}</h3>
+        <p>{move || app.t(
+            "Російська школа ДЭИР описує ті самі сім чакр і потоки енергії вздовж хребта. У переглянутому уривку її книги немає ні точок на ногах, ні поради для невропатії, ні досліджень, лише твердження автора. Тому підказок звідти ми не беремо.",
+            "The Russian school DEIR describes the same seven chakras and flows of energy along the spine. The part of its book we read has no points on the legs, no advice for neuropathy and no studies, only the author's claims. So we take no suggestions from it.")}" "
+            <a href="https://books.yandex.ru/books/DWqZUZqA/read-online" target="_blank" rel="noopener">{move || app.t("Книга ДЭИР", "DEIR book")}</a>", "
+            <a href="https://lifehacker.ru/eniologiya/amp/" target="_blank" rel="noopener">{move || app.t("розбір", "a critical review")}</a></p>
     }
 }
 
 /// Settings and steps for a point where current is allowed.
 #[component]
-fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode>, sent: RwSignal<Option<&'static str>>) -> impl IntoView {
+fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode>, sent: RwSignal<Option<&'static str>>, aim: Aim, need: Option<&'static Need>) -> impl IntoView {
     let spot: Option<&Spot> = studied(p.code);
-    let (width_us, hz, minutes) = spot.map_or((100, 80, 15), |s| (s.width_us, s.hz, s.minutes));
-    let basis = spot.map_or(OURS, |s| s.basis);
+    // Settings tried for the chosen complaint come before those of the point.
+    let (width_us, hz, minutes, basis) = match (need, spot) {
+        (Some(n), _) => (n.width_us, n.hz, n.minutes, n.basis),
+        (None, Some(s)) => (s.width_us, s.hz, s.minutes, s.basis),
+        (None, None) => (100, 80, 15, OURS),
+    };
+    let checked = move || need.is_none() || aim.ready();
     let how = spot.map_or(("Один електрод на точку, другий на відстані 5–10 см на тій самій руці, нозі або тому самому боці попереку.", "One electrode on the point, the other 5–10 cm away on the same arm, leg or side of the lower back."), |s| s.how);
     let idle = Memo::new(move |_| app.is(State::Idle));
     let send = move |_| {
@@ -148,6 +160,7 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
     view! {
         <h2>{move || app.t("Як стимулювати", "How to stimulate")}</h2>
         <p>{move || app.say(how)}</p>
+        {need.map(|n| view! { <p><strong>{move || app.t("Для скарги: ", "For: ")}{move || app.say(n.name)}</strong></p> })}
         // A studied point says this in its own words.
         {spot.is_none().then(|| p.cautions().map(|c| view! { <p class="stopped">{move || app.say(c)}</p> }).collect_view())}
         <div class="pick">{[(Mode::P1, "P1: голка без проколу", "P1: needle-free"), (Mode::S1, "S1: рівний ритм", "S1: steady rhythm")].map(|(m, uk, en)| view! {
@@ -164,9 +177,10 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
         } else { app.say(basis) }}" "
             <Show when=move || mode.get() == Mode::P1><Source app url="https://cjournal.hep.com.cn/2097-7174/CN/10.3969/j.issn.2097-7174.2026.02.011" uk="Китай, огляд, 2026" en="China, review, 2026"/></Show></p>
         <div class="row">
-            <button class="main" disabled=move || !idle.get() on:click=send>{move || app.t("Передати на прилад", "Send to the device")}</button>
+            <button class="main" disabled=move || !idle.get() || !checked() on:click=send>{move || app.t("Передати на прилад", "Send to the device")}</button>
             <button on:click=move |_| { app.zone.set(zone); app.show(View::Lab) }>{move || app.t("Перевірити в лабораторії", "Test in the lab")}</button>
         </div>
+        {move || (!checked()).then(|| view! { <p class="stopped">{app.t("Спершу позначте всі умови вгорі сторінки.", "First tick every condition at the top of the page.")}</p> })}
         {move || if sent.get() == Some(p.code) && app.notice.get().is_none() {
             view! { <p class="sent">{app.t("Передано. Перевірте на екрані приладу.", "Sent. Check the device screen.")}" "
                 <button on:click=move |_| app.show(View::Control)>{app.t("До керування", "Go to controls")}</button></p> }.into_any()
@@ -179,6 +193,7 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
         <h3>{move || app.t("Для кожної точки", "For every point")}</h3>
         <ol class="steps">
             <li>{move || app.t("Очистіть шкіру. Подразнену чи пошкоджену шкіру не чіпайте.", "Clean the skin. Leave irritated or broken skin alone.")}</li>
+            <li>{move || app.t("Торкніться шкіри легенько. Якщо дотик відчувається слабше, ніж деінде, струм сюди не можна: опік буде непомітним.", "Touch the skin lightly. If it feels duller than elsewhere, no current here: a burn would go unnoticed.")}</li>
             <li>{move || app.t("Поставте обидва електроди на одну руку, ногу або один бік попереку. Ніколи не ставте по одному на різні руки: струм піде через груди.", "Put both electrodes on one arm, one leg or one side of the lower back. Never one on each arm: the current would cross the chest.")}</li>
             <li>{move || app.t("Піднімайте струм від нуля до виразного, але приємного поколювання. Болю бути не повинно.", "Raise the current from zero to a clear but comfortable tingle. It must not hurt.")}</li>
             <li>{move || app.t("Після сеансу огляньте шкіру. Якщо почервоніння не минає, зробіть перерву.", "Check the skin afterwards. If redness does not fade, take a break.")}</li>
@@ -203,18 +218,23 @@ pub fn Points(app: App) -> impl IntoView {
     let filter = RwSignal::new(Filter::All);
     let meridian = RwSignal::new(None);
     let query = RwSignal::new(String::new());
+    let aim = Aim::new();
     let scene = Scene {
         sex: RwSignal::new(Sex::Man),
         camera: RwSignal::new(WHOLE),
         pick: RwSignal::new(Pick::Point(index("PC6").unwrap_or(0))),
-        shown: Memo::new(move |_| filter.get().list(meridian.get(), &query.get())),
+        shown: Memo::new(move |_| match aim.need.get() {
+            Some(n) => n.picks(),
+            None => filter.get().list(meridian.get(), &query.get()),
+        }),
     };
     let mode = RwSignal::new(Mode::P1);
     let sent = RwSignal::new(None);
     view! {
-        <section class="map">
+        <Needs app scene aim picked=Callback::new(move |()| { mode.set(Mode::S1); sent.set(None) })/>
+        <section class="map" id="map">
             <div class="model">
-                <h1>{move || app.t("Карта точок", "Point map")}</h1>
+                <h2>{move || app.t("Карта точок", "Point map")}</h2>
                 <div class="pick">{[(Sex::Man, "Чоловік", "Man"), (Sex::Woman, "Жінка", "Woman")].map(|(s, uk, en)| view! {
                     <button aria-pressed=move || (scene.sex.get() == s).to_string() on:click=move |_| { scene.sex.set(s); if scene.camera.with_untracked(|c| c.scale > WHOLE.scale) { scene.look() } }>{move || app.t(uk, en)}</button>
                 })}</div>
@@ -226,7 +246,7 @@ pub fn Points(app: App) -> impl IntoView {
                 </ul>
             </div>
             <div>
-                <Finder app scene filter meridian query/>
+                <Finder app scene filter meridian query aim/>
                 <div class="card">{move || match scene.pick.get() {
                     Pick::Point(i) => view! { <Card app scene p=&points()[i]/> }.into_any(),
                     Pick::Centre(i) => view! { <CentreCard app at=i/> }.into_any(),
@@ -236,7 +256,10 @@ pub fn Points(app: App) -> impl IntoView {
                 {move || match scene.pick.get() {
                     Pick::Centre(_) => view! { <Refuse app why=("Усі ці місця лежать на голові, шиї, грудях, животі або хребті, де прилад не застосовують.", "All of these places lie on the head, neck, chest, abdomen or spine, where the device is not used.") sourced=true/> }.into_any(),
                     Pick::Point(i) => { let p = &points()[i]; match p.rule {
-                        Rule::Allowed(zone) => view! { <Send app p zone mode sent/> }.into_any(),
+                        Rule::Allowed(zone) => {
+                            let need = aim.need.get().filter(|n| n.suits(p.code));
+                            view! { <Send app p zone mode sent aim need/> }.into_any()
+                        }
                         Rule::Closed(c) => view! { <Refuse app why=c.why() sourced=!matches!(c, Closed::Armpit | Closed::Spine)/> }.into_any(),
                         Rule::TooSmall => view! { <Refuse app why=("Точка на пальці, а електрод ширший за нього. Менший електрод зосередив би струм і міг би обпекти.", "The point is on a finger or toe, and an electrode is wider than that. A smaller one would concentrate the current and could burn.") sourced=false/> }.into_any(),
                     } },

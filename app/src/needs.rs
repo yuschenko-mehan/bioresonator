@@ -1,0 +1,313 @@
+//! "What troubles you?": which places of the map were tried for a complaint,
+//! what came of it, and what to check before any current.
+//!
+//! A place is offered only where the map allows current. An answer of "it did
+//! not help" is shown as plainly as one of "it did".
+use crate::{
+    atlas::index,
+    viewer::{Pick, Scene},
+    App, Both,
+};
+use leptos::prelude::*;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Answer {
+    /// Current through the skin beat sham, though the trials are weak.
+    Some,
+    /// Current has not been tried, or not for this and not here.
+    Unclear,
+    /// Current did no better than sham or usual care.
+    No,
+}
+
+pub struct Need {
+    pub name: Both,
+    pub answer: Answer,
+    pub found: Both,
+    pub sources: &'static [(&'static str, &'static str)],
+    /// Codes of the points, the first to try in front.
+    pub places: &'static [&'static str],
+    pub put: Both,
+    /// Asked on top of `ALWAYS`. Everything must be ticked before sending.
+    pub checks: &'static [Both],
+    pub doctor: Both,
+    pub width_us: u16,
+    pub hz: u16,
+    pub minutes: u8,
+    pub basis: Both,
+}
+
+/// For every complaint.
+const ALWAYS: [Both; 2] = [
+    ("Легкий дотик у місцях електродів відчуваю так само, як на здоровій шкірі.", "I feel a light touch where the electrodes go as well as on healthy skin."),
+    ("Немає кардіостимулятора чи іншого імпланта, вагітності, епілепсії, тромбу чи підозри на нього, пухлини або рани в цьому місці.", "No pacemaker or other implant, pregnancy, epilepsy, known or suspected clot, and no tumour or wound at this place."),
+];
+
+const OURS: Both = ("Це наші обережні стартові налаштування.", "These are our cautious starting settings.");
+
+pub static NEEDS: [Need; 10] = [
+    Need {
+        name: ("Поліневропатія ніг", "Neuropathy in the legs"),
+        answer: Answer::Some,
+        found: (
+            "Може зменшити біль і печіння на кілька тижнів. Огляд із Бразилії: у 5 дослідженнях діабетичної поліневропатії (132 людини) біль зменшився трохи більше, ніж з імітацією, а через 12 тижнів різниці вже не було. Огляд Cochrane не береться впевнено сказати, чи це діє. Оніміння й самі нерви струм, за цими даними, не відновлює. Після хіміотерапії (142 людини) надійної різниці з імітацією не знайшли.",
+            "It may ease pain and burning for some weeks. A review from Brazil: in 5 trials of diabetic neuropathy (132 people) pain fell a little more than with sham, but at 12 weeks there was no difference. The Cochrane review cannot say with confidence whether it works. These data do not show that current restores feeling or the nerves. After chemotherapy (142 people) no reliable difference from sham was found."),
+        sources: &[
+            ("SciELO, 2013", "https://scielo.br/j/rbfis/a/xd9dmWWJy479NzHpdmTtXbJ/?lang=en"),
+            ("Cochrane, 2017", "https://pubmed.ncbi.nlm.nih.gov/28905362/"),
+            ("University of Iowa", "https://iro.uiowa.edu/esploro/outputs/journalArticle/Wireless-transcutaneous-electric-nerve-stimulation-TENS/9984516956702771"),
+        ],
+        places: &["GB34", "ST36", "SP6", "KI3"],
+        put: (
+            "Кожну ногу окремо. Ззовні під коліном GB34 і ST36: там проходить малогомілковий нерв. Зсередини біля кісточки SP6 і KI3: там великогомілковий. У дослідженнях діяли на ці самі нерви. На саму стопу електроди не ставте, навіть якщо болить там.",
+            "One leg at a time. Outside, below the knee, GB34 and ST36: the peroneal nerve runs there. Inside, near the ankle, SP6 and KI3: the tibial nerve. Trials stimulated these same nerves. Do not put electrodes on the foot itself, even if that is where it hurts."),
+        checks: &[
+            ("Перевірка пальців: із заплющеними очима відчуваю легкий дотик щонайменше до 5 із 6 пальців ніг (великий, середній і малий на кожній нозі).", "Toe test: with eyes closed I feel a light touch on at least 5 of 6 toes (big, middle and little on each foot)."),
+            ("На стопах і гомілках немає виразок, тріщин, почервоніння чи набряку.", "No ulcers, cracks, redness or swelling on the feet and lower legs."),
+        ],
+        doctor: (
+            "Спершу до лікаря, щоб знайти причину: діабет, нестача вітаміну B12, алкоголь, ліки. Якщо пальці не відчувають дотику, струм може обпекти непомітно, і потрібен огляд стопи. Терміново до лікаря, якщо слабкість у ногах швидко наростає, з'явилася рана на стопі або порушилося сечовипускання.",
+            "See a doctor first to find the cause: diabetes, lack of vitamin B12, alcohol, medicines. If the toes do not feel touch, current can burn unnoticed and the foot needs an examination. Urgently, if weakness in the legs grows fast, a wound appears on the foot or passing urine becomes difficult."),
+        width_us: 100, hz: 100, minutes: 10,
+        basis: (
+            "100 Гц, 100 мкс, 5–20 мА до безболісного поколювання: так робили в російському дослідженні 75 людей із діабетом, по 5 хв на нерв. Групи з імітацією там не було.",
+            "100 Hz, 100 µs, 5–20 mA up to a painless tingle: as in a Russian trial of 75 people with diabetes, 5 min per nerve. It had no sham group."),
+    },
+    Need {
+        name: ("Ішіас", "Sciatica"),
+        answer: Answer::Some,
+        found: (
+            "64 людини з грижею диска, 3 тижні. Біль зменшився на 23 % зі струмом через шкіру і на 8 % з імітацією. Це одне невелике дослідження.",
+            "64 people with a slipped disc, 3 weeks. Pain fell by 23% with current through the skin and by 8% with sham. This is one small trial."),
+        sources: &[("PubMed 10534590, 1999", "https://pubmed.ncbi.nlm.nih.gov/10534590/")],
+        places: &["GB30", "BL57"],
+        put: ("Обидва електроди на хворій нозі: або на сідниці, або на литці. Місця вздовж нерва вибрали ми, у короткому описі дослідження їх не вказано.", "Both electrodes on the painful side: either on the buttock or on the calf. We chose places along the nerve; the trial's summary does not name its own."),
+        checks: &[],
+        doctor: ("Терміново до лікаря, якщо німіє промежина, слабне стопа або не втримується сеча.", "Urgently to a doctor if the crotch goes numb, the foot weakens or urine leaks."),
+        width_us: 200, hz: 10, minutes: 20,
+        basis: ("У дослідженні було 4 Гц і 30 хв. Найближче, що дозволяє прилад у цьому режимі: 10 Гц і 20 хв.", "The trial used 4 Hz for 30 min. The closest the device allows in this mode is 10 Hz for 20 min."),
+    },
+    Need {
+        name: ("Поперек", "Lower back"),
+        answer: Answer::No,
+        found: ("Американська академія неврології: при хронічному болі в попереку струм через шкіру не ефективний. У двох найкращих дослідженнях (245 людей) він не випередив імітацію.", "American Academy of Neurology: current through the skin is ineffective for chronic low back pain. In the two best trials (245 people) it did not beat sham."),
+        sources: &[("AAN / AFP, 2010", "https://www.aafp.org/pubs/afp/issues/2010/1015/p991.html")],
+        places: &["BL23", "BL25"],
+        put: ("Обидва електроди з одного боку від хребта, один над одним.", "Both electrodes on one side of the spine, one above the other."),
+        checks: &[],
+        doctor: ("Рух і вправи мають кращі докази. До лікаря, якщо біль після травми, з гарячкою, вночі не минає або йде в ногу зі слабкістю.", "Movement and exercise have better evidence. See a doctor if the pain follows an injury, comes with fever, does not ease at night or runs into a weak leg."),
+        width_us: 150, hz: 80, minutes: 20, basis: OURS,
+    },
+    Need {
+        name: ("Коліно, артроз", "Knee arthritis"),
+        answer: Answer::No,
+        found: ("Британський інститут NICE не радить електротерапію при артрозі: результати суперечливі й здебільшого показали малу користь.", "The British institute NICE does not recommend electrotherapy for arthritis: results were inconsistent and mostly showed little benefit."),
+        sources: &[("NICE NG226", "https://nice.org.uk/guidance/ng226/chapter/Rationale-and-impact")],
+        places: &["ST34", "SP10", "SP9"],
+        put: ("Обидва електроди на одному стегні або на одній гомілці, не на самій чашечці.", "Both electrodes on one thigh or on one lower leg, not on the kneecap itself."),
+        checks: &[],
+        doctor: ("До лікаря, якщо коліно гаряче, раптово набрякло або не згинається.", "See a doctor if the knee is hot, suddenly swollen or will not bend."),
+        width_us: 200, hz: 80, minutes: 15, basis: OURS,
+    },
+    Need {
+        name: ("Тенісний лікоть", "Tennis elbow"),
+        answer: Answer::No,
+        found: ("241 людина в Британії. Струм через шкіру вдома не додав користі до звичайного лікування ні за 6 тижнів, ні за рік. Обом групам стало значно краще.", "241 people in Britain. Current through the skin at home added nothing to usual care, at 6 weeks or at a year. Both groups got much better."),
+        sources: &[("BMJ, 2013", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3759476")],
+        places: &["LI11", "LI10"],
+        put: ("Обидва електроди на зовнішньому боці ліктя й передпліччя однієї руки.", "Both electrodes on the outer side of one elbow and forearm."),
+        checks: &[],
+        doctor: ("До лікаря, якщо лікоть набряк після травми або німіють пальці.", "See a doctor if the elbow swelled after an injury or the fingers go numb."),
+        width_us: 200, hz: 110, minutes: 20,
+        basis: ("Частота й довжина фази з дослідження. Там сеанс тривав 45 хв, прилад дозволяє 20.", "Rate and phase width come from the trial. Its sessions took 45 min; the device allows 20."),
+    },
+    Need {
+        name: ("Біль у п'яті", "Heel pain"),
+        answer: Answer::No,
+        found: ("26 людей із запаленням підошовної фасції. Розтяжка й устілки допомогли однаково, зі струмом і без нього.", "26 people with plantar fasciitis. Stretching and insoles helped equally, with current and without."),
+        sources: &[("PubMed 19917733, 2009", "https://pubmed.ncbi.nlm.nih.gov/19917733/")],
+        places: &["KI3", "BL60"],
+        put: ("Обидва електроди з одного боку гомілки, вище кісточки.", "Both electrodes on one side of the lower leg, above the ankle bone."),
+        checks: &[],
+        doctor: ("Почніть із розтяжки литки й підошви. До лікаря, якщо п'ята німіє або болить у спокої.", "Start with stretching the calf and sole. See a doctor if the heel goes numb or hurts at rest."),
+        width_us: 100, hz: 80, minutes: 15, basis: OURS,
+    },
+    Need {
+        name: ("Часті позиви до сечі", "Overactive bladder"),
+        answer: Answer::Some,
+        found: ("137 жінок: струм уздовж нерва біля внутрішньої кісточки зменшив нагальні позиви. Найкращі порівняння з імітацією зроблено з голкою, а не з електродами на шкірі.", "137 women: current along the nerve near the inner ankle reduced urgency. The best comparisons with sham used a needle, not electrodes on the skin."),
+        sources: &[
+            ("Clinics, 2021", "https://pmc.ncbi.nlm.nih.gov/articles/PMC8341038"),
+            ("Urogynecology Journal", "https://link.springer.com/article/10.1007/s00192-019-04186-3"),
+        ],
+        places: &["KI3", "SP6"],
+        put: ("Один електрод одразу за внутрішньою кісточкою й трохи вище, другий на 10 см вище на тій самій нозі.", "One electrode just behind and above the inner ankle bone, the other 10 cm higher on the same leg."),
+        checks: &[],
+        doctor: ("Спершу до лікаря: часті позиви бувають від інфекції або діабету. Терміново, якщо є кров у сечі або сеча не виходить.", "See a doctor first: an infection or diabetes can cause this. Urgently, if there is blood in the urine or it will not pass."),
+        width_us: 200, hz: 10, minutes: 20,
+        basis: ("10 Гц і 200 мкс із досліджень. Там сеанс тривав 30 хв, прилад дозволяє 20.", "10 Hz and 200 µs come from the trials. Their sessions took 30 min; the device allows 20."),
+    },
+    Need {
+        name: ("Нудота", "Nausea"),
+        answer: Answer::Some,
+        found: ("26 досліджень, 2064 людини після операцій: струм на точках, з голками або через шкіру, приблизно вдвічі зменшив частоту нудоти. Для заколисування чи нудоти з іншої причини це не доводить користі.", "26 trials, 2,064 people after surgery: current at points, through needles or through the skin, roughly halved nausea. This does not prove a benefit for motion sickness or nausea from other causes."),
+        sources: &[("PMC10231798, 2023", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10231798")],
+        places: &["PC6"],
+        put: ("Обидва електроди на внутрішньому боці одного передпліччя.", "Both electrodes on the inner side of one forearm."),
+        checks: &[],
+        doctor: ("Терміново до лікаря, якщо нудота з болем у грудях, сильним болем голови чи живота або блюванням із кров'ю.", "Urgently to a doctor if nausea comes with chest pain, a severe headache or belly pain, or vomiting blood."),
+        width_us: 100, hz: 80, minutes: 15, basis: OURS,
+    },
+    Need {
+        name: ("Болісні місячні", "Period pain"),
+        answer: Answer::Unclear,
+        found: ("Огляд Cochrane, 20 досліджень, 585 жінок: струм через шкіру може зменшити біль, певність низька. Але електроди там ставили туди, де болить, а живіт для цього приладу закрито. Для точки SP6 на нозі доказів замало.", "Cochrane review, 20 trials, 585 women: current through the skin may reduce pain, with low certainty. But the electrodes went where it hurts, and the abdomen is closed for this device. For the leg point SP6 there is too little evidence."),
+        sources: &[
+            ("Cochrane, 2024", "https://www.cochrane.org/evidence/CD013331_tens-electrical-nerve-stimulation-through-skin-effective-treatment-period-pain-and-does-it-cause"),
+            ("Cochrane, 2016", "https://www.cochrane.org/CD007854/MENSTR_acupuncture-period-pain"),
+        ],
+        places: &["SP6"],
+        put: ("Обидва електроди на внутрішньому боці однієї гомілки.", "Both electrodes on the inner side of one lower leg."),
+        checks: &[],
+        doctor: ("До лікаря, якщо біль новий, сильнішає з місяцями або є кровотеча між місячними. Якщо можлива вагітність, прилад не вмикайте.", "See a doctor if the pain is new, worsens over months or there is bleeding between periods. If pregnancy is possible, do not use the device."),
+        width_us: 100, hz: 100, minutes: 15, basis: OURS,
+    },
+    Need {
+        name: ("Поганий сон", "Poor sleep"),
+        answer: Answer::Unclear,
+        found: ("50 людей із безсонням: натискання пальцем на HT7 покращило сон більше, ніж легкий дотик. Струм у цій точці для сну не перевіряли, тож натискання має більше підстав.", "50 people with insomnia: finger pressure at HT7 improved sleep more than light touch. Current at this point was not tested for sleep, so pressure has the better case."),
+        sources: &[("PubMed 20056221, 2010", "https://pubmed.ncbi.nlm.nih.gov/20056221/")],
+        places: &["HT7"],
+        put: ("Спробуйте спершу натискати пальцем. Якщо струмом, то обидва електроди на одному передпліччі.", "Try finger pressure first. If current, both electrodes on one forearm."),
+        checks: &[],
+        doctor: ("До лікаря, якщо не спите понад місяць, хропете із зупинками дихання або маєте пригнічений настрій.", "See a doctor if you have slept badly for over a month, snore with pauses in breathing or feel low."),
+        width_us: 100, hz: 80, minutes: 10, basis: OURS,
+    },
+];
+
+impl Need {
+    pub fn suits(&self, code: &str) -> bool { self.places.contains(&code) }
+
+    pub fn asks(&self) -> impl Iterator<Item = Both> { self.checks.iter().chain(&ALWAYS).copied() }
+
+    pub fn picks(&self) -> Vec<Pick> { self.places.iter().filter_map(|c| index(c)).map(Pick::Point).collect() }
+}
+
+/// The chosen complaint and the answers given for it.
+#[derive(Clone, Copy)]
+pub struct Aim {
+    pub need: RwSignal<Option<&'static Need>>,
+    ticked: RwSignal<Vec<bool>>,
+}
+
+impl Aim {
+    pub fn new() -> Aim { Aim { need: RwSignal::new(None), ticked: RwSignal::new(vec![]) } }
+
+    pub fn clear(self) {
+        if self.need.with_untracked(Option::is_some) {
+            self.need.set(None);
+        }
+    }
+
+    fn choose(self, n: &'static Need) {
+        // Old answers belong to the old complaint.
+        self.ticked.set(vec![false; n.asks().count()]);
+        self.need.set(Some(n));
+    }
+
+    /// Nothing is left to check before sending settings for this complaint.
+    pub fn ready(self) -> bool { self.ticked.with(|t| t.iter().all(|t| *t)) }
+}
+
+#[component]
+pub fn Needs(app: App, scene: Scene, aim: Aim, picked: Callback<()>) -> impl IntoView {
+    let choose = move |n: &'static Need| {
+        aim.choose(n);
+        picked.run(());
+        if let Some(p) = n.picks().first() {
+            scene.choose(*p);
+        }
+    };
+    view! {
+        <section class="needs">
+            <h1>{move || app.t("Де стимулювати?", "Where to stimulate?")}</h1>
+            <p>{move || app.t(
+                "Виберіть, що турбує. Застосунок покаже місця, де це пробували, і чи допомогло. Це довідка, а не діагноз чи лікування.",
+                "Choose what troubles you. The app shows the places where it was tried and whether it helped. This is reference, not a diagnosis or treatment.")}</p>
+            <div class="pick">{NEEDS.iter().map(|n| view! {
+                <button aria-pressed=move || aim.need.get().is_some_and(|a| std::ptr::eq(a, n)).to_string() on:click=move |_| choose(n)>{move || app.say(n.name)}</button>
+            }).collect_view()}</div>
+            {move || aim.need.get().map(|n| view! { <Advice app scene aim n/> })}
+            <p class="small">{move || app.t(
+                "Головний біль, шия, серце, шлунок і живіт: місць не пропонуємо, бо струм на голову, шию, груди й живіт цим приладом заборонено.",
+                "Headache, neck, heart, stomach and belly: we suggest no places, because this device must not send current to the head, neck, chest or abdomen.")}</p>
+        </section>
+    }
+}
+
+#[component]
+fn Advice(app: App, scene: Scene, aim: Aim, n: &'static Need) -> impl IntoView {
+    view! {
+        <div class="advice">
+            <div>
+                <h2>{move || app.say(n.name)}</h2>
+                <p><strong class=if n.answer == Answer::Some { "yes" } else { "no" }>{move || match n.answer {
+                    Answer::Some => app.t("Є слабкі дані, що може допомогти. ", "Weak data say it may help. "),
+                    Answer::Unclear => app.t("Невідомо, чи допоможе струм. ", "Unknown whether current helps. "),
+                    Answer::No => app.t("Струм не допоміг краще за звичайне лікування чи імітацію. ", "Current did no better than usual care or sham. "),
+                }}</strong>{move || app.say(n.found)}
+                {n.sources.iter().map(|(name, url)| view! { " "<a href=*url target="_blank" rel="noopener">{*name}</a> }).collect_view()}</p>
+                <h3>{move || app.t("Де ставити", "Where to put them")}</h3>
+                <div class="aims">{n.picks().into_iter().map(|p| view! {
+                    <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| {
+                        scene.choose(p);
+                        if let Some(e) = document().get_element_by_id("map") {
+                            e.scroll_into_view();
+                        }
+                    }>{move || p.code(app.english())}</button>
+                }).collect_view()}</div>
+                <p>{move || app.say(n.put)}</p>
+            </div>
+            <div>
+                <h3>{move || app.t("Перед сеансом позначте все, що правда", "Before a session, tick all that is true")}</h3>
+                {n.asks().enumerate().map(|(i, ask)| view! {
+                    <label><input type="checkbox" prop:checked=move || aim.ticked.with(|t| t.get(i).copied().unwrap_or(false))
+                        on:change=move |e| { let on = event_target_checked(&e); aim.ticked.update(|t| if let Some(t) = t.get_mut(i) { *t = on }) }/>
+                        <span>{move || app.say(ask)}</span></label>
+                }).collect_view()}
+                <p>{move || app.t("Якщо хоч щось неправда або ви не певні, струм не вмикайте.", "If anything is untrue or you are not sure, do not use current.")}</p>
+                <p class="stopped">{move || app.say(n.doctor)}</p>
+            </div>
+        </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::atlas::{points, Rule};
+    use bioreso_core::{protocol::Command, Mode};
+
+    #[test]
+    fn places_are_allowed_settings_can_be_sent_and_answers_have_sources() {
+        for n in &NEEDS {
+            assert!(!n.places.is_empty() && !n.sources.is_empty(), "{}", n.name.1);
+            for code in n.places {
+                assert!(matches!(points()[index(code).unwrap()].rule, Rule::Allowed(_)), "{code}");
+            }
+            for c in [Command::SetMode(Mode::S1), Command::SetWidth(n.width_us), Command::SetFreq(n.hz), Command::SetTime(n.minutes)] {
+                assert_eq!(Command::parse(&c.encode()), Ok(c), "{}", n.name.1);
+            }
+            assert!(n.sources.iter().all(|s| s.1.starts_with("https://")));
+        }
+    }
+
+    #[test]
+    fn numb_feet_are_asked_about_and_never_get_electrodes() {
+        let n = &NEEDS[0];
+        assert!(n.checks[0].1.contains("toes"));
+        for code in n.places {
+            assert!(!["LR3", "ST41", "BL62", "KI1", "KI2", "SP3", "SP4"].contains(code));
+        }
+    }
+}

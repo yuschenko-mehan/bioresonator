@@ -120,6 +120,18 @@ async function points(){
   await nav(p,'Точки');await click(p,B(p,'Зупинити сеанс'));ok('stop from points',!(await B(p,'Передати на прилад').isDisabled()),'disabled');
   await click(p,B(p,'P1: голка без проколу'));await click(p,B(p,'Передати на прилад'));await click(p,B(p,'До керування'));eq('point sends P1',await pressed(M(p,'P1')),'true');await nav(p,'Точки');
   const codes=p.locator('.codes button'),title=()=>p.innerText('.card h2'),body=()=>p.evaluate(()=>document.querySelector('.viewer canvas').toDataURL());
+  // complaints: places are offered, and nothing is sent before every condition is ticked
+  const needs=p.locator('.needs .pick button');eq('complaints',await needs.count(),10);
+  for(let i=0;i<10;i++){const l=needs.nth(i),name=await l.innerText();await click(p,l);eq('complaint '+name,await pressed(l),'true');
+   const send=p.locator('.row .main'),ticks=p.locator('.advice input'),places=p.locator('.aims button');
+   eq(name+' on the map',await codes.allInnerTexts().then(x=>x.sort().join()),await places.allInnerTexts().then(x=>x.sort().join()));
+   ok(name+' settings are its own',(await p.innerText('.map')).includes('Для скарги: '+name),'other complaint');ok(name+' source',await p.locator('.advice a').count()>0,'none');ok(name+' starts unticked',await p.locator('.advice input:checked').count()===0&&await send.isDisabled(),'can send');
+   const n=await ticks.count();for(let k=0;k<n;k++){ok(name+' locked before tick '+k,await send.isDisabled(),'can send');await ticks.nth(k).check();}
+   for(let k=0;k<await places.count();k++){const c=await places.nth(k).innerText();await click(p,places.nth(k));ok(name+' '+c,(await title()).startsWith(c+' ')&&await send.isEnabled(),await title());}
+   const [,w,hz,mi]=(await p.innerText('.nums')).match(/(\d+) мкс, (\d+) Гц, (\d+) хв/);await click(p,send);await click(p,B(p,'До керування'));
+   const s=(await p.locator('.desk label').allInnerTexts()).join(' ').replace(/\s+/g,' ');ok(name+' sent',s.includes(w+' мкс')&&s.includes(hz+' Гц')&&s.includes(mi+' хв'),s);await nav(p,'Точки');}
+  await click(p,B(p,'Поліневропатія ніг'));await p.locator('.advice input').first().check();await p.locator('.advice input').first().uncheck();ok('untick locks',await p.locator('.row .main').isDisabled(),'can send');
+  await click(p,B(p,'Усі 361'));eq('filter ends the complaint',await p.locator('.advice').count(),0);ok('free again',await p.locator('.row .main').isEnabled(),'locked');
   // every filter, and how many points it leaves
   for(const [n,k] of [['Можна струмом',137],['Не можна',224],['З дослідженнями',18],['Точки джерела ці',12],['Енергетичні центри',10],['Усі 361',361]]){await click(p,B(p,n));eq('filter '+n,await codes.count(),k);}
   // the body: both sexes, four sides, zoom, dragging, tapping

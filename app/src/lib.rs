@@ -9,6 +9,7 @@ mod demo;
 mod device;
 mod lab;
 mod muscles;
+mod needs;
 mod points;
 mod sound;
 mod start;

@@ -60,6 +60,7 @@
 - Імпульси в базі мають посилання на відкриті публікації.
 - Режим P1 «голка без проколу» діє на точки струмом 2 і 100 Гц через шкіру. Чи дорівнює він голці, не доведено.
 - Карта всіх 361 точки стандарту ВООЗ на об'ємних моделях чоловіка й жінки. Струм дозволено для 137 точок на руках, ногах, попереку, крижах і сідницях. Решту 224 позначено як заборонені або замалі, з причиною. Дослідження струму, голок чи натискання зібрано для 18 точок.
+- Підказка «Де стимулювати?»: 10 скарг, зокрема поліневропатія ніг. Показує місця, чи допоміг там струм, і не передає налаштувань, доки не перевірено чутливість та заборони.
 - Енергетичні центри (даньтянь, чакри) показано лише як традицію: такої енергії не виміряли, струм туди не подають.
 
 Режими S1, M1, M2 і M3 власні; E1–E5 і P1 узяли ритм із відкритих робіт. Параметри режимів PS 705 не опубліковані.
@@ -128,6 +129,7 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 - Pulses in the library link to open publications.
 - Mode P1, "needle-free", acts on points with 2 and 100 Hz current through the skin. Whether it equals a needle is unproven.
 - A map of all 361 points of the WHO standard on 3D models of a man and a woman. Current is allowed at 137 points on the arms, legs, lower back, sacrum and buttocks. The other 224 are marked as closed or too small, with the reason. Trials of current, needles or pressure are collected for 18 points.
+- "Where to stimulate?": 10 complaints, including neuropathy in the legs. It shows the places and whether current helped there, and sends no settings until feeling and contraindications are checked.
 - Energy centres (dantian, chakras) are shown as tradition only: no such energy has been measured, and no current goes there.
 
 Modes S1, M1, M2 and M3 are our own; E1–E5 and P1 take their rhythm from open papers. The PS 705 mode parameters are unpublished.

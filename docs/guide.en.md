@@ -114,7 +114,7 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | Start | Explains the principle: change skin moisture and pressure and watch the voltage respond |
 | Controls | Start, stop, current, mode, phase, frequency, time, three profiles, two-minute charts, log, comparing spots |
 | Muscles | Seven myostimulation modes with sources, waves of a "healthy cell", every sound to play |
-| Points | All 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
+| Points | Choose a complaint at the top and the app shows places, evidence and conditions. All 361 points of the WHO standard on a turning body of a man or a woman. Drag sideways to turn, + and − to zoom, search by code or name. White dot: current allowed; red cross: not allowed, with the reason; empty ring: too small for an electrode. For 18 points there are trials and a close-up drawing. Energy centres are tradition only. Choose P1 (needle-free) or S1 (steady rhythm) |
 | Pulses | 10 protocols from publications, and a generator that draws the pulse and sends the settings to the device |
 | Lab | How you feel before and after, modes compared for each body zone, sessions without current |
 
