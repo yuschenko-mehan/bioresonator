@@ -1,0 +1,5 @@
+(version 1)
+# INA333 pads are 0.15 mm apart by design; the EMG clearance cannot apply between them.
+(rule "INA333 pads"
+  (condition "A.memberOfFootprint('U8') && B.memberOfFootprint('U8')")
+  (constraint clearance (min 0.15mm)))

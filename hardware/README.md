@@ -193,9 +193,32 @@
 
 - Плата 100 × 130 мм. Деталі виміру стоять біля пінів A0–A4, щоб дроти були короткими.
 - Підвищувач 70 В стоїть унизу, далеко від виміру та входу м'язів. Обидва MT3608 ставити на штирі, бо під ними є контакти деталей з переднього боку.
-- **Доріжок ще немає.** Файл плати показує лише місця деталей і потрібні з'єднання, замовляти його рано.
 - Розміри WeAct узято з креслення виробника. Розміри дисплея, MT3608, JDY-23, енкодера, гнізда, порядок контактів JDY-23 і ніжки реле приблизні: зміряйте куплені модулі.
 - Захищені батареї довші за звичайні. Перевірте, чи ваша входить у тримач.
+
+## Доріжки
+
+![Доріжки](images/12-dorizhky.png)
+
+Доріжки проведено під діапазон 100 мА. Перевірка KiCad: 0 непроведених з'єднань, 0 порушень відступів і замикань. Лишилися тільки зауваження до написів. **Плату ще не виготовляли.**
+
+| Що | Як зроблено |
+| --- | --- |
+| Шари | 4. Два внутрішні шари є суцільним мінусом: він екранує вимір і вхід м'язів від підвищувача |
+| 70 В і вихід | Доріжка 0,5 мм, відступ від усього іншого щонайменше 0,6 мм |
+| Батарея | 1,5 мм |
+| 5 і 12 В, вимір струму | 0,6 мм |
+| Q6, Q7, Q9 | Ширші отвори (TO-92 Wide), бо на середній ніжці поруч із базою до 70 В. Ніжки транзистора трохи розігнути |
+| Гвинти | Навколо отворів 3,2 мм без міді |
+| JDY-23 | Під антеною немає міді |
+
+Дроти до перемикача SW4 додають до R25 приблизно 0,05 Ом, тобто близько 1 % похибки струму.
+
+**Не замовляйте плату до стенда.** Після вимірів можуть змінитися номінали R25, R63, C10, R20 і підвищувача, а це легше виправити у файлі. Перед замовленням:
+
+1. Пройти [план стенда](bench/README.md) на макетній платі.
+2. Надрукувати [`print-1to1.pdf`](print-1to1.pdf) у масштабі 100 % і прикласти куплені модулі: дисплей, WeAct, обидва MT3608, JDY-23, енкодер, реле, гнізда, SW4, тримач батареї. Отвори й порядок контактів мають збігтися.
+3. Якщо щось змінилося, поправити й повторити перевірку KiCad.
 
 ## Порядок складання
 
@@ -203,13 +226,13 @@
 2. Зібрати аркуші 3–6 на макетній платі з навантаженням 500 Ом і 1 кОм. Докладно: [план стенда](bench/README.md).
 3. Осцилографом перевірити струм і однаковість площ фаз на самому навантаженні, а не лише на R25.
 4. Викликати кожну аварію: замкнути Q5 (стік із витоком), подати 3,3 В на вхід фази, зупинити прошивку. Щоразу 70 В має зникнути.
-5. Лише після цього проводити доріжки й замовляти плату.
+5. Прикласти модулі до [`print-1to1.pdf`](print-1to1.pdf) і лише після цього замовляти плату. Готову плату перевірити за планом стенда ще раз.
 
 **Правила:** USB підключати тільки без батареї та без електродів. Батарею заряджати лише в окремому зарядному пристрої.
 
 ## Що можна вдосконалити
 
-- Провести доріжки в [`kicad/`](kicad): суцільний шар мінуса, короткі лінії виміру, 70 В подалі від них.
+- Перевірити доріжки в [`kicad/`](kicad) очима. Їх провів автотрасувальник, тож деякі довші, ніж могли б бути.
 - Зібрати аркуші 3–7 за [планом стенда](bench/README.md) та поділитися осцилограмами. Поки є лише симуляція.
 - Зробити контроль пробою Q1–Q4, що працює постійно й без прошивки. Зараз його шукає самоперевірка.
 - Уточнити розміри дисплея, MT3608, JDY-23, енкодера і гнізда за справжніми модулями.
@@ -396,9 +419,30 @@ In simulation the gain is 475 at 100 Hz and the band about 15–470 Hz. After 50
 
 - 100 × 130 mm board. The measuring parts sit next to pins A0–A4 to keep the connections short.
 - The 70 V converter is at the bottom, away from the measurement and the muscle input. Mount both MT3608 on header pins, because contacts of front-side parts lie under them.
-- **There are no tracks yet.** The board file shows only where parts go and what must be connected. Do not order it.
 - The WeAct dimensions come from the vendor drawing. The display, MT3608, JDY-23, encoder and jack dimensions, the JDY-23 pin order and the relay pins are approximate: measure the modules you bought.
 - Protected cells are longer than bare ones. Check that yours fits the holder.
+
+## Tracks
+
+The board is routed for the 100 mA range ([picture](images/12-dorizhky.png)). KiCad check: 0 unrouted connections, 0 clearance violations or shorts. Only silkscreen remarks are left. **No board has been made yet.**
+
+| What | How |
+| --- | --- |
+| Layers | 4. The two inner layers are solid ground, which shields the measurement and the muscle input from the converter |
+| 70 V and the output | 0.5 mm track, at least 0.6 mm from everything else |
+| Battery | 1.5 mm |
+| 5 and 12 V, current sensing | 0.6 mm |
+| Q6, Q7, Q9 | Wider holes (TO-92 Wide), because up to 70 V sits on the pin next to the base. Spread the transistor legs slightly |
+| Screws | 3.2 mm around the hole centres is free of copper |
+| JDY-23 | No copper under the antenna |
+
+The tracks to switch SW4 add about 0.05 Ω to R25, roughly 1% of current error.
+
+**Do not order the board before the bench test.** The measurements may change R25, R63, C10, R20 and the converter values, and that is easier to fix in a file. Before ordering:
+
+1. Complete the [bench plan](bench/README.md#bench-test-of-the-output-and-protection) on a breadboard.
+2. Print [`print-1to1.pdf`](print-1to1.pdf) at 100% and lay the modules you bought on it: display, WeAct, both MT3608, JDY-23, encoder, relay, jacks, SW4, battery holder. Holes and pin order must match.
+3. If anything changed, correct it and repeat the KiCad check.
 
 ## Assembly order
 
@@ -406,13 +450,13 @@ In simulation the gain is 475 at 100 Hz and the band about 15–470 Hz. After 50
 2. Build sheets 3–6 on a breadboard with 500 Ω and 1 kΩ loads. Details: [bench plan](bench/README.md#bench-test-of-the-output-and-protection).
 3. With an oscilloscope check the current and that the phase areas are equal on the load itself, not only on R25.
 4. Cause every fault: short Q5 (drain to source), feed 3.3 V into a phase input, stop the firmware. The 70 V must disappear each time.
-5. Only then route the tracks and order the board.
+5. Lay the modules on [`print-1to1.pdf`](print-1to1.pdf) and only then order the board. Test the finished board with the bench plan again.
 
 **Rules:** connect USB only with the battery out and the electrodes unplugged. Charge the battery only in a separate charger.
 
 ## What can be improved
 
-- Route the tracks in [`kicad/`](kicad): a solid ground plane, short measuring lines, 70 V kept away from them.
+- Review the tracks in [`kicad/`](kicad) by eye. An autorouter laid them, so some are longer than they need to be.
 - Build sheets 3–7 following the [bench plan](bench/README.md#bench-test-of-the-output-and-protection) and share oscilloscope captures. So far there is only a simulation.
 - Detect a short in Q1–Q4 continuously and without firmware. For now the self-check looks for it.
 - Correct the display, MT3608, JDY-23, encoder and jack dimensions from real modules.
