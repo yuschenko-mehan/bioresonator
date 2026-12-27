@@ -33,6 +33,7 @@ pub fn Control(app: App) -> impl IntoView {
     let status = move || app.status.get();
     let get = move |f: fn(&Status) -> u32| Memo::new(move |_| app.status.with(|s| s.as_ref().map_or(0, f)));
     let amp = get(|s| s.amp_ua);
+    let goal = get(|s| s.goal_ua);
     let ceiling = get(|s| s.max_ua);
     let left = get(|s| s.left_s as u32);
     let width = get(|s| s.width_us as u32);
@@ -94,6 +95,7 @@ pub fn Control(app: App) -> impl IntoView {
                             on:click=move |_| app.send(Command::SetAmp(amp.get().saturating_sub(STEP_UA)))>"−"</button>
                         <p><b>{move || number(Ma(amp.get()).to_string())}</b>" "{move || app.t("мА", "mA")}
                             // The limit depends on the program and would give it away.
+                            <Show when=move || { goal.get() > amp.get() }><small>{move || app.t("ваш рівень", "your level")}" "{move || number(Ma(goal.get()).to_string())}</small></Show>
                             <Show when=move || open.get()><small>{move || app.t("межа", "limit")}" "{move || number(Ma(ceiling.get()).to_string())}</small></Show></p>
                         <button aria-label=move || app.t("Збільшити струм", "Raise the current")
                             disabled=move || { !running.get() || amp.get() >= ceiling.get() }
@@ -107,6 +109,7 @@ pub fn Control(app: App) -> impl IntoView {
                     <p class="hint">{move || status().map(|s| match s.state {
                         State::Confirm => app.t("Тепер натисніть ручку на приладі, щоб дозволити старт.", "Now press the knob on the device to allow the start."),
                         State::Running if s.amp_ua == 0 => app.t("Контакт є. Піднімайте струм кнопкою «+».", "Contact is good. Raise the current with “+”."),
+                        State::Running if s.goal_ua > s.amp_ua => app.t("Шкіра підсохла, і струм зменшився. Прилад сам поверне його до вашого рівня, повільно, по 0,5 мА.", "The skin has dried and the current went down. The device brings it back to your level by itself, slowly, 0.5 mA at a time."),
                         State::Running if s.rest => app.t("Пауза, м'яз відпочиває. Додати струм можна під час скорочення.", "Rest. The current can be raised during a contraction."),
                         State::Checking => app.t("Прилад перевіряє сам себе, електроди від'єднано.", "The device is testing itself with the electrodes disconnected."),
                         State::Running if s.inner => app.t("Імітація тіла: струм іде в резистор усередині приладу.", "Mock body: the current goes into a resistor inside the device."),
@@ -181,6 +184,22 @@ pub fn Control(app: App) -> impl IntoView {
                 </fieldset>
                 </Fold>
                 </Show>
+                <Fold app title=("Однакова дія на різній шкірі", "Same effect on different skin")>
+                    <p>{move || app.t(
+                        "Ви вибираєте рівень за відчуттям, а прилад тримає саме цей струм. Коли опір шкіри змінюється, він сам додає або знімає напругу.",
+                        "You choose a level by feel, and the device keeps exactly that current. When the skin's resistance changes, it raises or lowers the voltage by itself.")}</p>
+                    <p>{move || app.t(
+                        "Якщо шкіра надто суха, напруги не вистачає і струм падає. Коли шкіра знову проводить, струм повертається по 0,5 мА кожні 2 секунди, але не вище рівня, який ви вже відчули. Натиснете «−», і новий рівень стане нижчим.",
+                        "If the skin is too dry, the voltage runs out and the current falls. Once the skin conducts again, the current returns by 0.5 mA every 2 seconds, but never above a level you have already felt. Press “−” and your level becomes lower.")}</p>
+                    <p>{move || app.t(
+                        "Якщо електрод зсунувся чи відпав, прилад починає з нуля, і рівень знову вибираєте ви.",
+                        "If an electrode shifts or falls off, the device starts from zero and you choose the level again.")}</p>
+                    <p>{move || app.t(
+                        "Глибину прилад не вимірює. На неї впливають також розмір електродів, відстань між ними, довжина фази й жир під шкірою: ",
+                        "The device does not measure depth. Electrode size, the distance between electrodes, phase width and fat under the skin matter too: ")}
+                        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4668340/" target="_blank" rel="noopener">{move || app.t("з товщою складкою шкіри потрібен був більший струм", "a thicker skinfold needed more current")}</a>
+                        {move || app.t(". Щоб дія була схожою щоразу, ставте ті самі електроди на те саме місце й не змінюйте довжину фази.", ". For a similar effect each time, put the same electrodes on the same place and keep the phase width.")}</p>
+                </Fold>
                 <Fold app title=("Імітація тіла", "Mock body")>
                     <p>{move || app.t(
                         "Прилад вимикає електроди й пускає струм у власний резистор. Так можна побачити всю роботу, не торкаючись нікого.",
@@ -312,6 +331,7 @@ const FAULTS: [(Both, Part); 3] = [
 fn Hands(app: App) -> impl IntoView {
     let contact = RwSignal::new(80u32);
     let (short, usb) = (RwSignal::new(false), RwSignal::new(false));
+    let drying = RwSignal::new(false);
     let answer = RwSignal::new(None::<String>);
     view! {
         <div class="hands">
@@ -335,8 +355,10 @@ fn Hands(app: App) -> impl IntoView {
             <Strong app/>
             <h3>{move || app.t("Яка шкіра", "What kind of skin")}</h3>
             <div class="pick">{[(0.0, "Суха", "Dry"), (0.4, "Звичайна", "Ordinary"), (0.9, "Волога", "Moist")].map(|(wet, uk, en)| view! {
-                <button on:click=move |_| app.touch(|d| d.skin.moisture = wet)>{move || app.t(uk, en)}</button>
-            })}</div>
+                <button on:click=move |_| { drying.set(false); app.touch(|d| (d.skin.moisture, d.skin.drying) = (wet, false)) }>{move || app.t(uk, en)}</button>
+            })}
+                <button aria-pressed=move || drying.get().to_string() on:click=move |_| { drying.update(|s| *s = !*s); app.touch(|d| d.skin.drying = drying.get_untracked()) }>{move || app.t("Повільно висихає", "Slowly drying")}</button></div>
+            <p class="hint">{move || app.t("Підніміть струм до 30 мА і натисніть «Повільно висихає»: за пів хвилини струм почне падати. Натисніть ще раз, і він повільно повернеться.", "Raise the current to 30 mA and press “Slowly drying”: within half a minute the current starts to fall. Press again and it slowly returns.")}</p>
             <h3>{move || app.t("Чужий телефон поруч", "A stranger's phone nearby")}</h3>
             <button on:click=move |_| app.touch(|d| answer.set(d.stranger().map(|l| l.to_string())))>{move || app.t("Спробувати підняти струм до 9 мА", "Try to raise the current to 9 mA")}</button>
             {move || answer.get().map(|a| view! { <p class="sent" role="status">{app.t("Прилад відмовив: телефон не знає коду з екрана. Струм не змінився.", "The device refused: the phone does not know the code on the screen. The current did not change.")}" "<code>{a}</code></p> })}

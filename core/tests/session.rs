@@ -405,10 +405,69 @@ fn setting_never_waits_above_the_current_that_flows() {
     }
     assert_eq!(r.e.state(), State::Running);
     assert!(last < 20_000, "setting {last} is far above what can flow");
-    let set = last;
-    r.skin.contact = 0.5; // contact improves a little, nobody touches the knob
+    // Contact improves a little, nobody touches the knob: no leap to the setting
+    // that was asked for in vain, only slow steps to what has really flowed.
+    let felt = r.e.status(r.now).goal_ua;
+    r.skin.contact = 0.5;
     r.run(1.0);
-    assert!(r.amp() <= set, "the current must not rise by itself");
+    assert!(r.amp() <= last + STEP_UA, "the current must not leap");
+    r.run(60.0);
+    assert!(r.amp() <= felt, "never more than the person has felt");
+}
+
+/// 8 mA on moist skin, which then dries until 24 V cannot push that much.
+fn dried_out() -> Rig {
+    let mut r = Rig::running();
+    r.skin = Skin::with(0.5, 1.0);
+    r.run(3.0);
+    r.e.rotate(16, r.now);
+    r.run(2.0);
+    assert_eq!((r.amp(), r.e.status(r.now).goal_ua), (8_000, 8_000));
+    r.skin.drying = true;
+    r.run(60.0);
+    assert_eq!(r.e.state(), State::Running);
+    assert!(r.amp() < 7_000, "{}", r.amp());
+    r
+}
+
+#[test]
+fn current_follows_the_skin_down_and_slowly_back() {
+    let mut r = dried_out();
+    assert_eq!(r.e.status(r.now).goal_ua, 8_000);
+    r.skin.drying = false;
+    let mut last = r.amp();
+    let mut raised_at = 0;
+    for _ in 0..180_000 {
+        r.run(0.001);
+        r.skin.moisture = (r.skin.moisture + 0.000_02).min(1.0);
+        if r.amp() > last {
+            assert!(r.amp() - last <= STEP_UA && r.now >= raised_at + RETURN_STEP_US, "too fast");
+            raised_at = r.now;
+        }
+        last = r.amp();
+        assert!(last <= 8_000);
+    }
+    assert_eq!((r.e.state(), last), (State::Running, 8_000));
+}
+
+#[test]
+fn a_person_who_turns_down_stays_down() {
+    let mut r = dried_out();
+    r.e.rotate(-1, r.now);
+    let chosen = r.amp();
+    r.skin.drying = false;
+    r.run(120.0);
+    assert!(r.amp() <= chosen);
+}
+
+#[test]
+fn a_jump_in_contact_forgets_the_level() {
+    let mut r = dried_out();
+    r.skin.contact = 0.0;
+    r.run(1.0);
+    r.skin = Skin::with(0.8, 0.7);
+    r.run(60.0);
+    assert_eq!((r.e.state(), r.amp(), r.e.status(r.now).goal_ua), (State::Running, 0, 0));
 }
 
 /// Runs and collects every sound with its time in milliseconds.
@@ -557,7 +616,7 @@ fn alarms_sound_even_when_everything_else_is_silent() {
 fn the_longest_status_fits_one_line() {
     let s = Status {
         size: Size::Round10, inner: true, hidden: true, can_listen: true, strong: true, muscle: None,
-        state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
+        state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, goal_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
         z_ohm: Some(9_999_999), rs_ohm: Some(9_999_999), battery: 100, left_s: 1_200, minutes: 20, settled: true,
         sound: Volume::NoClicks, lang: Lang::Uk, rest: true,
     };

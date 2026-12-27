@@ -107,7 +107,7 @@ async function control(){
   await click(p,B(p,'Назад'));eq('Back clears fault',await st(p),'Готовий');
   // faults that only the self-check before a session can see
   for(const n of ['Замкнути ключ','Зіпсувати аварійне вимкнення']){const l=B(p,n);await click(p,l);await click(p,B(p,'Натиснути ручку'));await p.waitForTimeout(2500);eq(n+' is found',await st(p),'Аварія');await click(p,l);await click(p,B(p,'Назад'));eq(n+' cleared',await st(p),'Готовий');}
-  for(const n of ['Суха','Звичайна','Волога'])await click(p,B(p,n));
+  for(const n of ['Суха','Звичайна','Волога','Повільно висихає','Повільно висихає'])await click(p,B(p,n));
   await run();const was=await amp(p);await click(p,B(p,'Спробувати підняти струм до 9 мА'));ok('stranger refused',(await p.innerText('.hands')).includes('ERROR:LOCKED'),'no answer');eq('stranger changes nothing',await amp(p),was);await click(p,p.locator('.stop'));
   // the size of the electrodes limits the current; the mock body reads 1 kOhm
   const limit=()=>p.innerText('.amp small');const big=await limit();for(const n of ['круглі 1 см','круглі 2 см','круглі 3,2 см','4 x 4 см','5 x 9 см','5 x 5 см']){await click(p,B(p,n));eq('size '+n,await pressed(B(p,n)),'true');if(n==='круглі 1 см')ok('small electrodes lower the limit',await limit()!==big,big);}
@@ -238,9 +238,9 @@ async function ble(){
   await set({signed:'ERROR:LOCKED'});await field.fill('12a3456');eq('digits only',await field.inputValue(),'123456');await click(p,B(p,'Підтвердити'));await run();ok('wrong code',(await msg()).includes('не збігся'),await msg());
   await p.clock.runFor(3000);eq('one guess, not one a second',await p.evaluate(()=>window.sentBle.length),1);
   for(const [h,t] of [['ERROR:TOO_FAST','Забагато'],['ERROR:BUSY','йде сеанс'],['ERROR:BAD','стара прошивка'],['CODE:0000abcd','півтори']]){await set({hello:h});await click(p,B(p,'Новий код'));await run();ok('hello '+h,(await msg()).includes(t),await msg());}
-  const good='STATE:IDLE;WHY:-;MODE:S1;AMP:0.0;MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0;HIDE:0;EAR:0;HI:0';
+  const good='STATE:IDLE;WHY:-;MODE:S1;AMP:0.0;MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0;HIDE:0;EAR:0;HI:0;GOAL:0.0';
   await set({signed:good});await field.fill('123456');await click(p,B(p,'Підтвердити'));await run();eq('paired',await field.count(),0);await set({signed:null});
-  const say=s=>p.evaluate(t=>window.bleText(t),s);const L=(st,a)=>`STATE:${st};WHY:-;MODE:S1;AMP:${a};MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0;HIDE:0;EAR:0;HI:0\n`;
+  const say=s=>p.evaluate(t=>window.bleText(t),s);const L=(st,a)=>`STATE:${st};WHY:-;MODE:S1;AMP:${a};MAX:30.0;US:100;HZ:80;Z:2000;RS:900;BATT:80;LEFT:600;MIN:10;SET:0;SND:1;LANG:UK;REST:0;SIZE:4;INNER:0;HIDE:0;EAR:0;HI:0;GOAL:${a}\n`;
   globalThis.last=()=>p.evaluate(()=>window.sentBle.map(s=>s.trim()).filter(s=>s!=='PING'&&s!=='GET_STATUS'));
   const why=(await p.evaluate(()=>1));await say(L('IDLE','0.0'));await p.waitForTimeout(300);
   R.push('ble state '+await st(p)+' sent '+(await last()).join(','));

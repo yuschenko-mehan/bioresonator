@@ -114,6 +114,12 @@ pub const IMBALANCE_FLOOR_UA: u32 = 300;
 /// is lowered to match.
 pub const SHORTFALL_PERCENT: u32 = 15;
 pub const SHORTFALL_FLOOR_UA: u32 = 300;
+/// The current really flows if no more than this is missing.
+pub const REACHED_PERCENT: u32 = 5;
+/// After the skin has taken current away, it comes back by one `STEP_UA` at a
+/// time, never beyond what the person chose and has already felt.
+pub const RETURN_CALM_US: u64 = 5_000_000;
+pub const RETURN_STEP_US: u64 = 2_000_000;
 pub const BAD_PULSES: u8 = 3;
 
 pub const BATT_EMPTY_MV: u32 = 3_200;

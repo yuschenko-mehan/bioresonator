@@ -126,7 +126,7 @@ struct Shown {
     page: Page,
     lang: Lang,
     top: (State, u8, u16),
-    middle: (Mode, u32, u32, u16, u16, u8),
+    middle: (Mode, u32, u32, u32, u16, u16, u8),
     side: (Option<u32>, Option<u32>, bool),
     bottom: (Why, State, bool),
     sound: Volume,
@@ -161,7 +161,7 @@ impl Screen {
             page,
             lang: s.lang,
             top: (s.state, s.battery / 5, s.left_s),
-            middle: (s.mode, s.amp_ua, s.max_ua, s.width_us, s.hz, s.minutes),
+            middle: (s.mode, s.amp_ua, s.goal_ua, s.max_ua, s.width_us, s.hz, s.minutes),
             side: (s.z_ohm.map(round), s.rs_ohm.map(round), s.settled),
             bottom: (s.why, s.state, s.rest),
             sound: s.sound,
@@ -395,6 +395,10 @@ fn current<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D
         return Ok(());
     }
     t.clear();
+    if s.goal_ua > s.amp_ua {
+        let _ = write!(t, "{} {}", s.lang.pick("повертаю до", "returning to"), Ma(s.goal_ua));
+        return text(d, &BODY, &t, 10, 101, Left, CORAL);
+    }
     // Charge per phase is what the skin feels; the older devices never show it.
     let nc = s.amp_ua * s.width_us as u32 / 1_000;
     let _ = write!(t, "{} {}.{:02} {}", s.mode.code(), nc / 1_000, nc % 1_000 / 10, s.lang.pick("мкКл", "uC"));

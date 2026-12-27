@@ -23,7 +23,7 @@
 
 **Що саме він вимірює.** Повний опір між електродами: шкіру разом із тканинами під нею. За таких імпульсів найбільше на число впливає шкіра, тому прилад не бачить окремих органів. Чи дорівнює дія струму дії голки, не доведено; що показали дослідження для кожної точки, написано в застосунку.
 
-**Безпека.** Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
+**Безпека.** Рівень струму вибирає лише людина. Сама прошивка може зменшити струм, вимкнути його або повільно повернути до рівня, який людина вже вибрала й відчула. Вище цього рівня вона не піднімає ніколи.
 
 **Звуки.** Прилад подає сигнали про контакт, початок і кінець скорочення, останню хвилину, батарею й аварію.
 
@@ -98,7 +98,7 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 
 **What it actually measures.** The total resistance between the electrodes: skin together with the tissue beneath. With pulses like these, skin affects the number most, so the device cannot see individual organs. Whether current equals the effect of a needle is unproven; the app says what studies found for each point.
 
-**Safety.** On its own, the firmware may only lower the current or switch it off. Only a person raises it.
+**Safety.** Only a person chooses the level of the current. On its own, the firmware may lower it, switch it off, or slowly bring it back to a level the person has already chosen and felt. It never goes above that level.
 
 **Sounds.** The device signals contact, the start and end of a contraction, the last minute, a low battery and faults.
 

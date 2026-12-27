@@ -9,6 +9,8 @@ pub struct Skin {
     pub moisture: f32,
     /// Electrodes touching each other.
     pub touching: bool,
+    /// Dries out slowly instead of getting moister.
+    pub drying: bool,
     /// How many times larger the electrodes are than small ones of about 3 cm².
     pub area: f32,
     noise: u32,
@@ -16,7 +18,7 @@ pub struct Skin {
 
 impl Default for Skin {
     fn default() -> Self {
-        Skin { contact: 0.8, moisture: 0.15, touching: false, area: 1.0, noise: 0x02F6_E2B1 }
+        Skin { contact: 0.8, moisture: 0.15, touching: false, drying: false, area: 1.0, noise: 0x02F6_E2B1 }
     }
 }
 
@@ -38,6 +40,10 @@ impl Skin {
 
     /// Moves `dt_s` seconds ahead, `ua` being the current now applied.
     pub fn advance(&mut self, dt_s: f32, ua: u32) {
+        if self.drying {
+            self.moisture = (self.moisture - 0.04 * dt_s).max(0.0);
+            return;
+        }
         let pull = if ua > 0 { 0.030 } else { 0.004 };
         self.moisture += (0.7 - self.moisture).max(0.0) * pull * dt_s;
     }

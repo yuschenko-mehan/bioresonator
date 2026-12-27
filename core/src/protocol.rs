@@ -167,6 +167,8 @@ pub struct Status {
     pub why: Why,
     pub mode: Mode,
     pub amp_ua: u32,
+    /// The level the person chose; above `amp_ua` while the skin is too dry.
+    pub goal_ua: u32,
     pub max_ua: u32,
     pub width_us: u16,
     pub hz: u16,
@@ -200,10 +202,10 @@ impl Status {
         let mut s = Line::new();
         let _ = write!(
             s,
-            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{};SIZE:{};INNER:{};HIDE:{};EAR:{};HI:{}",
+            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{};SIZE:{};INNER:{};HIDE:{};EAR:{};HI:{};GOAL:{}",
             self.state.code(), self.why.code(), self.mode.code(), Ma(self.amp_ua), Ma(self.max_ua),
             self.width_us, self.hz, self.z_ohm.unwrap_or(0), self.rs_ohm.unwrap_or(0), self.battery,
-            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8, self.size as u8, self.inner as u8, self.hidden as u8, self.can_listen as u8, self.strong as u8,
+            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8, self.size as u8, self.inner as u8, self.hidden as u8, self.can_listen as u8, self.strong as u8, Ma(self.goal_ua),
         );
         if let Some(r) = self.muscle {
             let _ = write!(s, ";{}", encode_reading(&r));
@@ -222,6 +224,7 @@ impl Status {
             why: Why::parse(get("WHY")?)?,
             mode: Mode::parse(get("MODE")?)?,
             amp_ua: parse_ma(get("AMP")?)?,
+            goal_ua: parse_ma(get("GOAL")?)?,
             max_ua: parse_ma(get("MAX")?)?,
             width_us: get("US")?.parse().ok()?,
             hz: get("HZ")?.parse().ok()?,

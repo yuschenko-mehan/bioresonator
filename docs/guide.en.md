@@ -19,6 +19,7 @@
 | Resistance below 150 Ω | The same, "Electrodes are touching" | Current bypasses the skin |
 | Resistance changed by more than 35% | The same, "Resistance jumped" | The contact is different, so the current must be raised afresh |
 | Real current 15% below the setting | The setting drops to the real current | Otherwise the current would leap by itself once contact improved |
+| All the current has flowed for 5 s after that | It returns by 0.5 mA every 2 s to the level the person chose and felt, never higher | The effect stays the same while the skin dries and gets moist again. “−”, lost contact or a jump in resistance make the device forget the level |
 | Current above the setting | Fault, output off | The current regulator has failed |
 | Phase charges differ by over 10% three times running | Fault | Unequal phases irritate and can burn skin |
 | The self-check before a session failed | Fault, "Self-check failed" or "Output switch has failed" | With the electrodes disconnected by a relay, the device checks that the output supply can be cut and sends five pulses into its own resistor. The check repeats every minute, during the rest in modes that have one |
@@ -37,6 +38,8 @@
 After a fault the PB5 signal also stops, and the external circuit removes the output supply. The thresholds are preliminary and need calibrating on resistors.
 
 **How much current is really possible.** By calculation, 24 V is enough for about 19 mA into 500 Ω and 14 mA into 1 kΩ. 30 mA is the upper limit of the setting, not a promise.
+
+**Depth.** The device does not measure it. It holds the current, while depth also depends on electrode size, the distance between electrodes, phase width and [the thickness of fat](https://pmc.ncbi.nlm.nih.gov/articles/PMC4668340/). LET Medical writes that the PS705 [sets energy and depth by itself](https://cosmodic.com/productions/scenar_ps705/), but no open description says how.
 
 **Board 0.4.** It exists only in calculations so far. A manual switch selects up to 30 or up to 100 mA. In simulation 100 mA holds up to 500 Ω, with about 62 mA into 1 kΩ. The strong range works in muscle modes only, with up to 30 µC per phase. The constant `STRONG_RANGE_TESTED` keeps it locked in the firmware until the protection has passed the bench plan. Points and complaints keep 30 mA and 3 µC on both boards.
 

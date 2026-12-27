@@ -171,6 +171,11 @@ pub struct Engine {
     state: State,
     why: Why,
     amp_ua: u32,
+    /// The level the person chose and that has really flowed since.
+    goal_ua: u32,
+    /// When the skin last let through too little.
+    short_us: u64,
+    returned_us: u64,
     sense: Sense,
     entered_us: u64,
     /// Therapy time already used, so that a lost contact does not refill it.
@@ -221,6 +226,9 @@ impl Engine {
             state: State::Idle,
             why: Why::Nothing,
             amp_ua: 0,
+            goal_ua: 0,
+            short_us: 0,
+            returned_us: 0,
             sense: Sense { rail_mv: *board.rail_mv().start(), ..Sense::GOOD },
             entered_us: 0,
             used_us: 0,
@@ -298,6 +306,7 @@ impl Engine {
             why: self.why,
             mode: p.mode,
             amp_ua: self.amp_ua,
+            goal_ua: self.goal_ua.max(self.amp_ua),
             max_ua: self.ceiling_ua(),
             strong: self.sense.strong,
             width_us: p.width_us,
@@ -360,7 +369,7 @@ impl Engine {
         self.why = why;
         self.entered_us = now;
         // Every change of state starts again from zero current.
-        self.amp_ua = 0;
+        (self.amp_ua, self.goal_ua) = (0, 0);
         self.good_probes = 0;
         self.bad_pulses = 0;
         self.average = [None; 2];
@@ -483,6 +492,8 @@ impl Engine {
 
     fn lower(&mut self, to_ua: u32) {
         self.amp_ua = self.amp_ua.min(to_ua);
+        // Less is what the person wants: nothing may bring the rest back.
+        self.goal_ua = self.amp_ua;
     }
 
     // ---- person at the device --------------------------------------------
@@ -844,6 +855,9 @@ impl Engine {
         if !pulse.probe && largest + SHORTFALL_FLOOR_UA < pulse.ua && largest * 100 < pulse.ua * (100 - SHORTFALL_PERCENT) {
             let flows = self.amp_ua as u64 * largest as u64 / pulse.ua as u64;
             self.amp_ua = (flows as u32 / STEP_UA * STEP_UA).clamp(STEP_UA, self.amp_ua.max(STEP_UA));
+            self.short_us = now;
+        } else if !pulse.probe && (largest + SHORTFALL_FLOOR_UA >= pulse.ua || largest * 100 >= pulse.ua * (100 - REACHED_PERCENT)) {
+            self.keep_level(pulse, now);
         }
 
         let ohm = |mv: u32| (mv as u64 * 1_000 / s.i_plus_ua.max(1) as u64) as u32;
@@ -879,6 +893,20 @@ impl Engine {
             }
         } else if self.trend.push(average.z16 / 16, pulse, self.total_used_us(now)) {
             self.say(Sound::Settled);
+        }
+    }
+
+    /// The pulse had all its current. Remembers the person's level, or takes one
+    /// slow step back to it after the skin has been too dry for a while. A
+    /// sudden change of contact never gets here: it starts again from zero.
+    fn keep_level(&mut self, pulse: Pulse, now: u64) {
+        if self.amp_ua >= self.goal_ua {
+            if pulse.ua == self.amp_ua {
+                self.goal_ua = self.amp_ua;
+            }
+        } else if self.may_raise(now) && now >= self.short_us + RETURN_CALM_US && now >= self.returned_us + RETURN_STEP_US {
+            self.amp_ua = (self.amp_ua + STEP_UA).min(self.goal_ua).min(self.ceiling_ua());
+            self.returned_us = now;
         }
     }
 

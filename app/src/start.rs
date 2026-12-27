@@ -74,8 +74,8 @@ pub fn Start(app: App) -> impl IntoView {
         <h2>{move || app.t("Докладніше", "Learn more")}</h2>
         <Fold app title=("Навіщо цей прилад", "What the device is for")>
             <p>{move || app.t(
-                "За задумом він діє на точки тіла, як голка в акупунктурі, але струмом і без проколу, а також на м'язи. На кожному імпульсі він вимірює, як тіло відповідає. Сам він може лише зменшити струм або вимкнути його. Збільшує тільки людина.",
-                "The idea is to act on points of the body like an acupuncture needle, but with current and without piercing, and on muscles. On every pulse it measures how the body responds. By itself it can only lower the current or cut it. Only a person can raise it.")}</p>
+                "За задумом він діє на точки тіла, як голка в акупунктурі, але струмом і без проколу, а також на м'язи. На кожному імпульсі він вимірює, як тіло відповідає. Рівень струму вибирає лише людина. Сам прилад може зменшити струм, вимкнути його або повільно повернути до вибраного рівня.",
+                "The idea is to act on points of the body like an acupuncture needle, but with current and without piercing, and on muscles. On every pulse it measures how the body responds. Only a person chooses the level of the current. By itself the device can lower it, cut it, or slowly bring it back to the chosen level.")}</p>
         </Fold>
         <Fold app title=("Чому волога шкіра краще проводить струм", "Why moist skin conducts better")>
         <div class="skin">
