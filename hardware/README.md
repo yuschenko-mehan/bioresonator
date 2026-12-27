@@ -8,11 +8,12 @@
 
 | Файл | Для чого |
 | --- | --- |
-| [`schematic.pdf`](schematic.pdf) | Уся схема, 4 аркуші |
+| [`schematic.pdf`](schematic.pdf) | Уся схема, 5 аркушів |
 | [`images/`](images) | Ті самі аркуші та малюнки розміщення, зручні для телефона |
 | [`bom.csv`](bom.csv) | Перелік усіх деталей з номіналами й корпусами |
 | [`kicad/`](kicad) | Вихідний проєкт для KiCad 9 або новішого |
 | [`simulation/`](simulation) | Симуляція, яка бере з'єднання просто зі схеми, і її результати |
+| [`bench/`](bench/README.md) | План перевірки на макетній платі: що купити, кроки, які осцилограми зняти |
 
 Спершу дивіться [карту пінів](images/1-karta-piniv.png), [що куди підключити](images/2-pidkliuchennia.png), [розміщення](images/3-rozmishchennia.png) і [дрібні деталі](images/4-dribni-detali.png).
 
@@ -92,7 +93,35 @@
 | Фаза «зависла» увімкненою | Вимкнення за 1,1 мс, заряд близько 21 мкКл |
 | Прошивка зупинилася | 24 В зникає за 15–30 мс |
 
-Захист **не замінює** перевірки: пробій одного з транзисторів Q1–Q4 помічає лише прошивка за нерівністю фаз.
+Захист **не бачить** пробою одного з транзисторів Q1–Q4. Раніше тут було написано, що прошивка помітить його за нерівністю струмів фаз. Це було неправильно: струм регулятора лишається рівним, але йде повз електроди. Помітити пробій можна за напругою на навантаженні в обох фазах, і для цього додано аркуш 5.
+
+## Аркуш 5. Самоперевірка та імітація тіла
+
+![Самоперевірка](images/9-skhema-samoperevirka.png)
+
+| Деталі | Для чого |
+| --- | --- |
+| K1 | Реле. Без живлення та до кінця перевірки електроди від'єднано з обох боків, а вихід працює на R50 |
+| R50 | 1 кОм, 1 %: відоме навантаження замість тіла |
+| Q14, R51, R52 | Вмикають реле, коли B6 = 1. Під час старту процесора R52 тримає його вимкненим |
+| Q15, R53 | Не дають увімкнути реле, якщо спрацювала защіпка |
+| D9 | Гасить викид напруги на котушці |
+
+Перед сеансом прилад подає на R50 імпульс 1 мА, потім кілька по 5 мА, і звіряє струм та напругу в обох фазах. Лише тоді B6 вмикає реле. Під час сеансу перевірка повторюється. Це вміє прошивка від версії 0.6.0.
+
+Симуляція самоперевірки, 5 мА на R50:
+
+| Стан | Регулятор, фази «+» / «−» | Напруга на R50, «+» / «−» |
+| --- | --- | --- |
+| Справний | 5,0 / 5,0 мА | +5,1 / −5,1 В |
+| Пробито Q1 | 5,0 / 5,0 мА | +5,1 / −0,7 В |
+| Пробито Q2 | 5,0 / 5,0 мА | 0 / −5,1 В |
+| Пробито Q3 | 5,0 / 5,0 мА | +5,1 / −0,2 В |
+| Пробито Q4 | 5,0 / 5,0 мА | +0,2 / −5,1 В |
+
+**Імітація тіла.** Якщо реле не вмикати, прилад виконує будь-який режим на R50: струм справжній, але людини в колі немає. R50 є простим резистором і не повторює ємності шкіри. Модель шкіри з конденсатором описано в [плані стенда](bench/README.md).
+
+Самоперевірка не бачить обриву кабелю, поганого електрода чи залиплих контактів реле. Обрив і поганий контакт прошивка шукає окремо, після ввімкнення реле.
 
 ## Розміщення
 
@@ -102,14 +131,14 @@
 - Плата 100 × 100 мм. Деталі виміру стоять біля пінів A0–A4, щоб дроти були короткими.
 - Модуль 24 В стоїть у нижньому куті, найдалі від виміру. Обидва MT3608 ставити на штирі, бо під ними є контакти деталей з переднього боку.
 - **Доріжок ще немає.** Файл плати показує лише місця деталей і потрібні з'єднання, замовляти його рано.
-- Розміри WeAct узято з креслення виробника. Розміри дисплея, MT3608, JDY-23, енкодера, гнізда і порядок контактів JDY-23 приблизні: зміряйте куплені модулі.
+- Розміри WeAct узято з креслення виробника. Розміри дисплея, MT3608, JDY-23, енкодера, гнізда, порядок контактів JDY-23 і ніжки реле приблизні: зміряйте куплені модулі.
 - Захищені батареї довші за звичайні. Перевірте, чи ваша входить у тримач.
 
 ## Порядок складання
 
 1. Виставити 5,0 В і 24,0 В на модулях MT3608 мультиметром, нічого до них не під'єднуючи.
-2. Зібрати аркуші 3 і 4 на макетній платі з навантаженням 500 Ом і 1 кОм.
-3. Осцилографом перевірити струм на R25, однаковість фаз і відсутність постійної складової.
+2. Зібрати аркуші 3–5 на макетній платі з навантаженням 500 Ом і 1 кОм. Докладно: [план стенда](bench/README.md).
+3. Осцилографом перевірити струм і однаковість площ фаз на самому навантаженні, а не лише на R25.
 4. Викликати кожну аварію: замкнути Q5 (колектор з емітером), подати 3,3 В на вхід фази, зупинити прошивку. Щоразу 24 В має зникнути.
 5. Лише після цього проводити доріжки й замовляти плату.
 
@@ -118,8 +147,8 @@
 ## Що можна вдосконалити
 
 - Провести доріжки в [`kicad/`](kicad): суцільний шар мінуса, короткі лінії виміру, 24 В подалі від них.
-- Зібрати аркуші 3 і 4 на стенді та поділитися осцилограмами. Поки є лише симуляція.
-- Зробити апаратний контроль пробою Q1–Q4. Зараз його помічає тільки прошивка.
+- Зібрати аркуші 3–5 за [планом стенда](bench/README.md) та поділитися осцилограмами. Поки є лише симуляція.
+- Зробити контроль пробою Q1–Q4, що працює постійно й без прошивки. Зараз його шукає самоперевірка.
 - Уточнити розміри дисплея, MT3608, JDY-23, енкодера і гнізда за справжніми модулями.
 
 Після зміни схеми перевірте її в KiCad (ERC без помилок) і запустіть [`simulation/simulate.py`](simulation/simulate.py). Зміни, які підвищують струм або послаблюють захист, потребують вимірів, а не лише симуляції.
@@ -136,11 +165,12 @@ The drawings are labelled in Ukrainian. Units: `к` = kΩ, `М` = MΩ, `Ом` = 
 
 | File | What it is for |
 | --- | --- |
-| [`schematic.pdf`](schematic.pdf) | The whole schematic, 4 sheets |
+| [`schematic.pdf`](schematic.pdf) | The whole schematic, 5 sheets |
 | [`images/`](images) | The same sheets and the placement drawings, easy to read on a phone |
 | [`bom.csv`](bom.csv) | Every part with its value and footprint |
 | [`kicad/`](kicad) | Source project for KiCad 9 or later |
 | [`simulation/`](simulation) | A simulation that takes its connections straight from the schematic, and its results |
+| [`bench/`](bench/README.md#bench-test-of-the-output-and-protection) | Breadboard test plan: what to buy, the steps, which waveforms to capture |
 
 Start with the [pin map](images/1-karta-piniv.png), [what connects where](images/2-pidkliuchennia.png), the [placement](images/3-rozmishchennia.png) and the [small parts](images/4-dribni-detali.png).
 
@@ -212,21 +242,47 @@ Simulated faults, 500 Ω load (1 kΩ for the stopped firmware):
 | A phase stuck on | Off in 1.1 ms, about 21 µC of charge |
 | Firmware stopped | 24 V is gone in 15–30 ms |
 
-The protection does **not** replace testing: a short in one of Q1–Q4 is noticed only by the firmware, from unequal phases.
+The protection **cannot see** a short in one of Q1–Q4. This page used to say that the firmware would notice it from unequal phase currents. That was wrong: the regulator current stays equal but bypasses the electrodes. The short shows up in the load voltage of both phases, which is what sheet 5 is for.
+
+## Sheet 5. Self-check and body imitation
+
+| Parts | What they are for |
+| --- | --- |
+| K1 | Relay. Without power, and until the check has passed, the electrodes are disconnected on both sides and the output works into R50 |
+| R50 | 1 kΩ, 1%: a known load instead of a body |
+| Q14, R51, R52 | Switch the relay on when B6 = 1. R52 keeps it off while the processor starts |
+| Q15, R53 | Keep the relay off once the latch has tripped |
+| D9 | Absorbs the voltage kick of the coil |
+
+Before a session the device sends a 1 mA pulse into R50, then several at 5 mA, and checks the current and the voltage in both phases. Only then does B6 switch the relay on. The check is repeated during the session. This needs firmware 0.6.0 or later.
+
+Simulated self-check, 5 mA into R50:
+
+| Condition | Regulator, "+" / "−" phase | Voltage on R50, "+" / "−" |
+| --- | --- | --- |
+| Healthy | 5.0 / 5.0 mA | +5.1 / −5.1 V |
+| Q1 shorted | 5.0 / 5.0 mA | +5.1 / −0.7 V |
+| Q2 shorted | 5.0 / 5.0 mA | 0 / −5.1 V |
+| Q3 shorted | 5.0 / 5.0 mA | +5.1 / −0.2 V |
+| Q4 shorted | 5.0 / 5.0 mA | +0.2 / −5.1 V |
+
+**Body imitation.** With the relay left off, the device runs any mode into R50: the current is real, but no person is in the circuit. R50 is a plain resistor and does not reproduce skin capacitance. A skin model with a capacitor is described in the [bench plan](bench/README.md#2-loads).
+
+The self-check cannot see a broken cable, a bad electrode or welded relay contacts. The firmware looks for an open circuit and poor contact separately, after the relay switches on.
 
 ## Placement
 
 - 100 × 100 mm board. The measuring parts sit next to pins A0–A4 to keep the connections short.
 - The 24 V module is in the lower corner, farthest from the measurement. Mount both MT3608 on header pins, because contacts of front-side parts lie under them.
 - **There are no tracks yet.** The board file shows only where parts go and what must be connected. Do not order it.
-- The WeAct dimensions come from the vendor drawing. The display, MT3608, JDY-23, encoder and jack dimensions, and the JDY-23 pin order, are approximate: measure the modules you bought.
+- The WeAct dimensions come from the vendor drawing. The display, MT3608, JDY-23, encoder and jack dimensions, the JDY-23 pin order and the relay pins are approximate: measure the modules you bought.
 - Protected cells are longer than bare ones. Check that yours fits the holder.
 
 ## Assembly order
 
 1. Set 5.0 V and 24.0 V on the MT3608 modules with a multimeter, with nothing connected to them.
-2. Build sheets 3 and 4 on a breadboard with 500 Ω and 1 kΩ loads.
-3. With an oscilloscope check the current on R25, that the phases are equal and that there is no direct component.
+2. Build sheets 3–5 on a breadboard with 500 Ω and 1 kΩ loads. Details: [bench plan](bench/README.md#bench-test-of-the-output-and-protection).
+3. With an oscilloscope check the current and that the phase areas are equal on the load itself, not only on R25.
 4. Cause every fault: short Q5 (collector to emitter), feed 3.3 V into a phase input, stop the firmware. The 24 V must disappear each time.
 5. Only then route the tracks and order the board.
 
@@ -235,8 +291,8 @@ The protection does **not** replace testing: a short in one of Q1–Q4 is notice
 ## What can be improved
 
 - Route the tracks in [`kicad/`](kicad): a solid ground plane, short measuring lines, 24 V kept away from them.
-- Build sheets 3 and 4 on a bench and share oscilloscope captures. So far there is only a simulation.
-- Add hardware detection of a short in Q1–Q4. Only the firmware notices it now.
+- Build sheets 3–5 following the [bench plan](bench/README.md#bench-test-of-the-output-and-protection) and share oscilloscope captures. So far there is only a simulation.
+- Detect a short in Q1–Q4 continuously and without firmware. For now the self-check looks for it.
 - Correct the display, MT3608, JDY-23, encoder and jack dimensions from real modules.
 
 After changing the schematic, check it in KiCad (ERC with no errors) and run [`simulation/simulate.py`](simulation/simulate.py). Changes that raise the current or weaken the protection need measurements, not just a simulation.
