@@ -15,6 +15,8 @@
 
 Електростимулятор, який слухає тіло. За задумом автора він діє на точки, як голка в акупунктурі, але струмом і без проколу, а на кожному імпульсі вимірює відповідь тіла.
 
+**[Відкрити демо в браузері](https://yuschenko-mehan.github.io/bioresonator/):** модель приладу на уявній шкірі, карта точок. Нічого встановлювати не треба.
+
 **[Завантажити готові файли](downloads/README.md):** Android-застосунок, прошивка, вебверсія.
 
 **М'язи.** Прилад має діяти й на м'язи: це міостимуляція. Струм збуджує [рухові нервові волокна](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) під електродом, а нерв змушує м'яз скоротитися. Для цього є сім режимів: поштовхи, витривалість, сила й навчання руху за звуковим сигналом. На тілі це ще не перевірено. Докладніше в [поясненнях](docs/poiasnennia.uk.md#міостимуляція).
@@ -80,6 +82,8 @@
 ## English
 
 An electrical stimulator that listens to the body. The author's idea is to act on points like an acupuncture needle, but with current and without piercing, and to measure the body's response on every pulse.
+
+**[Open the demo in a browser](https://yuschenko-mehan.github.io/bioresonator/):** the device on simulated skin and the point map. Nothing to install.
 
 **[Download the built files](downloads/README.md):** Android app, firmware, web version.
 
