@@ -1,6 +1,6 @@
 //! Buttons, encoder, piezo and LED, polled once per millisecond.
 use crate::board;
-use bioreso_core::{Button, Sound};
+use bioreso_core::{sound::Note, Button, Sound};
 use embassy_stm32::{
     gpio::{Input, Level, Output, OutputType, Pull, Speed},
     peripherals::{TIM2, TIM4},
@@ -47,7 +47,11 @@ pub struct Panel {
     qei: Qei<'static, TIM2>,
     seen: i16,
     piezo: SimplePwm<'static, TIM4>,
+    /// The note being played, and the ones after it.
     left_ms: u16,
+    rest: &'static [Note],
+    rank: u8,
+    percent: u8,
     led: Output<'static>,
 }
 
@@ -67,6 +71,9 @@ impl Panel {
             seen: 0,
             piezo: SimplePwm::new(p.piezo_tim, None, None, None, Some(pin), hz(4_000), CountingMode::EdgeAlignedUp),
             left_ms: 0,
+            rest: &[],
+            rank: 0,
+            percent: 0,
             led: Output::new(p.led, Level::Low, Speed::Low),
         }
     }
@@ -89,29 +96,39 @@ impl Panel {
         clicks.clamp(-8, 8) as i8
     }
 
-    /// Once per millisecond. A tone is never interrupted by a click.
+    /// Once per millisecond. A sound never cuts off a more important one.
     pub fn sound(&mut self, new: Option<Sound>, output_on: bool) {
         self.led.set_level(if output_on { Level::High } else { Level::Low });
-        self.left_ms = self.left_ms.saturating_sub(1);
-        let busy = self.left_ms > 0;
-        let (freq, ms, percent) = match new {
-            Some(Sound::Click { volume }) if !busy => (4_000, 1, 5 + volume as u32 * 45 / 100),
-            Some(Sound::Key) => (3_000, 15, 30),
-            Some(Sound::Settled) => (2_600, 400, 50),
-            Some(Sound::End) => (1_800, 500, 50),
-            Some(Sound::Alarm) => (3_600, 900, 50),
-            _ => {
-                if !busy {
-                    self.piezo.channel(Channel::Ch4).disable();
-                }
-                return;
-            }
-        };
-        self.piezo.set_frequency(hz(freq));
+        let playing = self.left_ms > 0 || !self.rest.is_empty();
+        if let Some(s) = new.filter(|s| !playing || s.rank() >= self.rank && s.rank() > 0) {
+            self.rank = s.rank();
+            self.rest = s.notes();
+            self.left_ms = 0;
+            // Clicks follow the current; tones are always equally loud.
+            self.percent = match s {
+                Sound::Click { volume } => 5 + volume.min(100) * 45 / 100,
+                Sound::Key => 30,
+                _ => 50,
+            };
+        } else {
+            self.left_ms = self.left_ms.saturating_sub(1);
+        }
+        if self.left_ms > 0 {
+            return;
+        }
+        let mut next = None;
+        if let Some((note, rest)) = self.rest.split_first() {
+            (self.left_ms, self.rest, next) = (note.ms, rest, (note.hz > 0).then_some(note.hz));
+        }
+        if let Some(f) = next {
+            self.piezo.set_frequency(hz(f as u32));
+        }
         let mut ch = self.piezo.channel(Channel::Ch4);
-        ch.set_duty_cycle_percent(percent.min(50) as u8);
-        ch.enable();
-        // One more, because the countdown runs before the check.
-        self.left_ms = ms + 1;
+        if next.is_some() {
+            ch.set_duty_cycle_percent(self.percent);
+            ch.enable();
+        } else {
+            ch.disable();
+        }
     }
 }

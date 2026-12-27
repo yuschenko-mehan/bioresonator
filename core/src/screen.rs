@@ -3,7 +3,7 @@
 //! The microcontroller has 32 KB of RAM and a full frame needs 150 KB, so the
 //! screen is split into zones and only a zone whose content changed is sent.
 //! The app runs the very same code on a canvas.
-use crate::{engine::*, limits::*, protocol::*, Lang, Mode};
+use crate::{engine::*, limits::*, protocol::*, Lang, Mode, Volume};
 use core::fmt::Write;
 use embedded_graphics::{
     pixelcolor::Rgb565,
@@ -69,7 +69,7 @@ impl Engine {
                 1 => s.now.width_us = step(s.now.width_us, 10, MIN_WIDTH_US, MAX_WIDTH_US),
                 2 if !s.now.mode.rate_is_fixed() => s.now.hz = step(s.now.hz, 5, MIN_HZ, MAX_HZ),
                 2 => {}
-                3 => if clicks % 2 != 0 { s.sound = !s.sound },
+                3 => s.sound = s.sound.shifted(clicks),
                 _ => if clicks % 2 != 0 { s.lang = s.lang.other() },
             }),
         }
@@ -113,8 +113,8 @@ struct Shown {
     top: (State, u8, u16),
     middle: (Mode, u32, u32, u16, u16, u8),
     side: (Option<u32>, Option<u32>, bool),
-    bottom: (Why, State),
-    sound: bool,
+    bottom: (Why, State, bool),
+    sound: Volume,
 }
 
 /// Resistance chart: a sweep, like a bedside monitor, so each new point costs
@@ -144,7 +144,7 @@ impl Screen {
             top: (s.state, s.battery / 5, s.left_s),
             middle: (s.mode, s.amp_ua, s.max_ua, s.width_us, s.hz, s.minutes),
             side: (s.z_ohm.map(round), s.rs_ohm.map(round), s.settled),
-            bottom: (s.why, s.state),
+            bottom: (s.why, s.state, s.rest),
             sound: s.sound,
         };
         let old = self.shown;
@@ -296,19 +296,27 @@ fn resting<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D
         }
         _ => {}
     }
-    text(d, &LARGE, s.mode.code(), 160, 66, Mid, CORAL)?;
+    text(d, &BODY, l.group(s.mode.group()), 160, 43, Mid, DIM)?;
+    text(d, &LARGE, s.mode.code(), 160, 68, Mid, CORAL)?;
     text(d, &HEAD, l.mode(s.mode), 160, 98, Mid, INK)?;
     let mut t = heapless::String::<48>::new();
     let us = l.pick("мкс", "us");
-    let _ = if s.mode.rate_is_fixed() {
-        write!(t, "{} {us}   30-120 {}   {} {}", s.width_us, l.pick("Гц", "Hz"), s.minutes, l.pick("хв", "min"))
-    } else {
-        write!(t, "{} {us}   {} {}   {} {}", s.width_us, s.hz, l.pick("Гц", "Hz"), s.minutes, l.pick("хв", "min"))
-    };
+    let _ = write!(t, "{} {us}   {}   {} {}", s.width_us, rate(s), s.minutes, l.pick("хв", "min"));
     text(d, &BODY, &t, 160, 128, Mid, DIM)?;
     text(d, &BODY, l.why(s.why), 160, 164, Mid, INK)?;
     fill(d, 0, 200, WIDTH, 40, CORAL)?;
     text(d, &HEAD, l.pick("Ручка: старт", "Knob: start"), 160, 220, Mid, BG)
+}
+
+/// "80 Hz", or both ends where the program changes the rate itself.
+fn rate(s: &Status) -> heapless::String<16> {
+    let mut t = heapless::String::new();
+    let hz = s.lang.pick("Гц", "Hz");
+    let _ = match s.mode.rates(s.hz) {
+        (lo, hi) if lo == hi => write!(t, "{lo} {hz}"),
+        (lo, hi) => write!(t, "{lo}-{hi} {hz}"),
+    };
+    t
 }
 
 fn current<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D::Error> {
@@ -357,6 +365,8 @@ fn footer<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D:
         s.lang.why(s.why)
     } else if s.state == State::Probing {
         s.lang.pick("Притисніть електроди", "Press the electrodes")
+    } else if s.rest {
+        s.lang.pick("Пауза. Кнопка: стоп", "Rest. Any button: stop")
     } else {
         s.lang.pick("Кнопка: стоп", "Any button: stop")
     };
@@ -378,9 +388,8 @@ fn menu<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status, row: u8, editing: 
         let (name, _) = match i {
             0 => (l.pick("Час сеансу", "Session time"), write!(t, "{} {}", s.minutes, l.pick("хв", "min"))),
             1 => (l.pick("Довжина фази", "Phase width"), write!(t, "{} {}", s.width_us, l.pick("мкс", "us"))),
-            2 if s.mode.rate_is_fixed() => (l.pick("Частота", "Frequency"), write!(t, "30-120 {}", l.pick("Гц", "Hz"))),
-            2 => (l.pick("Частота", "Frequency"), write!(t, "{} {}", s.hz, l.pick("Гц", "Hz"))),
-            3 => (l.pick("Звук", "Sound"), write!(t, "{}", if s.sound { l.pick("так", "on") } else { l.pick("ні", "off") })),
+            2 => (l.pick("Частота", "Frequency"), t.push_str(&rate(s)).map_err(|_| core::fmt::Error)),
+            3 => (l.pick("Звук", "Sound"), write!(t, "{}", l.volume(s.sound))),
             _ => (l.pick("Мова", "Language"), write!(t, "{}", l.pick("Українська", "English"))),
         };
         text(d, &HEAD, name, 12, y + 16, Left, ink)?;
@@ -412,6 +421,10 @@ mod tests {
             }
             for m in Mode::ALL {
                 fits(&HEAD, l.mode(m), 312);
+                fits(&BODY, l.group(m.group()), 312);
+            }
+            for v in Volume::ALL {
+                fits(&HEAD, l.volume(v), 200);
             }
             for w in l.warnings() {
                 fits(&BODY, w, 286);

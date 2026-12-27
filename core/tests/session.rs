@@ -64,7 +64,7 @@ fn session_starts_at_zero_and_only_the_person_raises_it() {
     assert_eq!(r.amp(), 0);
     assert!(r.pulses.iter().all(|(_, p)| p.is_probe() && p.ua() == PROBE_UA));
     for _ in 0..100 {
-        r.e.rotate(1);
+        r.e.rotate(1, r.now);
     }
     assert_eq!(r.amp(), 30_000);
     r.run(1.0);
@@ -84,7 +84,7 @@ fn charge_ceiling_holds_for_every_width() {
 fn pulse_rate_is_what_was_set() {
     let mut r = Rig::running();
     for _ in 0..10 {
-        r.e.rotate(1);
+        r.e.rotate(1, r.now);
     }
     r.run(1.0);
     r.pulses.clear();
@@ -97,7 +97,7 @@ fn pulse_rate_is_what_was_set() {
 fn lifting_an_electrode_drops_the_current_and_it_does_not_come_back() {
     let mut r = Rig::running();
     for _ in 0..12 {
-        r.e.rotate(1);
+        r.e.rotate(1, r.now);
     }
     r.run(1.0);
     r.skin.contact = 0.0;
@@ -115,7 +115,7 @@ fn lifting_an_electrode_drops_the_current_and_it_does_not_come_back() {
 fn abrupt_change_and_touching_electrodes_drop_the_current() {
     let mut r = Rig::running();
     for _ in 0..8 {
-        r.e.rotate(1);
+        r.e.rotate(1, r.now);
     }
     r.run(2.0);
     r.skin.contact = 0.2;
@@ -123,7 +123,7 @@ fn abrupt_change_and_touching_electrodes_drop_the_current() {
     assert_eq!((r.why(), r.amp()), (Why::Jump, 0));
 
     let mut r = Rig::running();
-    r.e.rotate(8);
+    r.e.rotate(8, r.now);
     r.run(1.0);
     r.skin.touching = true;
     r.run(0.1);
@@ -134,7 +134,7 @@ fn abrupt_change_and_touching_electrodes_drop_the_current() {
 fn every_button_stops() {
     for b in [Button::Menu, Button::Back, Button::Ok] {
         let mut r = Rig::running();
-        r.e.rotate(4);
+        r.e.rotate(4, r.now);
         r.e.button(b, r.now);
         r.pulses.clear();
         r.run(2.0);
@@ -152,7 +152,7 @@ fn faults_latch() {
     ];
     for (spoil, why) in cases {
         let mut r = Rig::running();
-        r.e.rotate(8);
+        r.e.rotate(8, r.now);
         r.run(0.5);
         r.spoil = spoil;
         r.run(0.2);
@@ -259,7 +259,7 @@ fn time_limit_ends_the_session_and_lost_contact_does_not_refill_it() {
 #[test]
 fn settling_is_noticed_once() {
     let mut r = Rig::running();
-    r.e.rotate(10);
+    r.e.rotate(10, r.now);
     let mut heard = 0;
     for _ in 0..500 {
         r.run(1.0);
@@ -275,7 +275,7 @@ fn bursts_rest_between_contractions() {
     r.cmd("SET_MODE:M2").unwrap();
     r.e.button(Button::Ok, r.now);
     r.run(1.0);
-    r.e.rotate(10);
+    r.e.rotate(10, r.now);
     r.run(24.0);
     assert_eq!((r.e.state(), r.amp()), (State::Running, 5_000));
     assert!(r.pulses.iter().any(|(_, p)| p.ua() == 5_000));
@@ -297,7 +297,7 @@ fn bursts_rest_between_contractions() {
 fn commands_round_trip_and_junk_is_refused() {
     let all = [
         Command::Ping, Command::GetStatus, Command::Start, Command::Stop, Command::SetAmp(5_500), Command::SetMode(Mode::M3),
-        Command::SetWidth(150), Command::SetFreq(77), Command::SetTime(20), Command::SetSound(false), Command::SetLang(Lang::En),
+        Command::SetWidth(150), Command::SetFreq(77), Command::SetTime(20), Command::SetSound(Volume::NoClicks), Command::SetSound(Volume::AlarmsOnly), Command::SetLang(Lang::En),
         Command::SaveProfile(3), Command::LoadProfile(1),
     ];
     for c in all {
@@ -305,7 +305,7 @@ fn commands_round_trip_and_junk_is_refused() {
         assert!(c.encode().len() < 20, "fits one Bluetooth packet");
     }
     for junk in ["", "START:1", "SET_AMP", "SET_AMP:", "SET_AMP:-1", "SET_AMP:30.1", "SET_AMP:300", "SET_AMP:1e1", "SET_AMP:5.55", "SET_AMP:+5",
-        "SET_WIDTH:49", "SET_WIDTH:301", "SET_FREQ:9", "SET_FREQ:151", "SET_TIME:0", "SET_TIME:21", "SET_MODE:M4", "SAVE_PROFILE:0", "LOAD_PROFILE:4", "start"] {
+        "SET_WIDTH:49", "SET_WIDTH:301", "SET_FREQ:9", "SET_FREQ:151", "SET_TIME:0", "SET_TIME:21", "SET_MODE:M4", "SET_MODE:E6", "SET_SOUND:3", "SET_SOUND:", "SAVE_PROFILE:0", "LOAD_PROFILE:4", "start"] {
         assert_eq!(Command::parse(junk), Err(CommandError::Bad), "{junk}");
     }
     assert_eq!(Command::parse("SET_WAVE:sine_50Hz"), Err(CommandError::Unsupported));
@@ -314,7 +314,7 @@ fn commands_round_trip_and_junk_is_refused() {
 #[test]
 fn status_round_trips_and_half_a_status_is_refused() {
     let mut r = Rig::running();
-    r.e.rotate(11);
+    r.e.rotate(11, r.now);
     r.run(1.0);
     for w in Why::ALL {
         let s = Status { why: *w, ..r.e.status(r.now) };
@@ -336,8 +336,24 @@ fn line_reader_survives_pieces_and_floods() {
 }
 
 #[test]
+fn settings_from_before_the_new_modes_still_load() {
+    // Written by 0.1.0: modes were numbered S1, M1, M2, M3, and sound was one bit.
+    for (number, mode) in [(0, Mode::S1), (1, Mode::M1), (2, Mode::M2), (3, Mode::M3)] {
+        assert_eq!((mode as u8, Mode::stored(number)), (number, Some(mode)));
+    }
+    let mut b = Settings::default().pack();
+    assert_eq!(b[1], 0b10, "sound on, Ukrainian, as before");
+    for m in Mode::ALL {
+        let s = Settings { now: settings::Profile::preset(m), ..Settings::default() };
+        b = s.pack();
+        assert_eq!(Settings::unpack(&b), Some(s), "{m:?}");
+    }
+    assert_eq!(Mode::stored(10), None);
+}
+
+#[test]
 fn settings_round_trip_and_damage_is_noticed() {
-    let mut s = Settings { lang: Lang::En, sound: false, last_ua: 7_500, ..Settings::default() };
+    let mut s = Settings { lang: Lang::En, sound: Volume::NoClicks, last_ua: 7_500, ..Settings::default() };
     s.slots[2].hz = 33;
     let b = s.pack();
     assert_eq!(Settings::unpack(&b), Some(s));
@@ -363,11 +379,11 @@ fn dac_never_exceeds_the_request() {
 fn setting_never_waits_above_the_current_that_flows() {
     let mut r = Rig::running();
     r.skin = Skin::with(0.3, 0.1); // dry and loose: 24 V cannot push 30 mA here
-    r.e.rotate(10);
+    r.e.rotate(10, r.now);
     r.run(3.0);
     let mut last = r.amp();
     for _ in 0..40 {
-        r.e.rotate(1);
+        r.e.rotate(1, r.now);
         r.run(0.5);
         last = r.amp();
     }
@@ -377,4 +393,154 @@ fn setting_never_waits_above_the_current_that_flows() {
     r.skin.contact = 0.5; // contact improves a little, nobody touches the knob
     r.run(1.0);
     assert!(r.amp() <= set, "the current must not rise by itself");
+}
+
+/// Runs and collects every sound with its time in milliseconds.
+fn listen(r: &mut Rig, seconds: f32) -> Vec<(u64, Sound)> {
+    let mut heard = vec![];
+    for _ in 0..(seconds * 1e3) as u32 {
+        r.run(0.001);
+        if let Some(s) = r.e.take_sound() {
+            heard.push((r.now / 1_000, s));
+        }
+    }
+    heard
+}
+
+fn in_mode(mode: Mode) -> Rig {
+    let mut r = Rig::ready();
+    r.cmd(&Command::SetMode(mode).encode()).unwrap();
+    r.e.button(Button::Ok, r.now);
+    r.run(1.5);
+    assert_eq!(r.e.state(), State::Running, "{mode:?}");
+    r
+}
+
+#[test]
+fn every_mode_keeps_the_limits_and_finishes_its_session() {
+    for m in Mode::ALL {
+        let mut r = in_mode(m);
+        r.e.rotate(100, r.now);
+        r.run(130.0);
+        assert_eq!(r.e.state(), State::Running, "{m:?}: {:?}", r.why());
+        let s = r.e.status(r.now);
+        let real: Vec<_> = r.pulses.iter().filter(|(_, p)| !p.is_probe()).collect();
+        assert!(!real.is_empty());
+        assert!(real.iter().all(|(_, p)| p.ua() <= ceiling_ua(s.width_us) && p.ua() * p.width_us() as u32 / 1_000 <= MAX_PHASE_NC));
+        assert!(r.pulses.windows(2).all(|w| w[1].0 - w[0].0 >= 1_000_000 / MAX_HZ as u64 * 3 / 4), "{m:?}");
+        // Contact is checked at least every 0.1 s, whatever the program does.
+        assert!(r.pulses.windows(2).all(|w| w[1].0 - w[0].0 <= 102_000), "{m:?}");
+    }
+}
+
+#[test]
+fn slow_modes_keep_their_rate_and_watch_the_contact_in_between() {
+    let mut r = in_mode(Mode::E1);
+    r.e.rotate(10, r.now);
+    r.pulses.clear();
+    r.run(20.0);
+    let real = r.pulses.iter().filter(|(_, p)| !p.is_probe()).count();
+    assert!((19..=21).contains(&real), "{real} twitches in 20 s");
+    r.skin.contact = 0.0;
+    r.run(0.12);
+    assert_eq!((r.e.state(), r.why(), r.amp()), (State::Probing, Why::NoContact, 0));
+
+    // An abrupt change is noticed by the test pulses too.
+    let mut r = in_mode(Mode::E1);
+    r.e.rotate(10, r.now);
+    r.run(2.35);
+    r.skin.contact = 0.2;
+    r.run(0.12);
+    assert_eq!((r.why(), r.amp()), (Why::Jump, 0));
+}
+
+#[test]
+fn dense_and_disperse_take_turns() {
+    let mut r = in_mode(Mode::P1);
+    r.e.rotate(10, r.now);
+    let from = r.now;
+    r.pulses.clear();
+    r.run(6.0);
+    let count = |a: u64, b: u64| r.pulses.iter().filter(|(t, p)| !p.is_probe() && (a..b).contains(&((t - from) / 1_000))).count();
+    assert!((5..=7).contains(&count(0, 3_000)), "{}", count(0, 3_000));
+    assert!((290..=305).contains(&count(3_000, 6_000)), "{}", count(3_000, 6_000));
+}
+
+#[test]
+fn a_resting_muscle_cannot_be_given_more_current() {
+    let mut r = in_mode(Mode::E3);
+    r.run(15.0); // into the rest, but with no current set there is no rest
+    assert!(!r.e.status(r.now).rest);
+    r.e.rotate(10, r.now); // starts a contraction right away
+    r.run(5.0);
+    assert!(r.pulses.last().unwrap().1.ua() == 5_000);
+    r.run(4.0); // fading
+    r.e.rotate(4, r.now);
+    assert_eq!(r.amp(), 5_000);
+    r.run(3.0); // resting
+    assert!(r.e.status(r.now).rest);
+    r.e.rotate(4, r.now);
+    assert_eq!(r.cmd("SET_AMP:5.5"), Err(CommandError::Resting));
+    r.cmd("SET_AMP:4.0").unwrap(); // less is always allowed
+    r.run(0.5);
+    assert_eq!(r.amp(), 4_000);
+    r.cmd("STOP").unwrap();
+    assert_eq!(r.e.state(), State::Idle);
+}
+
+#[test]
+fn a_cue_comes_before_each_contraction_and_a_rest_after_it() {
+    let mut r = in_mode(Mode::E5);
+    assert!(!listen(&mut r, 20.0).iter().any(|(_, s)| matches!(s, Sound::Cue | Sound::Rest)), "no current, nothing to announce");
+    r.e.rotate(8, r.now);
+    let from = r.now / 1_000;
+    let heard: Vec<_> = listen(&mut r, 40.0).into_iter().filter(|(_, s)| s.rank() == 2).map(|(t, s)| ((t - from).div_ceil(100), s)).collect();
+    assert_eq!(heard, [(60, Sound::Rest), (170, Sound::Cue), (240, Sound::Rest), (350, Sound::Cue)]);
+
+    let mut r = in_mode(Mode::E2);
+    r.e.rotate(8, r.now);
+    assert!(!listen(&mut r, 20.0).iter().any(|(_, s)| matches!(s, Sound::Cue | Sound::Rest)), "2 s of rest are too short to announce");
+}
+
+#[test]
+fn sounds_tell_the_course_of_a_session() {
+    let mut r = Rig::ready();
+    r.cmd("SET_TIME:2").unwrap();
+    r.e.button(Button::Ok, r.now);
+    let heard: Vec<_> = listen(&mut r, 122.0).into_iter().map(|(_, s)| s).collect();
+    assert_eq!(heard, [Sound::Key, Sound::Ready, Sound::LastMinute, Sound::End]);
+
+    let mut r = Rig::running();
+    r.e.take_sound();
+    r.skin.contact = 0.0;
+    r.sense.battery_mv = BATT_LOW_MV - 50;
+    let heard: Vec<_> = listen(&mut r, 5.0).into_iter().map(|(_, s)| s).collect();
+    assert_eq!(heard, [Sound::BatteryLow, Sound::ContactLost]);
+}
+
+#[test]
+fn alarms_sound_even_when_everything_else_is_silent() {
+    for (volume, clicks, signals) in [(1, true, true), (2, false, true), (0, false, false)] {
+        let mut r = Rig::ready();
+        r.cmd(&format!("SET_SOUND:{volume}")).unwrap();
+        r.e.button(Button::Ok, r.now);
+        let heard = listen(&mut r, 1.5);
+        assert_eq!(heard.iter().any(|(_, s)| *s == Sound::Ready), signals);
+        r.e.rotate(8, r.now);
+        assert_eq!(listen(&mut r, 1.0).iter().any(|(_, s)| matches!(s, Sound::Click { .. })), clicks);
+        r.skin.contact = 0.0;
+        assert!(listen(&mut r, 1.0).iter().any(|(_, s)| *s == Sound::ContactLost));
+        r.sense.trip = true;
+        assert_eq!(listen(&mut r, 0.1).last().map(|(_, s)| *s), Some(Sound::Alarm));
+    }
+}
+
+#[test]
+fn the_longest_status_fits_one_line() {
+    let s = Status {
+        state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
+        z_ohm: Some(9_999_999), rs_ohm: Some(9_999_999), battery: 100, left_s: 1_200, minutes: 20, settled: true,
+        sound: Volume::NoClicks, lang: Lang::Uk, rest: true,
+    };
+    assert_eq!(Status::parse(&s.encode()), Some(s), "{} bytes", s.encode().len());
 }

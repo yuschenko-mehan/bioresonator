@@ -1,5 +1,5 @@
 //! What survives a power cycle, packed into one 32-byte flash record.
-use crate::{limits::*, Lang, Mode};
+use crate::{limits::*, Lang, Mode, Volume};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Profile {
@@ -17,7 +17,7 @@ impl Profile {
 
     pub fn is_valid(&self) -> bool {
         (MIN_WIDTH_US..=MAX_WIDTH_US).contains(&self.width_us)
-            && (MIN_HZ..=MAX_HZ).contains(&self.hz)
+            && (if self.mode.rate_is_fixed() { SLOWEST_HZ } else { MIN_HZ }..=MAX_HZ).contains(&self.hz)
             && (MIN_MINUTES..=MAX_MINUTES).contains(&self.minutes)
     }
 
@@ -28,7 +28,7 @@ impl Profile {
 
     fn unpack(b: &[u8]) -> Option<Profile> {
         let p = Profile {
-            mode: *Mode::ALL.get(b[0] as usize)?,
+            mode: Mode::stored(b[0])?,
             width_us: u16::from_le_bytes([b[1], b[2]]),
             hz: u16::from_le_bytes([b[3], b[4]]),
             minutes: b[5],
@@ -40,7 +40,7 @@ impl Profile {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Settings {
     pub lang: Lang,
-    pub sound: bool,
+    pub sound: Volume,
     pub now: Profile,
     pub slots: [Profile; 3],
     /// Shown as a reminder only. Every session still starts from zero.
@@ -51,7 +51,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             lang: Lang::Uk,
-            sound: true,
+            sound: Volume::Everything,
             now: Profile::preset(Mode::S1),
             slots: [Profile::preset(Mode::S1), Profile::preset(Mode::M1), Profile::preset(Mode::M2)],
             last_ua: 0,
@@ -86,7 +86,7 @@ impl Settings {
         let last_ua = u16::from_le_bytes([b[2], b[3]]);
         Some(Settings {
             lang: if b[1] & 1 == 0 { Lang::Uk } else { Lang::En },
-            sound: b[1] & 2 != 0,
+            sound: Volume::from_number(b[1] >> 1)?,
             now: Profile::unpack(&b[4..10])?,
             slots: [
                 Profile::unpack(&b[10..16])?,

@@ -1,6 +1,6 @@
 //! Controls: the same screen for the demo and for a real device.
 use crate::{App, Device, Link, Point};
-use bioreso_core::{limits::*, protocol::{Command, Ma}, Lang, Mode, State, Status, Why};
+use bioreso_core::{limits::*, protocol::{Command, Ma}, Group, Lang, Mode, State, Status, Volume, Why};
 use leptos::prelude::*;
 
 /// One small chart. `y` returns nothing where there was no reading, and the
@@ -109,6 +109,7 @@ pub fn Control(app: App) -> impl IntoView {
                     <p class="hint">{move || status().map(|s| match s.state {
                         State::Confirm => app.t("Тепер натисніть ручку на приладі, щоб дозволити старт.", "Now press the knob on the device to allow the start."),
                         State::Running if s.amp_ua == 0 => app.t("Контакт є. Піднімайте струм кнопкою «+».", "Contact is good. Raise the current with “+”."),
+                        State::Running if s.rest => app.t("Пауза, м'яз відпочиває. Додати струм можна під час скорочення.", "Rest. The current can be raised during a contraction."),
                         State::Probing => app.t("Іде перевірка контакту слабкими імпульсами.", "Checking contact with weak pulses."),
                         State::Fault if s.why == Why::HardwareTrip => app.t("Вийміть батарею та перевірте плату.", "Remove the battery and check the board."),
                         State::Fault => app.t("Усуньте причину й натисніть «Назад» на приладі.", "Fix the cause and press Back on the device."),
@@ -158,13 +159,20 @@ pub fn Control(app: App) -> impl IntoView {
             <div class="col">
                 <fieldset disabled=move || busy.get()>
                     <legend>{move || app.t("Режим", "Mode")}</legend>
-                    <div class="modes">{Mode::ALL.map(|m| view! {
-                        <button aria-pressed=move || (mode.get() == Some(m)).to_string() on:click=move |_| app.send(Command::SetMode(m))>
-                            <b>{m.code()}</b><span>{move || app.lang.get().mode(m)}</span>
-                        </button>
-                    })}</div>
+                    {[Group::Points, Group::Muscles].map(|g| view! {
+                        <h3>{move || app.lang.get().group(g)}</h3>
+                        <div class="modes">{Mode::ALL.into_iter().filter(|m| m.group() == g).map(|m| view! {
+                            <button aria-pressed=move || (mode.get() == Some(m)).to_string() on:click=move |_| app.send(Command::SetMode(m))>
+                                <b>{m.code()}</b><span>{move || app.lang.get().mode(m)}</span>
+                            </button>
+                        }).collect_view()}</div>
+                    })}
                     {slider("width", "Довжина фази", "Phase width", ("мкс", "µs"), MIN_WIDTH_US as u32, MAX_WIDTH_US as u32, 10, width, busy, |v| Command::SetWidth(v as u16))}
-                    <Show when=move || mode.get() != Some(Mode::M3) fallback=move || view! { <p class="hint">{move || app.t("Частота сама змінюється від 30 до 120 Гц.", "The frequency sweeps from 30 to 120 Hz.")}</p> }>
+                    <Show when=move || !mode.get().is_some_and(Mode::rate_is_fixed) fallback=move || view! { <p class="hint">{move || match mode.get() {
+                        Some(Mode::M3) => app.t("Частота сама змінюється від 30 до 120 Гц.", "The frequency sweeps from 30 to 120 Hz."),
+                        Some(Mode::P1) => app.t("Частота сама змінюється: 3 с 2 Гц, 3 с 100 Гц.", "The frequency alternates: 3 s at 2 Hz, 3 s at 100 Hz."),
+                        _ => app.t("Частота завжди 1 Гц.", "The frequency is always 1 Hz."),
+                    }}</p> }>
                         {slider("hz", "Частота", "Frequency", ("Гц", "Hz"), MIN_HZ as u32, MAX_HZ as u32, 5, hz, busy, |v| Command::SetFreq(v as u16))}
                     </Show>
                     {slider("minutes", "Час сеансу", "Session time", ("хв", "min"), MIN_MINUTES as u32, MAX_MINUTES as u32, 1, minutes, busy, |v| Command::SetTime(v as u8))}
@@ -174,6 +182,13 @@ pub fn Control(app: App) -> impl IntoView {
                             <button on:click=move |_| app.send(Command::SaveProfile(n))>{move || app.t("Записати", "Save")}</button></div>
                     })}</div>
                 </fieldset>
+                <div>
+                    <h2>{move || app.t("Звук приладу", "Device sound")}</h2>
+                    <div class="pick volume">{Volume::ALL.map(|v| view! {
+                        <button aria-pressed=move || status().is_some_and(|s| s.sound == v).to_string()
+                            on:click=move |_| app.send(Command::SetSound(v))>{move || app.lang.get().volume(v)}</button>
+                    })}</div>
+                </div>
                 <Show when=move || busy.get()><p class="hint">{move || app.t("Налаштування змінюються, коли сеанс зупинено.", "Settings change only while the session is stopped.")}</p></Show>
 
                 <Spots app/>

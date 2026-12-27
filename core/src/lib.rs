@@ -15,10 +15,12 @@ pub mod screen;
 pub mod settings;
 #[cfg(feature = "sim")]
 pub mod sim;
+pub mod sound;
 pub mod text;
 
-pub use engine::{Button, Engine, Fault, Pulse, Sample, Sense, Sound, State, Why};
-pub use modes::Mode;
+pub use engine::{Button, Engine, Fault, Pulse, Sample, Sense, State, Why};
+pub use modes::{Group, Mode};
 pub use protocol::{Command, CommandError, Status};
 pub use settings::Settings;
+pub use sound::{Sound, Volume};
 pub use text::Lang;

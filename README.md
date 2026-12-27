@@ -17,13 +17,15 @@
 
 **[Завантажити готові файли](downloads/README.md):** Android-застосунок, прошивка, вебверсія.
 
-**М'язи.** Прилад має діяти й на м'язи: це міостимуляція. Струм збуджує [рухові нервові волокна](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) під електродом, а нерв змушує м'яз скоротитися. Для цього є режими M1 (окремі поштовхи) і M2 (скорочення з відпочинком). На тілі це ще не перевірено. Докладніше в [поясненнях](docs/poiasnennia.uk.md#міостимуляція).
+**М'язи.** Прилад має діяти й на м'язи: це міостимуляція. Струм збуджує [рухові нервові волокна](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) під електродом, а нерв змушує м'яз скоротитися. Для цього є сім режимів: поштовхи, витривалість, сила й навчання руху за звуковим сигналом. На тілі це ще не перевірено. Докладніше в [поясненнях](docs/poiasnennia.uk.md#міостимуляція).
 
 **Що саме він вимірює.** Повний опір між електродами: шкіру разом із тканинами під нею. За таких імпульсів найбільше на число впливає шкіра, тому прилад не бачить окремих органів. Чи дорівнює дія струму дії голки, не доведено; що показали дослідження для кожної точки, написано в застосунку.
 
 **Безпека.** Прошивка може сама лише зменшити струм або вимкнути його. Збільшує струм тільки людина.
 
-**Докладно, що для чого:** [пояснення українською](docs/poiasnennia.uk.md). Схема й деталі: [hardware/](hardware/README.md).
+**Звуки.** Прилад подає сигнали про контакт, початок і кінець скорочення, останню хвилину, батарею й аварію.
+
+**Докладно, що для чого:** [пояснення українською](docs/poiasnennia.uk.md). Джерела режимів, зокрема китайські, японські й російські: [дослідження](docs/doslidzhennia.uk.md). Схема й деталі: [hardware/](hardware/README.md).
 
 ### Що тут є
 
@@ -38,8 +40,9 @@
 
 ### Межі
 
-- Струм до 30 мА (за розрахунком схеми реально близько 19 мА на 500 Ом і 14 мА на 1 кОм), заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц, сеанс 1–20 хв.
+- Струм до 30 мА (за розрахунком схеми реально близько 19 мА на 500 Ом і 14 мА на 1 кОм), заряд до 3 мкКл на фазу, фаза 50–300 мкс, частота 10–150 Гц (у режимах E1 і P1 від 1–2 Гц), сеанс 1–20 хв.
 - Імпульс двофазний і симетричний. Кожен сеанс починається з нуля.
+- Поки м'яз відпочиває між скороченнями, додати струм не можна, зменшити можна завжди.
 - Струм росте кроками по 0,5 мА. З телефона не частіше ніж раз на 0,25 с.
 - Запуск із телефона треба підтвердити кнопкою на приладі.
 - Якщо телефон мовчить 3 с, сеанс зупиняється.
@@ -52,9 +55,10 @@
 - Порівнює точки шкіри й показує різницю лише тоді, коли вона більша за розкид замірів.
 - Лабораторія має контрольні сеанси без струму, щоб відрізнити дію від очікування.
 - Імпульси в базі мають посилання на відкриті публікації.
-- Карта з 10 точок окремо показує традицію й докази.
+- Режим P1 «голка без проколу» діє на точки струмом 2 і 100 Гц через шкіру. Чи дорівнює він голці, не доведено.
+- Карта з 18 точок: де шукати, як перевірити місце, як стимулювати. Традицію й докази показано окремо. Ще 12 відомих точок позначено червоним: чому їх чіпати не можна.
 
-Режими S1, M1, M2 і M3 власні. Параметри режимів PS 705 не опубліковані.
+Режими S1, M1, M2 і M3 власні; E1–E5 і P1 узяли ритм із відкритих робіт. Параметри режимів PS 705 не опубліковані.
 
 ### Перевірити на стенді до першого дотику до шкіри
 
@@ -77,13 +81,15 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 
 **[Download the built files](downloads/README.md):** Android app, firmware, web version.
 
-**Muscles.** The device is also meant to act on muscles: this is myostimulation. The current excites the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. Modes M1 (separate twitches) and M2 (contractions with rest) are for this. It has not been tested on a body yet. More in the [guide](docs/guide.en.md#myostimulation).
+**Muscles.** The device is also meant to act on muscles: this is myostimulation. The current excites the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. Seven modes are for this: twitches, endurance, strength, and relearning a movement on a sound cue. It has not been tested on a body yet. More in the [guide](docs/guide.en.md#myostimulation).
 
 **What it actually measures.** The total resistance between the electrodes: skin together with the tissue beneath. With pulses like these, skin affects the number most, so the device cannot see individual organs. Whether current equals the effect of a needle is unproven; the app says what studies found for each point.
 
 **Safety.** On its own, the firmware may only lower the current or switch it off. Only a person raises it.
 
-**What everything is for, in detail:** [guide in English](docs/guide.en.md). Schematic and parts: [hardware/](hardware/README.md).
+**Sounds.** The device signals contact, the start and end of a contraction, the last minute, a low battery and faults.
+
+**What everything is for, in detail:** [guide in English](docs/guide.en.md). Sources of the modes, including Chinese, Japanese and Russian ones: [research](docs/research.en.md). Schematic and parts: [hardware/](hardware/README.md).
 
 ### What is here
 
@@ -98,8 +104,9 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 
 ### Limits
 
-- Up to 30 mA (by calculation the circuit can really hold about 19 mA into 500 Ω and 14 mA into 1 kΩ) and 3 µC per phase, phase 50–300 µs, 10–150 Hz, sessions of 1–20 min.
+- Up to 30 mA (by calculation the circuit can really hold about 19 mA into 500 Ω and 14 mA into 1 kΩ) and 3 µC per phase, phase 50–300 µs, 10–150 Hz (from 1–2 Hz in modes E1 and P1), sessions of 1–20 min.
 - Pulses are biphasic and symmetric. Every session starts at zero.
+- While a muscle rests between contractions the current cannot be raised; it can always be lowered.
 - Current rises in 0.5 mA steps; from the phone, at most once per 0.25 s.
 - A start from the phone must be confirmed with the knob on the device.
 - If the phone is silent for 3 s, the session stops.
@@ -112,9 +119,10 @@ An electrical stimulator that listens to the body. The author's idea is to act o
 - Compares skin spots and names a difference only when it exceeds the scatter of the readings.
 - The lab includes sessions without current, to separate effect from expectation.
 - Pulses in the library link to open publications.
-- A map of 10 points shows tradition and evidence apart.
+- Mode P1, "needle-free", acts on points with 2 and 100 Hz current through the skin. Whether it equals a needle is unproven.
+- A map of 18 points: where to find them, how to check the place, how to stimulate. Tradition and evidence are shown apart. Another 12 well-known points are marked red, with the reason to leave them alone.
 
-Modes S1, M1, M2 and M3 are our own. The PS 705 mode parameters are unpublished.
+Modes S1, M1, M2 and M3 are our own; E1–E5 and P1 take their rhythm from open papers. The PS 705 mode parameters are unpublished.
 
 ### Bench checks before any skin contact
 

@@ -59,7 +59,7 @@ pub const STUDIES: [Study; 10] = [
         outcome: Outcome::Same,
         result: ("Те саме дослідження. Різниці з плацебо в болю немає.", "The same trial. No difference from placebo in pain."),
         source: "Physical Therapy, 2012", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3386514",
-        mode: Err(("прилад не працює нижче 10 Гц", "the device does not go below 10 Hz")),
+        mode: Err(("частоти 4 Гц серед режимів приладу немає", "none of the device's modes runs at 4 Hz")),
     },
     Study {
         name: ("Гіперактивний сечовий міхур, 10 Гц", "Overactive bladder, 10 Hz"),
@@ -86,7 +86,7 @@ pub const STUDIES: [Study; 10] = [
         outcome: Outcome::Better,
         result: ("Огляд 8 досліджень. Сила відновлюється краще, ніж лише зі звичайною реабілітацією (g = 0,55); якість даних невисока.", "Review of 8 trials. Strength recovers better than with standard care alone (g = 0.55); evidence quality is modest."),
         source: "Sports Health, 2021", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC8167342",
-        mode: Ok(Mode::M2),
+        mode: Ok(Mode::E3),
     },
     Study {
         name: ("Біль у ногах у літніх людей", "Leg symptoms in older adults"),
@@ -220,7 +220,8 @@ pub fn Base(app: App) -> impl IntoView {
         let m = mode.get();
         (0..240).fold(String::new(), |d, i| {
             let b = m.beat(hz.get(), i * 50);
-            let every = (150 / b.hz.max(1)).clamp(1, 8) as u32;
+            // Slow rates are drawn as they are, one dash per pulse.
+            let every = if b.hz < 10 { 20 / b.hz.max(1) } else { (150 / b.hz).clamp(1, 8) } as u32;
             if i % every != 0 || b.envelope == 0 { return d; }
             let h = 40.0 * b.envelope as f32 / 100.0;
             d + &format!("M{:.1} {:.1}V{:.1}", i as f32 * 560.0 / 240.0, 260.0 - h, 260.0 + h)
@@ -308,7 +309,7 @@ pub fn Base(app: App) -> impl IntoView {
                                         if p.weaker { d.push(format!("{} {} {}", app.t("струм лише до", "current only up to"), number(Ma(ceiling_ua(p.width_us)).to_string()), app.t("мА", "mA"))); }
                                         if p.narrower_sweep { d.push(app.t("частота 30–120 Гц", "frequency 30–120 Hz").into()); }
                                         if p.shorter { d.push(format!("{} {MAX_MINUTES} {}", app.t("сеанс до", "session up to"), app.t("хв", "min"))); }
-                                        if p.mode == Mode::M2 { d.push(app.t("4 с роботи, 8 с паузи", "4 s on, 8 s off").into()); }
+                                        if let Some(b) = p.mode.burst() { d.push(format!("{} {} {}, {} {}", b.on_ms / 1_000, app.t("с", "s"), app.t("роботи", "on"), b.off_ms / 1_000, app.t("с паузи", "s off"))); }
                                         if d.is_empty() { String::new() } else { format!("{} {}.", app.t("Відмінності на приладі:", "Differences on the device:"), d.join(", ")) }
                                     }}</p>
                                     <button on:click=move |_| take(p)>{move || app.t("Взяти в генератор", "Load into the generator")}</button>

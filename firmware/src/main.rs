@@ -133,7 +133,7 @@ async fn control(mut stage: output::Stage, mut panel: panel::Panel, mut watchdog
                 e.button(b, now);
             }
             if clicks != 0 {
-                e.rotate(clicks);
+                e.rotate(clicks, now);
             }
             e.tick(sense, now);
             e.next_pulse(now)

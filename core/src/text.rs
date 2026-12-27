@@ -1,5 +1,5 @@
 //! Ukrainian and English strings shown by the device and shared with the app.
-use crate::{Mode, State, Why};
+use crate::{Group, Mode, Sound, State, Volume, Why};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Lang {
@@ -56,6 +56,43 @@ impl Lang {
             Mode::M1 => self.pick("Повільні поштовхи", "Slow twitches"),
             Mode::M2 => self.pick("4 с роботи, 8 с паузи", "4 s on, 8 s off"),
             Mode::M3 => self.pick("Плавна зміна частоти", "Sweeping frequency"),
+            Mode::E1 => self.pick("Поштовх щосекунди", "One twitch a second"),
+            Mode::E2 => self.pick("Витривалість: 5 с, пауза 2 с", "Endurance: 5 s on, 2 s off"),
+            Mode::E3 => self.pick("Сила: 10 с, пауза 20 с", "Strength: 10 s on, 20 s off"),
+            Mode::E4 => self.pick("Ритм Коца: 10 с, пауза 50 с", "Kots rhythm: 10 s on, 50 off"),
+            Mode::E5 => self.pick("Навчання: разом за сигналом", "Relearning: join on the cue"),
+            Mode::P1 => self.pick("Голка без проколу: 2/100 Гц", "Needle-free: 2/100 Hz"),
+        }
+    }
+
+    pub const fn group(self, g: Group) -> &'static str {
+        match g {
+            Group::Points => self.pick("Точки й відчуття", "Points and sensation"),
+            Group::Muscles => self.pick("Міостимуляція", "Myostimulation"),
+        }
+    }
+
+    pub const fn volume(self, v: Volume) -> &'static str {
+        match v {
+            Volume::Everything => self.pick("усе", "all"),
+            Volume::NoClicks => self.pick("без клацання", "no clicks"),
+            Volume::AlarmsOnly => self.pick("лише тривога", "alarms only"),
+        }
+    }
+
+    pub const fn sound(self, s: Sound) -> &'static str {
+        match s {
+            Sound::Click { .. } => self.pick("Імпульс", "Pulse"),
+            Sound::Key => self.pick("Натиснуто кнопку", "A button was pressed"),
+            Sound::Ready => self.pick("Контакт є, можна піднімати струм", "Contact is good, the current may be raised"),
+            Sound::Cue => self.pick("За секунду почнеться скорочення", "A contraction starts in a second"),
+            Sound::Rest => self.pick("Скорочення закінчилось, відпочинок", "The contraction is over, rest"),
+            Sound::Settled => self.pick("Опір змінився й вирівнявся", "Resistance changed and settled"),
+            Sound::LastMinute => self.pick("Залишилась хвилина", "One minute left"),
+            Sound::BatteryLow => self.pick("Батарея сідає", "The battery is running low"),
+            Sound::End => self.pick("Сеанс закінчено", "The session is over"),
+            Sound::ContactLost => self.pick("Контакт зник, струм скинуто на нуль", "Contact lost, current back to zero"),
+            Sound::Alarm => self.pick("Аварія або вимушена зупинка", "Fault or forced stop"),
         }
     }
 

@@ -14,14 +14,20 @@ impl Speaker {
 
     /// `late_ms`: how far into this frame the sound belongs.
     pub fn play(&self, sound: Sound, late_ms: f64) {
-        let (hz, ms, gain) = match sound {
-            Sound::Click { volume } => (4_000.0, 1.5, 0.05 + volume as f32 / 300.0),
-            Sound::Key => (3_000.0, 15.0, 0.08),
-            Sound::Settled => (2_600.0, 400.0, 0.12),
-            Sound::End => (1_800.0, 500.0, 0.12),
-            Sound::Alarm => (3_600.0, 900.0, 0.12),
+        let (gain, stretch) = match sound {
+            // A single millisecond is too short for many phone speakers.
+            Sound::Click { volume } => (0.05 + volume as f32 / 300.0, 1.5),
+            Sound::Key => (0.08, 1.0),
+            _ => (0.12, 1.0),
         };
-        let _ = self.tone(hz, ms / 1e3, gain, late_ms / 1e3);
+        let mut at = late_ms / 1e3;
+        for note in sound.notes() {
+            let len = note.ms as f64 * stretch / 1e3;
+            if note.hz > 0 {
+                let _ = self.tone(note.hz as f32, len, gain, at);
+            }
+            at += len;
+        }
     }
 
     fn tone(&self, hz: f32, len: f64, gain: f32, late: f64) -> Result<(), wasm_bindgen::JsValue> {

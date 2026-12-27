@@ -57,7 +57,7 @@ impl Demo {
     }
 
     pub fn turn(&mut self, clicks: i8) {
-        self.engine.rotate(clicks);
+        self.engine.rotate(clicks, self.now);
         self.report();
     }
 

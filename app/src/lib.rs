@@ -4,6 +4,7 @@ mod canvas;
 mod control;
 mod demo;
 mod lab;
+mod muscles;
 mod points;
 mod sound;
 mod start;
@@ -11,7 +12,7 @@ mod start;
 use bioreso_core::{
     protocol::{Command, CommandError, LineReader},
     screen::Page,
-    Button, Lang, State, Status, Why,
+    Button, Lang, Sound, State, Status, Why,
 };
 use demo::Demo;
 use leptos::{html::Canvas, prelude::*};
@@ -36,6 +37,7 @@ pub enum View {
     Lab,
     Base,
     Points,
+    Muscles,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -87,6 +89,8 @@ struct World {
     demo: Demo,
     mirror: canvas::Mirror,
     speaker: Option<sound::Speaker>,
+    /// For listening to one signal, apart from the running demo.
+    preview: Option<sound::Speaker>,
     reader: LineReader,
     frame_ms: f64,
     pinged_ms: f64,
@@ -99,6 +103,7 @@ thread_local! {
         demo: Demo::in_session(),
         mirror: canvas::Mirror::new(),
         speaker: None,
+        preview: None,
         reader: LineReader::new(),
         frame_ms: now_ms(),
         pinged_ms: 0.0,
@@ -175,6 +180,17 @@ impl App {
             world(|w| f(&mut w.demo));
             self.collect();
         }
+    }
+
+    /// Plays one signal of the device in the app.
+    pub fn hear(self, s: Sound) {
+        world(|w| {
+            // A new one each time, so that two signals never overlap.
+            w.preview = sound::Speaker::new();
+            if let Some(p) = &w.preview {
+                p.play(s, 0.0);
+            }
+        });
     }
 
     pub fn press(self, b: Button) {
@@ -358,6 +374,7 @@ fn explain(e: CommandError) -> (&'static str, &'static str) {
         CommandError::Busy => ("Спершу зупиніть сеанс.", "Stop the session first."),
         CommandError::NotReady => ("Спершу прочитайте застереження на екрані приладу.", "First read the warnings on the device screen."),
         CommandError::TooFast => ("Струм піднімається лише малими кроками.", "Current can only be raised in small steps."),
+        CommandError::Resting => ("М'яз відпочиває. Додайте струм під час наступного скорочення.", "The muscle is resting. Raise the current during the next contraction."),
         CommandError::Blocked => ("Прилад заблокував вихід. Причину видно на його екрані.", "The device has blocked its output. Its screen shows why."),
         CommandError::Unsupported => ("Прилад цього не вміє.", "The device does not support this."),
     }
@@ -423,7 +440,7 @@ fn Root() -> impl IntoView {
         <header>
             <button class="name" on:click=move |_| app.show(View::Start)>{move || app.t("Біорезонатор", "Bioresonator")}</button>
             <nav>
-                {[(View::Control, "Керування", "Controls"), (View::Points, "Точки", "Points"), (View::Base, "Імпульси", "Pulses"), (View::Lab, "Лабораторія", "Lab")].map(|(v, uk, en)| view! {
+                {[(View::Control, "Керування", "Controls"), (View::Muscles, "М'язи", "Muscles"), (View::Points, "Точки", "Points"), (View::Base, "Імпульси", "Pulses"), (View::Lab, "Лабораторія", "Lab")].map(|(v, uk, en)| view! {
                     <button aria-current=move || (app.view.get() == v).then_some("page") on:click=move |_| app.show(v)>{move || app.t(uk, en)}</button>
                 })}
             </nav>
@@ -444,6 +461,7 @@ fn Root() -> impl IntoView {
                 View::Start => view! { <start::Start app/> }.into_any(),
                 View::Base => view! { <base::Base app/> }.into_any(),
                 View::Points => view! { <points::Points app/> }.into_any(),
+                View::Muscles => view! { <muscles::Muscles app/> }.into_any(),
                 View::Lab => view! { <lab::Lab app/> }.into_any(),
                 View::Control => view! { <control::Control app/> }.into_any(),
             }}

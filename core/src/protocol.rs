@@ -2,7 +2,7 @@
 //!
 //! One command per line. Current is in milliamperes, because the output stage
 //! regulates current; the volts in the first spec no longer apply.
-use crate::{engine::*, limits::*, Lang, Mode};
+use crate::{engine::*, limits::*, Lang, Mode, Volume};
 use core::fmt::Write;
 use heapless::String;
 
@@ -19,7 +19,7 @@ pub enum Command {
     SetWidth(u16),
     SetFreq(u16),
     SetTime(u8),
-    SetSound(bool),
+    SetSound(Volume),
     SetLang(Lang),
     SaveProfile(u8),
     LoadProfile(u8),
@@ -35,6 +35,8 @@ pub enum CommandError {
     NotReady,
     /// A raise was too large or came too soon.
     TooFast,
+    /// The muscle rests: a raise now would come as a surprise later.
+    Resting,
     /// USB is connected or a fault is latched.
     Blocked,
     /// Arbitrary waves are deliberately not implemented.
@@ -42,14 +44,15 @@ pub enum CommandError {
 }
 
 impl CommandError {
-    pub const ALL: [CommandError; 6] =
-        [Self::Bad, Self::Busy, Self::NotReady, Self::TooFast, Self::Blocked, Self::Unsupported];
+    pub const ALL: [CommandError; 7] =
+        [Self::Bad, Self::Busy, Self::NotReady, Self::TooFast, Self::Resting, Self::Blocked, Self::Unsupported];
     pub const fn code(self) -> &'static str {
         match self {
             Self::Bad => "BAD",
             Self::Busy => "BUSY",
             Self::NotReady => "NOT_READY",
             Self::TooFast => "TOO_FAST",
+            Self::Resting => "RESTING",
             Self::Blocked => "BLOCKED",
             Self::Unsupported => "UNSUPPORTED",
         }
@@ -77,8 +80,9 @@ impl Command {
             ("SET_TIME", Some(a)) => {
                 Command::SetTime(in_range(a, MIN_MINUTES as u16, MAX_MINUTES as u16)? as u8)
             }
-            ("SET_SOUND", Some("0")) => Command::SetSound(false),
-            ("SET_SOUND", Some("1")) => Command::SetSound(true),
+            ("SET_SOUND", Some(a)) => {
+                Command::SetSound(in_range(a, 0, 2).ok().and_then(|v| Volume::from_number(v as u8)).ok_or(Bad)?)
+            }
             ("SET_LANG", Some("UK")) => Command::SetLang(Lang::Uk),
             ("SET_LANG", Some("EN")) => Command::SetLang(Lang::En),
             ("SAVE_PROFILE", Some(a)) => Command::SaveProfile(slot(a)?),
@@ -152,8 +156,10 @@ pub struct Status {
     pub left_s: u16,
     pub minutes: u8,
     pub settled: bool,
-    pub sound: bool,
+    pub sound: Volume,
     pub lang: Lang,
+    /// Between two contractions.
+    pub rest: bool,
 }
 
 impl Status {
@@ -161,10 +167,10 @@ impl Status {
         let mut s = Line::new();
         let _ = write!(
             s,
-            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{}",
+            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{}",
             self.state.code(), self.why.code(), self.mode.code(), Ma(self.amp_ua), Ma(self.max_ua),
             self.width_us, self.hz, self.z_ohm.unwrap_or(0), self.rs_ohm.unwrap_or(0), self.battery,
-            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(),
+            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8,
         );
         s
     }
@@ -189,8 +195,9 @@ impl Status {
             left_s: get("LEFT")?.parse().ok()?,
             minutes: get("MIN")?.parse().ok()?,
             settled: flag("SET")?,
-            sound: flag("SND")?,
+            sound: Volume::from_number(get("SND")?.parse().ok()?)?,
             lang: Lang::parse(get("LANG")?)?,
+            rest: flag("REST")?,
         })
     }
 }

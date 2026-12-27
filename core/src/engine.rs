@@ -3,7 +3,7 @@
 //! One rule shapes everything here: **the device may lower or stop the current
 //! by itself; only a person may raise it.** `raise` has exactly two callers,
 //! the encoder and a phone command that is limited to one small step.
-use crate::{limits::*, modes::Beat, protocol::*, screen::Page, settings::*};
+use crate::{limits::*, modes::{Beat, Burst}, protocol::*, screen::Page, settings::*, Sound};
 
 macro_rules! coded {
     ($(#[$m:meta])* $name:ident { $($(#[$vm:meta])* $v:ident = $s:literal),+ $(,)? }) => {
@@ -79,15 +79,6 @@ pub enum Button {
     Ok,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sound {
-    Click { volume: u8 },
-    Key,
-    Settled,
-    End,
-    Alarm,
-}
-
 /// One biphasic pulse: `ua` for `width_us`, a gap, then the exact mirror.
 /// Fields are private so that only the engine can create one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -147,8 +138,16 @@ pub struct Engine {
     raised_us: u64,
     z: Option<u32>,
     rs: Option<u32>,
-    /// Running average of Z in 1/16 Ω, and the pulse it was taken with.
-    average: Option<(u32, Pulse)>,
+    /// Start of the program's cycle: contraction first, then rest.
+    cycle_us: u64,
+    /// When the next real pulse is due while test pulses fill the gaps.
+    beat_us: u64,
+    /// Running averages, one for real pulses and one for test pulses.
+    average: [Option<Average>; 2],
+    cued: bool,
+    rested: bool,
+    warned_time: bool,
+    warned_battery: bool,
     trend: Trend,
     sound: Option<Sound>,
     dirty: bool,
@@ -175,7 +174,13 @@ impl Engine {
             raised_us: 0,
             z: None,
             rs: None,
-            average: None,
+            cycle_us: 0,
+            beat_us: 0,
+            average: [None; 2],
+            cued: false,
+            rested: false,
+            warned_time: false,
+            warned_battery: false,
             trend: Trend::new(),
             sound: None,
             dirty: false,
@@ -188,8 +193,12 @@ impl Engine {
     pub fn settings(&self) -> &Settings { &self.settings }
     pub fn page(&self) -> Page { self.page }
     pub fn take_sound(&mut self) -> Option<Sound> {
-        let s = self.sound.take();
-        s.filter(|s| self.settings.sound || *s == Sound::Alarm)
+        self.sound.take().filter(|s| self.settings.sound.allows(*s))
+    }
+    fn say(&mut self, s: Sound) {
+        if self.sound.is_none_or(|old| s.rank() >= old.rank()) {
+            self.sound = Some(s);
+        }
     }
     /// Settings to store, once, and only while the output is off: writing
     /// flash stalls the processor.
@@ -217,7 +226,16 @@ impl Engine {
             settled: self.trend.settled,
             sound: self.settings.sound,
             lang: self.settings.lang,
+            rest: self.amp_ua > 0 && self.burst(now_us).is_some_and(|(b, t)| b.rests(t)),
         }
+    }
+
+    fn cycle_ms(&self, now: u64) -> u32 { (now.saturating_sub(self.cycle_us) / 1_000) as u32 }
+
+    /// The rhythm of contractions and the place in it, while it is running.
+    fn burst(&self, now: u64) -> Option<(Burst, u32)> {
+        let b = self.settings.now.mode.burst().filter(|_| self.state == State::Running)?;
+        Some((b, self.cycle_ms(now)))
     }
 
     fn battery_percent(&self) -> u8 {
@@ -249,9 +267,10 @@ impl Engine {
         self.amp_ua = 0;
         self.good_probes = 0;
         self.bad_pulses = 0;
-        self.average = None;
+        self.average = [None; 2];
+        (self.cued, self.rested) = (false, false);
         match state {
-            State::Running => self.resumed_us = now,
+            State::Running => (self.resumed_us, self.cycle_us, self.beat_us) = (now, now, now),
             State::Probing => self.next_pulse_us = now,
             State::Idle | State::Fault => {
                 self.remote = false;
@@ -268,6 +287,7 @@ impl Engine {
     fn begin(&mut self, now: u64) {
         self.used_us = 0;
         self.trend = Trend::new();
+        self.warned_time = false;
         self.enter(State::Probing, Why::Nothing, now);
     }
 
@@ -297,7 +317,7 @@ impl Engine {
     pub fn stop(&mut self, now: u64) {
         if self.output_on() || self.state == State::Confirm {
             self.enter(State::Idle, Why::Stopped, now);
-            self.sound = Some(Sound::End);
+            self.say(Sound::End);
         }
     }
 
@@ -310,11 +330,21 @@ impl Engine {
     pub fn fault(&mut self, fault: Fault, now: u64) {
         if self.state != State::Fault {
             self.enter(State::Fault, fault.why(), now);
-            self.sound = Some(Sound::Alarm);
+            self.say(Sound::Alarm);
         }
     }
 
-    fn raise(&mut self, by_ua: u32) {
+    /// False if the muscle is resting: the person would not feel the raise
+    /// now, but would get all of it with the next contraction.
+    fn may_raise(&self, now: u64) -> bool {
+        self.amp_ua == 0 || !self.burst(now).is_some_and(|(b, t)| b.hides_a_raise(t))
+    }
+
+    fn raise(&mut self, by_ua: u32, now: u64) {
+        if self.amp_ua == 0 {
+            // Nobody has to wait for the next contraction to begin.
+            (self.cycle_us, self.cued, self.rested) = (now, false, false);
+        }
         self.amp_ua = (self.amp_ua + by_ua).min(ceiling_ua(self.settings.now.width_us));
     }
 
@@ -325,7 +355,7 @@ impl Engine {
     // ---- person at the device --------------------------------------------
 
     pub fn button(&mut self, button: Button, now: u64) {
-        self.sound = Some(Sound::Key);
+        self.say(Sound::Key);
         match self.state {
             // While current flows, every button means stop.
             State::Probing | State::Running => self.stop(now),
@@ -347,9 +377,9 @@ impl Engine {
         }
     }
 
-    pub fn rotate(&mut self, clicks: i8) {
+    pub fn rotate(&mut self, clicks: i8, now: u64) {
         match self.state {
-            State::Running if clicks > 0 => self.raise(clicks as u32 * STEP_UA),
+            State::Running if clicks > 0 => if self.may_raise(now) { self.raise(clicks as u32 * STEP_UA, now) },
             State::Running => {
                 self.lower(self.amp_ua.saturating_sub(clicks.unsigned_abs() as u32 * STEP_UA))
             }
@@ -378,7 +408,7 @@ impl Engine {
                 self.can_start()?;
                 self.enter(State::Confirm, Why::Nothing, now);
                 self.remote = true;
-                self.sound = Some(Sound::Key);
+                self.say(Sound::Key);
             }
             Command::SetAmp(ua) => {
                 if self.state != State::Running {
@@ -394,10 +424,13 @@ impl Engine {
                     if ua > ceiling_ua(self.settings.now.width_us) {
                         return Err(Bad);
                     }
+                    if !self.may_raise(now) {
+                        return Err(Resting);
+                    }
                     self.raised_us = now;
                     // From here on the session depends on this phone.
                     self.remote = true;
-                    self.raise(step);
+                    self.raise(step, now);
                 }
             }
             Command::SetMode(mode) => {
@@ -444,7 +477,7 @@ impl Engine {
         if self.output_on() || self.state == State::Confirm {
             if let Some(why) = self.blocked() {
                 self.enter(State::Idle, why, now);
-                self.sound = Some(Sound::Alarm);
+                self.say(Sound::Alarm);
             }
         }
         if self.output_on() && !(RAIL_MIN_MV..=RAIL_MAX_MV).contains(&sense.rail_mv) {
@@ -452,8 +485,13 @@ impl Engine {
         }
         if self.remote && self.output_on() && now > self.heard_us + LINK_TIMEOUT_US {
             self.enter(State::Idle, Why::LinkLost, now);
-            self.sound = Some(Sound::Alarm);
+            self.say(Sound::Alarm);
         }
+        if sense.battery_mv < BATT_LOW_MV && !self.warned_battery {
+            self.warned_battery = true;
+            self.say(Sound::BatteryLow);
+        }
+        self.announce(now);
         let waited = now.saturating_sub(self.entered_us);
         match self.state {
             State::Confirm if waited > CONFIRM_TIMEOUT_US => {
@@ -462,11 +500,11 @@ impl Engine {
             State::Probing if waited > PROBE_TIMEOUT_US => {
                 let why = if self.why == Why::Touching { Why::Touching } else { Why::NoContact };
                 self.enter(State::Idle, why, now);
-                self.sound = Some(Sound::End);
+                self.say(Sound::End);
             }
             State::Running if self.left_s(now) == 0 => {
                 self.enter(State::Idle, Why::TimeUp, now);
-                self.sound = Some(Sound::End);
+                self.say(Sound::End);
             }
             State::Idle => {
                 // Show a blocking condition as soon as it exists, and drop it
@@ -481,6 +519,27 @@ impl Engine {
         }
     }
 
+    /// Sounds that follow the clock.
+    fn announce(&mut self, now: u64) {
+        if self.state != State::Running {
+            return;
+        }
+        // With no current set there is no contraction to announce.
+        if let Some((b, t)) = self.burst(now).filter(|_| self.amp_ua > 0) {
+            let (cue, rest) = (b.cues(t), b.rests(t));
+            if cue && !self.cued {
+                self.say(Sound::Cue);
+            } else if rest && !self.rested && b.has_cue() {
+                self.say(Sound::Rest);
+            }
+            (self.cued, self.rested) = (cue, rest);
+        }
+        if !self.warned_time && self.settings.now.minutes > 1 && self.left_s(now) <= 60 {
+            self.warned_time = true;
+            self.say(Sound::LastMinute);
+        }
+    }
+
     /// The pulse to emit now, if one is due.
     pub fn next_pulse(&mut self, now: u64) -> Option<Pulse> {
         if !self.output_on() || now < self.next_pulse_us {
@@ -489,13 +548,20 @@ impl Engine {
         let probe = Pulse { ua: PROBE_UA, width_us: PROBE_WIDTH_US, probe: true };
         let p = self.settings.now;
         let (pulse, hz) = if self.state == State::Running {
-            let t_ms = (now.saturating_sub(self.resumed_us) / 1_000) as u32;
-            let Beat { hz, envelope } = p.mode.beat(p.hz, t_ms);
+            let Beat { hz, envelope } = p.mode.beat(p.hz, self.cycle_ms(now));
             let ua = (self.amp_ua * envelope as u32 / 100).min(ceiling_ua(p.width_us));
+            let real = Pulse { ua, width_us: p.width_us, probe: false };
             if ua < PROBE_UA {
                 (probe, PROBE_HZ)
+            } else if hz >= SLOW_HZ {
+                self.beat_us = now;
+                (real, hz)
+            } else if now + SLOT_US / 2 >= self.beat_us {
+                let period = 1_000_000 / hz.max(SLOWEST_HZ) as u64;
+                self.beat_us = (self.beat_us + period).max(now + period * 3 / 4);
+                (real, SLOW_HZ)
             } else {
-                (Pulse { ua, width_us: p.width_us, probe: false }, hz)
+                (probe, SLOW_HZ)
             }
         } else {
             (probe, PROBE_HZ)
@@ -504,7 +570,7 @@ impl Engine {
         // Keep the rhythm, but never try to catch up on missed pulses.
         self.next_pulse_us = (self.next_pulse_us + period).max(now + period * 3 / 4);
         if !pulse.probe {
-            self.sound = self.sound.or(Some(Sound::Click { volume: (pulse.ua * 100 / MAX_UA) as u8 }));
+            self.say(Sound::Click { volume: (pulse.ua * 100 / MAX_UA) as u8 });
         }
         Some(pulse)
     }
@@ -556,24 +622,26 @@ impl Engine {
 
         // Skin resistance depends on the current, and the reading on the phase
         // width, so only similar pulses are compared.
-        let average = match self.average {
-            Some((avg, like)) if like.width_us == pulse.width_us && like.ua.abs_diff(pulse.ua) * 4 <= like.ua => {
-                if (z * 16).abs_diff(avg) * 100 > avg * JUMP_PERCENT {
+        let slot = pulse.probe as usize;
+        let average = match self.average[slot] {
+            Some(a) if a.like.width_us == pulse.width_us && a.like.ua.abs_diff(pulse.ua) * 4 <= a.like.ua && now <= a.at_us + AVERAGE_KEEPS_US => {
+                if (z * 16).abs_diff(a.z16) * 100 > a.z16 * JUMP_PERCENT {
                     return self.lost(Why::Jump, now);
                 }
-                (avg - avg / 16 + z, like)
+                Average { z16: a.z16 - a.z16 / 16 + z, at_us: now, ..a }
             }
-            _ => (z * 16, pulse),
+            _ => Average { z16: z * 16, like: pulse, at_us: now },
         };
-        self.average = Some(average);
+        self.average[slot] = Some(average);
 
         if self.state == State::Probing {
             self.good_probes += 1;
             if self.good_probes >= PROBES_NEEDED {
                 self.enter(State::Running, Why::Nothing, now);
+                self.say(Sound::Ready);
             }
-        } else if self.trend.push(average.0 / 16, pulse, self.total_used_us(now)) {
-            self.sound = Some(Sound::Settled);
+        } else if self.trend.push(average.z16 / 16, pulse, self.total_used_us(now)) {
+            self.say(Sound::Settled);
         }
     }
 
@@ -588,13 +656,26 @@ impl Engine {
     fn lost(&mut self, why: Why, now: u64) {
         if self.state == State::Running {
             self.enter(State::Probing, why, now);
-            self.sound = Some(Sound::Alarm);
+            self.say(Sound::ContactLost);
         } else {
             self.why = why;
             self.good_probes = 0;
-            self.average = None;
+            self.average = [None; 2];
         }
     }
+}
+
+/// Time between pulses while test pulses fill the gaps.
+const SLOT_US: u64 = 1_000_000 / SLOW_HZ as u64;
+/// An older average says nothing about the present contact.
+const AVERAGE_KEEPS_US: u64 = 2_000_000;
+
+/// Running average of Z in 1/16 Ω, and the pulse it was taken with.
+#[derive(Clone, Copy)]
+struct Average {
+    z16: u32,
+    like: Pulse,
+    at_us: u64,
 }
 
 /// Watches for the resistance to drift and then level off. A sign that the

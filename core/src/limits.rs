@@ -17,6 +17,8 @@ pub const MIN_WIDTH_US: u16 = 50;
 pub const MAX_WIDTH_US: u16 = 300;
 /// Both switches are off between the phases, so the bridge cannot shoot through.
 pub const GAP_US: u16 = 10;
+/// Lowest and highest rate a person may set. Some programs go slower by
+/// themselves, down to one pulse a second: see [`SLOW_HZ`].
 pub const MIN_HZ: u16 = 10;
 pub const MAX_HZ: u16 = 150;
 pub const MIN_MINUTES: u8 = 1;
@@ -26,6 +28,10 @@ pub const MAX_MINUTES: u8 = 20;
 pub const PROBE_UA: u32 = 1_000;
 pub const PROBE_WIDTH_US: u16 = 100;
 pub const PROBE_HZ: u16 = 10;
+/// Below this rate test pulses fill the gaps between the real ones, so that a
+/// lifted electrode is noticed just as fast as at 10 Hz.
+pub const SLOW_HZ: u16 = PROBE_HZ;
+pub const SLOWEST_HZ: u16 = 1;
 
 /// PRELIMINARY. Above this there is no usable contact.
 pub const OPEN_OHM: u32 = 15_000;
@@ -71,6 +77,8 @@ pub const BAD_PULSES: u8 = 3;
 pub const RAIL_MIN_MV: u32 = 20_000;
 pub const RAIL_MAX_MV: u32 = 27_000;
 pub const BATT_EMPTY_MV: u32 = 3_200;
+/// PRELIMINARY. One warning sound before the battery is really empty.
+pub const BATT_LOW_MV: u32 = 3_400;
 pub const BATT_FULL_MV: u32 = 4_150;
 
 /// Highest current allowed for a phase of this length.

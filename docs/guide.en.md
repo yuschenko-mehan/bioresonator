@@ -59,31 +59,62 @@ During a session any button stops the current. This is deliberate.
 | Mode | Phase | Frequency | How it feels |
 | :--- | :--- | :--- | :--- |
 | S1 | 100 µs | 80 Hz | Even tingling |
+| M3 | 150 µs | 30–120 Hz | The rate sweeps smoothly |
+| P1 | 200 µs | 2 and 100 Hz | Needle-free, for points: in turn, 3 s each |
 | M1 | 200 µs | 10 Hz | Separate slow twitches |
 | M2 | 200 µs | 40 Hz | 4 s on, 8 s off |
-| M3 | 150 µs | 30–120 Hz | The rate sweeps smoothly |
+| E1 | 200 µs | 1 Hz | One twitch a second |
+| E2 | 200 µs | 20 Hz | 5 s on, 2 s off |
+| E3 | 250 µs | 50 Hz | 10 s on, 20 s off |
+| E4 | 250 µs | 50 Hz | 10 s on, 50 s off |
+| E5 | 200 µs | 30 Hz | A cue, 6 s of work together with the person, 12 s off |
 
-The modes are our own. The PS 705 parameters are unpublished, so no likeness is claimed.
+S1, M1, M2 and M3 are our own. The PS 705 parameters are unpublished, so no likeness is claimed. The rhythms of E1–E5 and P1 come from open papers; sources and differences are in [research](research.en.md).
 
 ### Myostimulation
 
 The device is also meant to act on muscles. Current through the skin excites not the muscle itself but the [motor nerve fibres](https://link.springer.com/content/pdf/10.1186/1743-0003-11-17.pdf) under the electrode, and the nerve makes the muscle contract. This is easiest at the motor point, the place where the smallest current gives a twitch.
 
-- **M1:** separate twitches, 10 a second. Handy for finding the motor point: move the electrode slowly at a low current, switching off before each move.
-- **M2:** a 4 s contraction, then 8 s of rest.
-- **S1:** mostly tingling. At a higher current a muscle may twitch too.
+- **M1:** finding the motor point. Move the electrode slowly at a low current, switching off before each move.
+- **E1:** single twitches at rest.
+- **E2:** long light work.
+- **M2:** medium work with rest.
+- **E3, E4:** strength. Contractions of 10 s, with rest two or five times as long.
+- **E5:** learning a movement. A cue sounds a second before the current, and the person tenses the muscle together with it.
 
-**What to expect.** With a 200 µs phase the device limits current to 15 mA, and by calculation the circuit gives about 14 mA into 1 kΩ. That may be enough for small muscles. We do not promise strong contractions of large ones such as the thigh. This is a conclusion from calculations: the device has not been tested on a body. A contraction does not by itself prove treatment.
+**Current and rest.** While the muscle rests the current cannot be raised: the person would not feel it now, and the next contraction would hit harder. Lowering and stopping always work. The first raise from zero starts a new contraction at once.
+
+**Slow modes.** Between the rare pulses of E1 and P1 the device keeps sending 1 mA test pulses 10 times a second, so it notices a lifted electrode just as fast.
+
+**What to expect.** With a 200 µs phase the device limits current to 15 mA, with 250 µs to 12 mA, and by calculation the circuit gives about 14 mA into 1 kΩ. That may be enough for small muscles. We do not promise strong contractions of large ones such as the thigh. This is a conclusion from calculations: the device has not been tested on a body. A contraction does not by itself prove treatment.
 
 **Safety.** Not on the chest, neck or head, and never so that current crosses the chest. Not with a pacemaker or other implant, nor on fresh muscle, tendon or bone injuries. If it hurts or cramps, stop the session at once. Do not use it while driving or near machinery: an arm or leg may jerk.
 
-## 5. The app
+## 5. Sounds
+
+| Sound | Meaning |
+| :--- | :--- |
+| Click | One pulse; louder with more current |
+| Two rising tones | Contact is good, the current may be raised |
+| Two short and one high | A contraction starts in a second (M2, E3, E4, E5) |
+| One low | The contraction is over |
+| One long | Resistance changed and settled |
+| Two short | One minute left |
+| Three falling tones | The battery is running low |
+| Two falling tones | The session is over |
+| Three short high | Contact lost, current back to zero |
+| Three long high | Fault or forced stop |
+
+The device menu and the app offer three levels: "all", "no clicks", "alarms only". Contact loss and faults always sound. The Muscles page plays every sound.
+
+## 6. The app
 
 | Page | What it is for |
 | :--- | :--- |
 | Start | Explains the principle: change skin moisture and pressure and watch the voltage respond |
 | Controls | Start, stop, current, mode, phase, frequency, time, three profiles, two-minute charts, log, comparing spots |
-| Points | 10 points: where to find them, what tradition says, what research found, how to stimulate |
+| Muscles | Seven myostimulation modes with sources, waves of a "healthy cell", every sound to play |
+| Points | 18 points: where to find them, how to check the place, what tradition says, what research found, how to stimulate. Red crosses: 12 points where current must not go, and why. Choose P1 (needle-free) or S1 (steady rhythm) |
 | Pulses | 10 protocols from publications, and a generator that draws the pulse and sends the settings to the device |
 | Lab | How you feel before and after, modes compared for each body zone, sessions without current |
 
@@ -91,13 +122,14 @@ The device is also meant to act on muscles. Current through the skin excites not
 
 **The lab promises no miracles.** A mode is called better only after five sessions in it, five without current, and a statistical check. Records stay on the phone.
 
-## 6. Source files
+## 7. Source files
 
 | File | What it is for |
 | :--- | :--- |
 | `core/src/limits.rs` | Every limit and threshold in one place |
 | `core/src/engine.rs` | Device states, safety rules, feedback |
-| `core/src/modes.rs` | Modes S1, M1, M2, M3 |
+| `core/src/modes.rs` | Every mode and rhythm |
+| `core/src/sound.rs` | The melodies and what sounds at each level |
 | `core/src/protocol.rs` | Bluetooth commands |
 | `core/src/analog.rs` | Converts DAC and ADC codes to mA and V |
 | `core/src/screen.rs`, `text.rs` | The device screen and its texts in both languages |
@@ -114,7 +146,7 @@ The device is also meant to act on muscles. Current through the skin excites not
 | `app/src/ble.js`, `android/` | Bluetooth in the browser and on Android |
 | `app/tests/buttons.mjs` | Presses every button of the app and checks the result |
 
-## 7. Bluetooth commands
+## 8. Bluetooth commands
 
 | Command | Action |
 | :--- | :--- |
@@ -127,12 +159,12 @@ The device is also meant to act on muscles. Current through the skin excites not
 | `SET_WIDTH:100` | Phase width, 50–300 µs |
 | `SET_FREQ:80` | Frequency, 10–150 Hz |
 | `SET_TIME:10` | Time, 1–20 min |
-| `SET_SOUND:1`, `SET_LANG:UK` | Sound, language |
+| `SET_SOUND:1`, `SET_LANG:UK` | Sound (0 alarms only, 1 all, 2 no clicks), language |
 | `SAVE_PROFILE:1`, `LOAD_PROFILE:1` | Profiles 1–3 |
 
-Refusals: `BAD`, a wrong command or value; `BUSY`, stop the session first; `NOT_READY`, the warnings have not been read; `TOO_FAST`, the current is being raised too quickly; `BLOCKED`, USB, battery or a fault; `UNSUPPORTED`, arbitrary waves, which the device deliberately does not do.
+Refusals: `BAD`, a wrong command or value; `BUSY`, stop the session first; `NOT_READY`, the warnings have not been read; `TOO_FAST`, the current is being raised too quickly; `RESTING`, the muscle is resting: raise during a contraction; `BLOCKED`, USB, battery or a fault; `UNSUPPORTED`, arbitrary waves, which the device deliberately does not do.
 
-## 8. What has and has not been checked
+## 9. What has and has not been checked
 
 **Checked:** the safety rules, by automated tests; every button of the app in Chrome; the exchange of commands with a stand-in for the device.
 
