@@ -21,6 +21,7 @@ dac_low    worst after the fault: peak 142 mA, over 120 mA for 7 us, unbalanced 
 tail_mid   worst after the fault: peak 175 mA, over 120 mA for 3 us, unbalanced charge 0.6 uC; latch 0.00 ms, output rail below 20 V 10.15 ms; HV max 71 V
 tail82_mid worst after the fault: peak 306 mA, over 120 mA for 1 us, unbalanced charge 0.4 uC; latch 0.00 ms, output rail below 20 V 10.15 ms; HV max 71 V
 short_low  worst after the fault: peak 1 mA, over 120 mA for 0 us, unbalanced charge 0.3 uC; latch 0.00 ms, output rail below 20 V 10.21 ms; HV max 71 V
+sw4_mid    worst after the fault: peak 188 mA, over 120 mA for 4 us, unbalanced charge 19.0 uC; latch no, output rail below 20 V no; current 0.1 ms later 93 mA; HV max 71 V
 run_None    regulator +5.0 / -5.0 mA; load voltage +4.93 / -4.80 V; jack peak 36.85 mA; latch no
 run_Q1      regulator +5.0 / -5.0 mA; load voltage +4.94 / -0.28 V; jack peak 231.45 mA; latch no
 run_Q2      regulator +5.0 / -5.0 mA; load voltage -0.06 / -4.94 V; jack peak 231.84 mA; latch no

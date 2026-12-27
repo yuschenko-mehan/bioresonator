@@ -163,7 +163,7 @@
 | R57, R58, D17 | Задають 71 В. D17 зупиняє підвищувач під час аварії |
 | U4D, R59, R60, C27 | Аварія, якщо напруга понад 80 В |
 | U7 | Пропускає імпульси від A8 і A9 лише тоді, коли захист дозволяє |
-| SW4, R67 | Повідомляють прошивці через A10, який діапазон обрано |
+| SW4, R67 | Повідомляють прошивці через A10, який діапазон обрано. Обірваний дріт читається як 100 мА: тоді прошивка задає меншу напругу, і струм виходить меншим за заданий, а не більшим |
 
 Симуляція замінює підвищувач простим джерелом на 0,8 Вт. Самі U6 і L1 ще треба перевірити на стенді.
 
@@ -371,7 +371,7 @@ The self-check cannot see a broken cable, a bad electrode or welded relay contac
 | R57, R58, D17 | Set 71 V. D17 stops the converter in a fault |
 | U4D, R59, R60, C27 | Trip above 80 V |
 | U7 | Passes the pulses from A8 and A9 only while the protection allows it |
-| SW4, R67 | Tell the firmware through A10 which range is selected |
+| SW4, R67 | Tell the firmware through A10 which range is selected. A broken wire reads as 100 mA: the firmware then sets a lower voltage, so the current comes out below the set value, not above it |
 
 The simulation replaces the converter with a simple 0.8 W source. U6 and L1 themselves still have to be tested on the bench.
 

@@ -65,7 +65,7 @@ Rka {P('K1',4)} {P('K1',8 if run else 6)} 0.1
 Rkb {P('K1',13)} {P('K1',9 if run else 11)} 0.1
 Cka {P('K1',4)} {P('K1',6 if run else 8)} 2p
 Ckb {P('K1',13)} {P('K1',11 if run else 9)} 2p
-Rrange {pin['SW4','2']} 0 {0.05 if high else 1e9}
+{'Srange '+pin['SW4','2']+' 0 tf 0 swr' if fault=='sw4' else f'''Rrange {pin['SW4','2']} 0 {0.05 if high else 1e9}'''}
 Bab vab 0 V=v(ELEC_A)-v(ELEC_B)
 Rja JACK_A 0 100meg
 Rjc {P('R50',1)} 0 100meg
@@ -90,6 +90,7 @@ Ck sk2 JACK_B 100n
 .model dj D(IS=4e-9 N=1.9 RS=0.5)
 .model ds D(IS=1e-7 N=1.05 RS=2)
 .model dz D(IS=1e-12 BV=15 IBV=1m RS=5)
+.model swr SW(VT=0.5 VH=0.01 RON=0.05 ROFF=1e9)
 .model sw SW(VT=0.5 VH=0.01 RON=0.5 ROFF=100meg)""")
     short={'tail':['Q5'],'tail82':['Q5','R20']}.get(fault,[fault] if fault in('Q1','Q2','Q3','Q4','Q8','Q11','R20') else [])
     for i,x in enumerate(short): o.append(f"Sf{i} {P(x,1,2) if x[0]=='R' else P(x,2,3)} tf 0 sw")
@@ -105,6 +106,7 @@ meas tran ip find v(I_SENSE) at={t1+wu*.9}
 meas tran im find v(I_SENSE) at={t1+wu*1.9+2e-5}
 meas tran up find v(vab) at={t1+wu*.9}
 meas tran um find v(vab) at={t1+wu*1.9+2e-5}
+meas tran after find i(VI) at={TF+1e-4}
 meas tran ttrip when v(lq)=0.5 rise=1
 meas tran toff when v({out})=20 fall=1
 meas tran thmax max v({pin['U4','6']}) from=11m to={TF}
@@ -116,7 +118,7 @@ wrdata {name}.dat i(VI) v({out}) v(lq) v(I_SENSE)
 .end""")
     open(name+'.cir','w').write('\n'.join(o)); return sense
 C=[(f'load{r}',dict(RL=r)) for r in(0,500,1000,2000)]+[('w400',dict(w=400)),('hz100',dict(hz=100)),('low30',dict(high=False,ma=30,RL=1000)),('low5',dict(high=False,ma=5,RL=1000))]
-F=[(f'f_{f}',dict(fault=f)) for f in('tail','tail82','stuck','gate','dac','hb0','hb1','R20','Q11','fb')]+[('f_tail_low',dict(fault='tail',high=False,ma=5,RL=1000)),('f_dac_low',dict(fault='dac',high=False,ma=5,RL=1000)),('f_tail_mid',dict(fault='tail',tf=32.1e-3)),('f_tail82_mid',dict(fault='tail82',tf=32.1e-3)),('f_short_low',dict(fault='tail82',high=False,ma=5,RL=0))]
+F=[(f'f_{f}',dict(fault=f)) for f in('tail','tail82','stuck','gate','dac','hb0','hb1','R20','Q11','fb')]+[('f_tail_low',dict(fault='tail',high=False,ma=5,RL=1000)),('f_dac_low',dict(fault='dac',high=False,ma=5,RL=1000)),('f_tail_mid',dict(fault='tail',tf=32.1e-3)),('f_tail82_mid',dict(fault='tail82',tf=32.1e-3)),('f_short_low',dict(fault='tail82',high=False,ma=5,RL=0)),('f_sw4_mid',dict(fault='sw4',high=False,ma=30,tf=32.1e-3))]
 F[9][1].update(pulses=False,tend=200e-3)
 K=[(f'{p}_{q}',dict(ma=5,RL=1000,fault=q,run=p=='run',high=h=='H')) for p in('run','check') for h in 'H' for q in(None,'Q1','Q2','Q3','Q4','Q8')]
 only=sys.argv[2:]
@@ -138,7 +140,7 @@ def report(n,k,s):
             d=t-t0; pk=max(pk,abs(i)); cum+=i*d; qp=max(qp,abs(cum)); over+=d*(abs(i)>.12); e+=i*i*k['RL']*d
         t0=t
     bad='  SIMULATION ERROR' if 'rror on line' in L or 'aborted' in L else ''
-    if n[:2]=='f_': print(f"{n[2:]:10s} worst after the fault: peak {pk*1e3:.0f} mA, over 120 mA for {over*1e6:.0f} us, unbalanced charge {qp*1e6:.1f} uC; latch {ms('ttrip')}, output rail below 20 V {ms('toff')}; HV max {m.get('hvmax',0):.0f} V{bad}")
+    if n[:2]=='f_': print(f"{n[2:]:10s} worst after the fault: peak {pk*1e3:.0f} mA, over 120 mA for {over*1e6:.0f} us, unbalanced charge {qp*1e6:.1f} uC; latch {ms('ttrip')}, output rail below 20 V {ms('toff')};{' current 0.1 ms later %.0f mA;'%(m['after']*1e3) if k['fault']=='sw4' else ''} HV max {m.get('hvmax',0):.0f} V{bad}")
     elif k['run'] and n[:4]!='run_': print(f"{n:9s} {'100' if k['high'] else ' 30'} mA range, set {k['ma']} mA, {k['w']} us, {k['hz']} Hz, {k['RL']} ohm: +{m['hold']*1e3:.1f} / {m['holdm']*1e3:.1f} mA; peak {pk*1e3:.0f} mA; charge {abs(m['hold'])*k['w']:.1f} uC; HV sags to {m['hvmin']:.0f} V; margins: current {m['ocmax']:.2f} of 0.67 V, time {m['thmax']:.2f} of 1.99 V; latch {ms('ttrip')}{bad}")
     else: print(f"{n:11s} regulator +{m['ip']/s*1e3:.1f} / -{m['im']/s*1e3:.1f} mA; load voltage {m['up']:+.2f} / {m['um']:+.2f} V; jack peak {pk*1e3:.2f} mA; latch {ms('ttrip')}{bad}")
 main()
