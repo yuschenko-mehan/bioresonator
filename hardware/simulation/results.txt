@@ -1,22 +1,45 @@
-short    hold +29.5 / -29.7 mA; peak 34 mA, over 31 mA for 2.27 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.66 Qnet 0.0 uC 
-500      hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.91 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.67 Qnet 0.0 uC 
-1k       hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 1.27 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.68 Qnet 0.0 uC 
-3k       hold +6.3 / -6.3 mA; peak 44 mA, over 31 mA for 0.46 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.65 Qnet 0.0 uC 
-5mA      hold +5.1 / -5.1 mA; peak 23 mA, over 31 mA for 0.00 us; latch no, 24 V off no; gate-RC max 0.19 oc 0.11 Qnet 0.0 uC 
-300us    hold +9.9 / -10.0 mA; peak 30 mA, over 31 mA for 0.00 us; latch no, 24 V off no; gate-RC max 0.54 oc 0.22 Qnet 0.0 uC 
-tail     hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.27 us; latch 0.02 ms, 24 V off 2.06 ms; gate-RC max 0.19 oc 0.67 Qnet 1.0 uC 
-tail680  hold +19.3 / -19.6 mA; peak 150 mA, over 31 mA for 5.66 us; latch 0.02 ms, 24 V off 2.02 ms; gate-RC max 0.19 oc 0.67 Qnet 1.5 uC 
-stuck    hold +19.3 / -19.6 mA; peak 32 mA, over 31 mA for 0.28 us; latch 1.02 ms, 24 V off 1.11 ms; gate-RC max 0.19 oc 0.67 Qnet 20.8 uC 
-hb0      hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 0.73 us; latch no, 24 V off 15.38 ms; gate-RC max 0.19 oc 0.68 Qnet 1.5 uC 
-hb1      hold +13.6 / -13.8 mA; peak 38 mA, over 31 mA for 0.92 us; latch no, 24 V off 28.69 ms; gate-RC max 0.19 oc 0.68 Qnet 1.5 uC 
-idle, B5 stopped: 24 V below 12 V after 19.35 ms, below 5 V after 29.24 ms; B5 resumed after 60 ms: above 20 V 1.2 ms later; latch no 
-run_None    regulator +5.0 / -5.0 mA; load voltage +5.03 / -5.04 V; charge at the jack 1017.2 nC per pulse; coil 4.84 V; latch no 
-run_Q1      regulator +5.0 / -5.0 mA; load voltage +5.02 / -0.71 V; charge at the jack 1546.4 nC per pulse; coil 4.84 V; latch no 
-run_Q2      regulator +5.0 / -5.0 mA; load voltage -0.02 / -5.06 V; charge at the jack 1528.9 nC per pulse; coil 4.84 V; latch no 
-run_Q3      regulator +5.0 / -5.0 mA; load voltage +5.06 / -0.19 V; charge at the jack 732.3 nC per pulse; coil 4.84 V; latch no 
-run_Q4      regulator +5.0 / -5.0 mA; load voltage +0.21 / -5.10 V; charge at the jack 731.8 nC per pulse; coil 4.84 V; latch no 
-check_None  regulator +5.0 / -5.0 mA; load voltage +5.05 / -5.09 V; charge at the jack 0.1 nC per pulse; coil 0.00 V; latch no 
-check_Q1    regulator +5.0 / -5.0 mA; load voltage +5.05 / -0.72 V; charge at the jack 0.0 nC per pulse; coil 0.00 V; latch no 
-check_Q2    regulator +5.0 / -5.0 mA; load voltage -0.02 / -5.09 V; charge at the jack 0.0 nC per pulse; coil 0.00 V; latch no 
-check_Q3    regulator +5.0 / -5.0 mA; load voltage +5.09 / -0.21 V; charge at the jack 0.1 nC per pulse; coil 0.00 V; latch no 
-check_Q4    regulator +5.0 / -5.0 mA; load voltage +0.21 / -5.13 V; charge at the jack 0.1 nC per pulse; coil 0.00 V; latch no 
+load0     100 mA range, set 100 mA, 300 us, 50 Hz, 0 ohm: +99.3 / -99.3 mA; peak 216 mA; charge 29.8 uC; HV sags to 68 V; margins: current 0.56 of 0.67 V, time 1.25 of 1.99 V; latch no
+load500   100 mA range, set 100 mA, 300 us, 50 Hz, 500 ohm: +99.1 / -99.1 mA; peak 199 mA; charge 29.7 uC; HV sags to 68 V; margins: current 0.56 of 0.67 V, time 1.25 of 1.99 V; latch no
+load1000  100 mA range, set 100 mA, 300 us, 50 Hz, 1000 ohm: +62.0 / -62.9 mA; peak 248 mA; charge 18.6 uC; HV sags to 69 V; margins: current 0.56 of 0.67 V, time 1.25 of 1.99 V; latch no
+load2000  100 mA range, set 100 mA, 300 us, 50 Hz, 2000 ohm: +32.7 / -32.8 mA; peak 305 mA; charge 9.8 uC; HV sags to 70 V; margins: current 0.56 of 0.67 V, time 1.25 of 1.99 V; latch no
+w400      100 mA range, set 100 mA, 400 us, 50 Hz, 500 ohm: +99.1 / -99.1 mA; peak 198 mA; charge 39.6 uC; HV sags to 68 V; margins: current 0.56 of 0.67 V, time 1.60 of 1.99 V; latch no
+hz100     100 mA range, set 100 mA, 300 us, 100 Hz, 500 ohm: +99.1 / -99.1 mA; peak 199 mA; charge 29.7 uC; HV sags to 68 V; margins: current 0.56 of 0.67 V, time 1.25 of 1.99 V; latch no
+low30      30 mA range, set 30 mA, 300 us, 50 Hz, 1000 ohm: +30.1 / -30.1 mA; peak 114 mA; charge 9.0 uC; HV sags to 70 V; margins: current 0.53 of 0.67 V, time 1.25 of 1.99 V; latch no
+low5       30 mA range, set 5 mA, 300 us, 50 Hz, 1000 ohm: +5.2 / -5.2 mA; peak 34 mA; charge 1.6 uC; HV sags to 71 V; margins: current 0.09 of 0.67 V, time 1.25 of 1.99 V; latch no
+tail       worst after the fault: peak 0 mA, over 120 mA for 0 us, unbalanced charge 0.1 uC; latch 0.02 ms, output rail below 20 V 10.22 ms; HV max 71 V
+tail82     worst after the fault: peak 0 mA, over 120 mA for 0 us, unbalanced charge 0.1 uC; latch 0.02 ms, output rail below 20 V 10.22 ms; HV max 71 V
+stuck      worst after the fault: peak 124 mA, over 120 mA for 0 us, unbalanced charge 52.0 uC; latch 0.53 ms, output rail below 20 V 10.45 ms; HV max 71 V
+gate       worst after the fault: peak 124 mA, over 120 mA for 0 us, unbalanced charge 57.6 uC; latch 0.53 ms, output rail below 20 V 0.64 ms; HV max 71 V
+dac        worst after the fault: peak 225 mA, over 120 mA for 13 us, unbalanced charge 34.5 uC; latch no, output rail below 20 V no; HV max 71 V
+hb0        worst after the fault: peak 196 mA, over 120 mA for 2 us, unbalanced charge 29.7 uC; latch no, output rail below 20 V 21.72 ms; HV max 71 V
+hb1        worst after the fault: peak 198 mA, over 120 mA for 5 us, unbalanced charge 29.7 uC; latch no, output rail below 20 V 33.27 ms; HV max 71 V
+R20        worst after the fault: peak 250 mA, over 120 mA for 18 us, unbalanced charge 29.7 uC; latch no, output rail below 20 V no; HV max 71 V
+Q11        worst after the fault: peak 98 mA, over 120 mA for 0 us, unbalanced charge 13.1 uC; latch no, output rail below 20 V no; HV max 71 V
+fb         worst after the fault: peak 0 mA, over 120 mA for 0 us, unbalanced charge 1.9 uC; latch 21.67 ms, output rail below 20 V 32.75 ms; HV max 79 V
+tail_low   worst after the fault: peak 0 mA, over 120 mA for 0 us, unbalanced charge 0.3 uC; latch 0.00 ms, output rail below 20 V 10.21 ms; HV max 71 V
+dac_low    worst after the fault: peak 142 mA, over 120 mA for 7 us, unbalanced charge 11.2 uC; latch no, output rail below 20 V no; HV max 71 V
+tail_mid   worst after the fault: peak 175 mA, over 120 mA for 3 us, unbalanced charge 0.6 uC; latch 0.00 ms, output rail below 20 V 10.15 ms; HV max 71 V
+tail82_mid worst after the fault: peak 306 mA, over 120 mA for 1 us, unbalanced charge 0.4 uC; latch 0.00 ms, output rail below 20 V 10.15 ms; HV max 71 V
+short_low  worst after the fault: peak 1 mA, over 120 mA for 0 us, unbalanced charge 0.3 uC; latch 0.00 ms, output rail below 20 V 10.21 ms; HV max 71 V
+run_None    regulator +5.0 / -5.0 mA; load voltage +4.93 / -4.80 V; jack peak 36.85 mA; latch no
+run_Q1      regulator +5.0 / -5.0 mA; load voltage +4.94 / -0.28 V; jack peak 231.45 mA; latch no
+run_Q2      regulator +5.0 / -5.0 mA; load voltage -0.06 / -4.94 V; jack peak 231.84 mA; latch no
+run_Q3      regulator +5.0 / -5.0 mA; load voltage +4.96 / -0.20 V; jack peak 166.74 mA; latch no
+run_Q4      regulator +5.0 / -5.0 mA; load voltage +0.24 / -4.96 V; jack peak 167.33 mA; latch no
+run_Q8      regulator +5.0 / -5.0 mA; load voltage +4.93 / -4.80 V; jack peak 36.68 mA; latch no
+check_None  regulator +5.0 / -5.0 mA; load voltage +2.43 / -2.43 V; jack peak 0.09 mA; latch no
+check_Q1    regulator +5.0 / -5.0 mA; load voltage +2.43 / -0.28 V; jack peak 66.51 mA; latch no
+check_Q2    regulator +5.0 / -5.0 mA; load voltage -0.06 / -2.43 V; jack peak 66.54 mA; latch no
+check_Q3    regulator +5.0 / -5.0 mA; load voltage +2.43 / -0.12 V; jack peak 0.59 mA; latch no
+check_Q4    regulator +5.0 / -5.0 mA; load voltage +0.12 / -2.43 V; jack peak 0.53 mA; latch no
+check_Q8    regulator +5.0 / -5.0 mA; load voltage +2.43 / -2.43 V; jack peak 0.09 mA; latch no
+
+gain, skin to ADC: 5 Hz 149, 16 Hz 350, 20 Hz 386, 50 Hz 467, 100 Hz 475, 200 Hz 448, 480 Hz 329, 1000 Hz 172, 2000 Hz 61
+electrodes off: none  output rests at 1.82 V
+electrodes off: T     output rests at 3.25 V
+electrodes off: R     output rests at 3.25 V
+electrodes off: REF   output rests at 1.82 V
+electrodes off: T R   output rests at 3.25 V
+after 50 pulses: within 200 mV of rest 16 ms after the last pulse
+after 50 pulses: within 50 mV of rest 30 ms after the last pulse
+after 50 pulses: within 10 mV of rest 46 ms after the last pulse
