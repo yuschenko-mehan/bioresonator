@@ -94,7 +94,7 @@ A ──[100 Ом]──┬──[1 кОм]──┬── B
 | Замкнути по черзі Q1, Q2, Q3, Q4 **до** старту | Самоперевірка не пускає до сеансу, реле не вмикається |
 | Замкнути по черзі Q1, Q2, Q3, Q4 **під час** сеансу | Прошивка зупиняє сеанс. Запишіть, через скільки секунд: найпізніше під час повторної перевірки, приблизно через 60–90 с |
 | Від'єднати R57 від C24 | Аварія на 76–84 В |
-| Перевести SW4 з 30 на 100 мА під час сеансу на 30 мА | A10 стає 1 раніше, ніж замкнеться R63, щонайменше на 1 мс. Сеанс зупиняється, імпульсів понад 30 мА немає. Якщо запас менший, імпульс може зрости до ≈94 мА, і захист цього не зупинить: візьміть інший перемикач |
+| Перевести SW4 з 30 на 100 мА під час сеансу на 30 мА | A10 стає 1 раніше, ніж замкнеться R63, щонайменше на 1 мс. Сеанс зупиняється, імпульсів понад 30 мА немає. Запишіть також затримку від фронту A10 до спаду A8 або A9: очікуємо кілька мікросекунд, ще не виміряно. Якщо запас менший, імпульс може зрости до ≈94 мА, і захист цього не зупинить: візьміть інший перемикач |
 | Витягти дріт A10 у діапазоні 30 мА | Прошивка бачить 100 мА і зупиняє сеанс |
 | Витягти дріт SW4 у діапазоні 100 мА | Струм падає приблизно втричі або спрацьовує защіпка |
 | Вийняти R50 | Самоперевірка не пускає до сеансу |
@@ -221,7 +221,7 @@ From the simulation, 300 µs pulse. Tolerance ±10% unless stated.
 | Short Q1, Q2, Q3, Q4 in turn **before** the start | The self-check refuses the session, the relay stays off |
 | Short Q1, Q2, Q3, Q4 in turn **during** a session | The firmware stops the session. Note after how many seconds: at the latest at the repeated check, about 60–90 s |
 | Disconnect R57 from C24 | Trips at 76–84 V |
-| Move SW4 from 30 to 100 mA during a 30 mA session | A10 goes to 1 at least 1 ms before R63 is bridged. The session stops and no pulse exceeds 30 mA. With less margin a pulse can rise to ≈94 mA, and the protection does not stop that: use another switch |
+| Move SW4 from 30 to 100 mA during a 30 mA session | A10 goes to 1 at least 1 ms before R63 is bridged. The session stops and no pulse exceeds 30 mA. Also record the delay from the A10 edge to A8 or A9 going low: a few microseconds expected, not measured yet. With less margin a pulse can rise to ≈94 mA, and the protection does not stop that: use another switch |
 | Pull the A10 wire in the 30 mA range | The firmware sees 100 mA and stops the session |
 | Pull the SW4 wire in the 100 mA range | The current drops to about a third or the latch trips |
 | Remove R50 | The self-check refuses the session |
