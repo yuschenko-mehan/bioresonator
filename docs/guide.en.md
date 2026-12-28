@@ -183,6 +183,7 @@ The device menu and the app offer three levels: "all", "no clicks", "alarms only
 | `SET_FREQ:80` | Frequency, 10–150 Hz |
 | `SET_TIME:10` | Time, 1–20 min |
 | `SET_SIZE:4` | The smaller electrode: 0 round 1 cm, 1 round 2 cm, 2 round 3.2 cm, 3 4×4, 4 5×5, 5 5×9 cm |
+| `SET_CARE:10` | A lower limit for a delicate place: 5 or 10 mA, 0 lifts it |
 | `SET_INNER:1` | Mock body: current only inside the device |
 | `SET_HIDDEN:1` | Hide the mode for a blind comparison |
 | `LISTEN` | Read a muscle signal (board 0.4) |

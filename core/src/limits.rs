@@ -16,6 +16,10 @@ pub const STRONG_MAX_HZ: u16 = 100;
 /// Largest r.m.s. current for each cm² of the smaller electrode. IEC 60601-2-10
 /// asks for special attention above 2 mA/cm²; this device does not go there.
 pub const MAX_RMS_UA_PER_CM2: u32 = 2_000;
+/// Lower ceilings, in whole mA, that the phone may ask for over places where a
+/// mistake costs more: the back of the chest, the abdomen, the groin. They can
+/// only take current away. The numbers are our own caution, not a standard.
+pub const CARE_MA: [u8; 2] = [5, 10];
 /// One encoder click, and the largest raise a single phone command may ask for.
 pub const STEP_UA: u32 = 500;
 /// Shortest pause between two raises coming from the phone.

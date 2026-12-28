@@ -1,4 +1,4 @@
-2cb8802e88c50c396e41933eed8e0a9bcf0342a10ff0b4d225024e0ce855412c  bioresonator-0.8.1.apk
-5a4fb8a95017a4ddfc421644154dcd5b962f7348b436499ceb1e184cb7c39981  bioresonator-firmware-0.8.1-board03.bin
-240d705e98c2095b47b836d682e3d985ee2bc298094e8fb000d79124b155cb48  bioresonator-firmware-0.8.1-board04.bin
-a695fa78e2584331938f33989900f1ec861d08a2ced4a150efb6166af2e5a2f1  bioresonator-web-0.8.1.zip
+fe435913054e5fee0db247eeb3b8f7e985150d74d06fbe0f0b69dcfe8a98dd9b  bioresonator-0.9.0.apk
+5471c54fb9511357cec6be9ca7fd6cf44dbd17305197ecfa9727b8b6345bc7fe  bioresonator-firmware-0.9.0-board03.bin
+a1c2907f7d1f58034d7b8f62fd4ca22cc206872c025bb3e2aa647d9506d2e593  bioresonator-firmware-0.9.0-board04.bin
+f7dcac1eb9a811954372d977a4e31534ff6df0a0b604d662f649da9c62d7e2dc  bioresonator-web-0.9.0.zip

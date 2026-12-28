@@ -3,6 +3,8 @@
 mod atlas;
 mod base;
 mod blind;
+mod breath;
+mod care;
 mod body;
 mod canvas;
 mod control;
@@ -50,6 +52,7 @@ pub enum View {
     Base,
     Points,
     Muscles,
+    Breath,
     More,
 }
 
@@ -124,6 +127,8 @@ pub struct App {
     pub reading: RwSignal<bool>,
     /// Body zone chosen in the lab, or handed to it by the point map.
     pub zone: RwSignal<lab::Zone>,
+    /// Opens more places for current. Off after every reload.
+    pub clinician: RwSignal<bool>,
 }
 
 type OnText = Closure<dyn FnMut(String)>;
@@ -192,6 +197,7 @@ impl App {
             blind: RwSignal::new(blind::load()),
             reading: RwSignal::new(false),
             zone: RwSignal::new(lab::Zone::LowerBack),
+            clinician: RwSignal::new(false),
         }
     }
 
@@ -559,13 +565,13 @@ const TABS: [(View, &str, Both); 5] = [
 impl View {
     /// Under which of the tabs the page is found.
     fn tab(self) -> View {
-        match self { View::Base | View::Lab => View::More, v => v }
+        match self { View::Base | View::Lab | View::Breath => View::More, v => v }
     }
 
     fn code(self) -> &'static str {
         match self {
             View::Start => "start", View::Points => "points", View::Muscles => "muscles", View::Control => "control",
-            View::More => "more", View::Base => "base", View::Lab => "lab",
+            View::More => "more", View::Base => "base", View::Lab => "lab", View::Breath => "breath",
         }
     }
 }
@@ -593,6 +599,7 @@ fn More(app: App) -> impl IntoView {
             <h1>{move || app.t("Ще", "More")}</h1>
             <Doors app doors=[
                 (View::Lab, ("Щоденник", "Diary"), ("Замітки на точках тіла й порівняння самопочуття", "Notes on places of the body and how you feel after a session")),
+                (View::Breath, ("Повільне дихання", "Slow breathing"), ("Таймер на 6 вдихів за хвилину, без струму", "A timer for 6 breaths a minute, no current")),
                 (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені, та імітація іншого приладу", "Which currents researchers tried, and imitating another device")),
             ]/>
             <p class="small">{move || app.t("Версія ", "Version ")}{env!("CARGO_PKG_VERSION")}</p>
@@ -637,6 +644,7 @@ fn Root() -> impl IntoView {
                 View::Points => view! { <points::Points app/> }.into_any(),
                 View::Muscles => view! { <muscles::Muscles app/> }.into_any(),
                 View::Lab => view! { <lab::Lab app/> }.into_any(),
+                View::Breath => view! { <breath::Breath app/> }.into_any(),
                 View::Control => view! { <control::Control app/> }.into_any(),
                 View::More => view! { <More app/> }.into_any(),
             }}

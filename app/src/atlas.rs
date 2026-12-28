@@ -32,13 +32,16 @@ pub const MERIDIANS: [Meridian; 14] = [
 
 /// Why a point is closed.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Closed { Head, Eye, Throat, Nape, Chest, Armpit, Belly, Groin, Spine }
+pub enum Closed { Head, Eye, Throat, SkullBase, ShoulderTop, Chest, Back, Armpit, HighBelly, Belly, Groin, Perineum, Spine }
 
 impl Closed {
-    pub const ALL: [Closed; 9] = [Closed::Head, Closed::Eye, Closed::Throat, Closed::Nape, Closed::Chest, Closed::Armpit, Closed::Belly, Closed::Groin, Closed::Spine];
+    pub const ALL: [Closed; 13] = [
+        Closed::Head, Closed::Eye, Closed::Throat, Closed::SkullBase, Closed::ShoulderTop, Closed::Chest, Closed::Back,
+        Closed::Armpit, Closed::HighBelly, Closed::Belly, Closed::Groin, Closed::Perineum, Closed::Spine,
+    ];
 
     fn parse(c: char) -> Option<Closed> {
-        "henkcabgs".find(c).map(|i| Closed::ALL[i])
+        "henktcraubgms".find(c).map(|i| Closed::ALL[i])
     }
 
     pub fn place(self) -> Both {
@@ -46,11 +49,15 @@ impl Closed {
             Closed::Head => ("Голова й обличчя", "Head and face"),
             Closed::Eye => ("Навколо очей", "Around the eyes"),
             Closed::Throat => ("Шия спереду й збоку", "Front and side of the neck"),
-            Closed::Nape => ("Шия ззаду й верх плечей", "Back of the neck, top of the shoulders"),
-            Closed::Chest => ("Груди, боки, верх спини й лопатки", "Chest, sides, upper back and shoulder blades"),
+            Closed::SkullBase => ("Основа черепа ззаду", "Base of the skull"),
+            Closed::ShoulderTop => ("Верх плечей і низ шиї ззаду", "Top of the shoulders, lower back of the neck"),
+            Closed::Chest => ("Груди спереду й боки", "Front and sides of the chest"),
+            Closed::Back => ("Верх спини й лопатки", "Upper back and shoulder blades"),
             Closed::Armpit => ("Пахва й внутрішній бік плеча", "Armpit and inner upper arm"),
+            Closed::HighBelly => ("Верх живота під серцем", "Top of the belly, under the heart"),
             Closed::Belly => ("Живіт", "Abdomen"),
-            Closed::Groin => ("Пах і промежина", "Groin and perineum"),
+            Closed::Groin => ("Пах і лобок", "Groin and pubic area"),
+            Closed::Perineum => ("Промежина", "Perineum"),
             Closed::Spine => ("Хребет і крижі посередині", "Middle of the lower spine and sacrum"),
         }
     }
@@ -60,11 +67,15 @@ impl Closed {
             Closed::Head => ("Струм через голову може спричинити судоми. Це робота лише для спеціально навченого лікаря.", "Current through the head can cause a seizure. Only a specially trained doctor may do this."),
             Closed::Eye => ("Дія струму на око невідома, шкіра тут дуже тонка, а через голову він може спричинити судоми.", "The effect of current on the eye is unknown, the skin here is very thin, and through the head it can cause a seizure."),
             Closed::Throat => ("Тут датчики тиску крові й нерви гортані. Струм може різко сповільнити серце, знизити тиск або спричинити спазм гортані.", "Pressure sensors and the nerves of the larynx are here. Current can suddenly slow the heart, drop blood pressure or cause a spasm of the larynx."),
-            Closed::Nape => ("Надто близько до мозку й нервів шиї, а електроди на двох плечах пустили б струм через груди.", "Too close to the brain and the nerves of the neck, and electrodes on both shoulders would send current across the chest."),
+            Closed::SkullBase => ("Надто близько до стовбура мозку й хребтових артерій, що живлять мозок. Струм тут може піти крізь голову.", "Too close to the brain stem and to the vertebral arteries that feed the brain. Current here may pass through the head."),
+            Closed::ShoulderTop => ("Електроди на двох плечах пустили б струм через груди, а поруч шия. Це наша обережність.", "Electrodes on both shoulders would send current across the chest, and the neck is close. This is our own caution."),
             Closed::Chest => ("Струм пішов би через грудну клітку й може порушити ритм серця.", "The current would pass through the chest and may disturb the rhythm of the heart."),
+            Closed::Back => ("Якщо другий електрод стоїть спереду або з іншого боку спини, струм іде крізь грудну клітку.", "With the other electrode in front or on the other side of the back, the current crosses the chest."),
             Closed::Armpit => ("Тут великі судини й нерви руки лежать неглибоко, а груди зовсім поруч. Це наша обережність.", "The large vessels and nerves of the arm lie shallow here, and the chest is close. This is our own caution."),
+            Closed::HighBelly => ("Просто над цим місцем серце. Струм може зачепити його й порушити ритм.", "The heart lies right above this place. Current may reach it and disturb its rhythm."),
             Closed::Belly => ("Як струм діє на матку й вагітність, до кінця не відомо, а про вагітність можна ще не знати. Живіт для прототипу закрито повністю.", "How current affects the womb and a pregnancy is not fully known, and a pregnancy may not be known yet. For this prototype the abdomen is closed entirely."),
             Closed::Groin => ("Тонка шкіра, слизова й стегнова артерія. Електрод тут не тримається рівно й може обпекти.", "Thin skin, mucosa and the femoral artery. An electrode does not sit flat here and may burn."),
+            Closed::Perineum => ("Слизова, статеві органи й анальний отвір поруч. Електрод тут не ляже рівно й обпече.", "Mucosa, the genitals and the anus are here. An electrode cannot lie flat and would burn."),
             Closed::Spine => ("Просто на хребет електроди не ставимо: струм пішов би вздовж спинного мозку. Це наша обережність.", "We do not place electrodes on the spine itself: the current would run along the spinal cord. This is our own caution."),
         }
     }
@@ -99,6 +110,9 @@ impl Point {
             _ => ("Нерв тут під самою шкірою: у мізинці може різко поколювати. Починайте з найменшого струму.", "The nerve lies right under the skin here: the little finger may tingle sharply. Start with the smallest current."),
         })
     }
+
+    /// Tradition keeps away from it in pregnancy.
+    pub fn is_labour(&self) -> bool { self.cautions.contains('p') || self.code == "GB21" }
 
     /// Points on the midline have no twin.
     pub fn paired(&self) -> bool { self.meridian < 12 }

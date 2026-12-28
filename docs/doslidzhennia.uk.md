@@ -65,7 +65,14 @@ M1 і форма імпульсу наші.
 | BL60 Куньлунь | струм через шкіру | 109 людей після інсульту, 4 тижні. Струм на ST36, LR3, GB34 і BL60 разом із вправами покращив ходьбу більше, ніж вправи з вимкненим приладом. На здорових це не переноситься. | [Hong Kong Medical Journal, 2009](https://www.hkmj.org/system/files/hkm0906sp4p42.pdf) |
 | LR3 Тайчун | струм через шкіру | 109 людей після інсульту, 4 тижні. Струм на ST36, LR3, GB34 і BL60 разом із вправами покращив ходьбу більше, ніж вправи з вимкненим приладом. На здорових це не переноситься. | [Hong Kong Medical Journal, 2009](https://www.hkmj.org/system/files/hkm0906sp4p42.pdf) |
 
-Заборонені точки (голова, шия, груди, верх спини, живіт) і причини є в застосунку. Основа: [протипоказання, University of Iowa, 2018](https://www.healthcare.uiowa.edu/marcom/uihc/pain_medicine/contraindication_precautions_best062018.pdf); для GB21, BL13 і BL15 це наша обережність.
+Закриті точки, причини, режим лікаря та інші варіанти є в застосунку. Основа: [протипоказання, University of Iowa, 2018](https://www.healthcare.uiowa.edu/marcom/uihc/pain_medicine/contraindication_precautions_best062018.pdf); для GB21, BL13 і BL15 це наша обережність.
+
+### Натискання пальцем і повільне дихання
+
+- Коліно: [314 людей, 12 тижнів](https://pmc.ncbi.nlm.nih.gov/articles/PMC11031685), біль зменшився на 0,54 бала з 10 більше, ніж після навчання. [150 людей](https://www.healio.com/news/rheumatology/20170428/acupressure-no-different-than-sham-counterpart-but-still-led-to-improvements-for-knee-oa): довільні точки допомогли так само, як справжні.
+- Поперек: [67 людей, 6 тижнів](https://pubmed.ncbi.nlm.nih.gov/31237610/), приблизно на 35 % менше болю, але без порівняння з імітацією.
+- Дихання: [огляд 31 дослідження](https://link.springer.com/article/10.1007/s12671-023-02294-2), трохи нижчий верхній тиск; вплив на стрес на межі випадкового.
+- Сонну артерію не натискати: [інсульт після масажу шиї](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901106/).
 
 ### Чоловік і жінка
 

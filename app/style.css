@@ -205,7 +205,19 @@ a{color:var(--blue)}
 .sounds button{width:100%;text-align:left}
 fieldset h3{margin:0 0 8px}
 
+/* breathing */
+.breath .lung{position:relative;display:grid;place-items:center;height:260px;margin-block:8px 0}
+.breath .lung i{position:absolute;width:220px;height:220px;border-radius:50%;background:var(--coral);transform:scale(.5);transition:transform 6s ease-in-out}
+.breath .lung.in i{transform:scale(1);transition-duration:4s}
+.breath .lung:not(.on) i{transform:scale(.8);transition-duration:.6s}
+.breath .lung p{position:relative;color:var(--plum);text-align:center;margin:0;max-width:150px}
+.breath .lung strong{display:block;font-size:20px}.breath .lung span{font-size:28px}
+.breath .left{text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+.breath .pick{justify-content:center;margin-bottom:16px}
+@media(prefers-reduced-motion:reduce){.breath .lung i{transition:none}}
+
 /* points */
+.hand{background:var(--field);border-radius:18px;padding:18px;margin-bottom:16px}.map .hand h2{margin-top:0}
 .map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.4vw,52px);padding-block:clamp(24px,4vw,52px);align-items:start}
 .map h1{font-size:28px;margin-block:14px 10px}
 .back{border:0;padding-left:0;color:var(--blue)}
@@ -230,7 +242,7 @@ fieldset h3{margin:0 0 8px}
 .lens button{width:48px;height:48px;padding:0;font-size:24px;line-height:1;background:var(--bg)}
 .legend li{display:flex;align-items:center;gap:8px}
 .legend i{width:14px;height:14px;border-radius:50%;flex:none;font:700 20px/12px Golos,sans-serif;text-align:center}
-.legend .may{background:#fff;border:2px solid var(--ink)}.legend .tiny{background:#d9a58c;border:2px solid var(--ink)}.legend .shut{color:var(--red)}
+.legend .some{background:#ffc43c;border:2px solid var(--red)}.legend .may{background:#fff;border:2px solid var(--ink)}.legend .tiny{background:#d9a58c;border:2px solid var(--ink)}.legend .shut{color:var(--red)}
 .seek{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 .seek input{grid-column:1/-1}
 .seek input,.seek select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%}

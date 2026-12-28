@@ -615,7 +615,7 @@ fn alarms_sound_even_when_everything_else_is_silent() {
 #[test]
 fn the_longest_status_fits_one_line() {
     let s = Status {
-        size: Size::Round10, inner: true, hidden: true, can_listen: true, strong: true, muscle: None,
+        size: Size::Round10, care: Some(10), inner: true, hidden: true, can_listen: true, strong: true, muscle: None,
         state: State::Confirm, why: Why::NotConfirmed, mode: Mode::E1, amp_ua: 30_000, goal_ua: 30_000, max_ua: 30_000, width_us: 300, hz: 150,
         z_ohm: Some(9_999_999), rs_ohm: Some(9_999_999), battery: 100, left_s: 1_200, minutes: 20, settled: true,
         sound: Volume::NoClicks, lang: Lang::Uk, rest: true,
@@ -1006,4 +1006,52 @@ fn firmware_for_one_board_refuses_the_other() {
         let seen = firmware.scale(false).rail_mv(counts);
         assert!(!firmware.rail_mv().contains(&seen), "{firmware:?} sees {seen} mV on {board:?}");
     }
+}
+
+/// Clinician mode of the app: the device itself holds the lower limit.
+#[test]
+fn a_delicate_place_only_ever_takes_current_away() {
+    let mut r = Rig::ready();
+    let plain = r.e.status(0).max_ua;
+    for (line, max) in [("SET_CARE:10", 10_000), ("SET_CARE:5", 5_000), ("SET_CARE:0", plain)] {
+        r.cmd(line).unwrap();
+        assert_eq!(r.e.status(0).max_ua, max);
+    }
+    for line in ["SET_CARE:30", "SET_CARE:7", "SET_CARE:", "SET_CARE:-5", "SET_CARE"] {
+        assert_eq!(r.cmd(line), Err(CommandError::Bad), "{line}");
+    }
+    // Tiny electrodes already allow less than 10 mA here: that must not grow.
+    r.cmd("SET_SIZE:0").unwrap();
+    r.cmd("SET_MODE:P1").unwrap();
+    let small = r.e.status(0).max_ua;
+    r.cmd("SET_CARE:10").unwrap();
+    assert!(small < 10_000 && r.e.status(0).max_ua == small);
+    r.cmd("SET_SIZE:4").unwrap();
+    // Neither another program nor the knob gets past it.
+    for mode in Mode::ALL {
+        r.cmd(&Command::SetMode(mode).encode()).unwrap();
+        assert!(r.e.status(0).max_ua <= 10_000, "{mode:?}");
+    }
+    r.cmd("SET_MODE:S1").unwrap();
+    r.cmd("SET_CARE:5").unwrap();
+    r.e.button(Button::Ok, r.now);
+    r.run(2.0);
+    r.e.rotate(100, r.now);
+    assert_eq!(r.amp(), 5_000);
+    assert_eq!(r.cmd("SET_CARE:0"), Err(CommandError::Busy));
+    r.pulses.clear();
+    r.run(2.0);
+    assert!(!r.pulses.is_empty() && r.pulses.iter().all(|(_, p)| p.ua() <= 5_000));
+}
+
+#[test]
+fn a_delicate_place_closes_the_strong_range_too() {
+    let mut r = Rig::ready();
+    r.board(Board::V04);
+    r.e.release_strong_range();
+    r.sense.strong = true;
+    r.run(0.1);
+    r.cmd("SET_MODE:E3").unwrap();
+    r.cmd("SET_CARE:10").unwrap();
+    assert!(r.e.status(r.now).max_ua <= 10_000);
 }

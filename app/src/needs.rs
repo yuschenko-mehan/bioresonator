@@ -5,6 +5,7 @@
 //! not help" is shown as plainly as one of "it did".
 use crate::{
     atlas::index,
+    care::{Hand, BACK_HAND, KNEE_HAND},
     viewer::{Pick, Scene},
     App, Both, Fold,
 };
@@ -43,6 +44,8 @@ pub struct Need {
     pub hz: u16,
     pub minutes: u8,
     pub basis: Both,
+    /// Finger pressure, where it has trials of its own.
+    pub hand: Option<&'static Hand>,
 }
 
 /// The places in plain words: a code says nothing to a newcomer.
@@ -116,6 +119,7 @@ pub static NEEDS: [Need; 10] = [
         basis: (
             "100 Гц, 100 мкс, 5–20 мА до безболісного поколювання: так робили в російському дослідженні 75 людей із діабетом, по 5 хв на нерв. Групи з імітацією там не було.",
             "100 Hz, 100 µs, 5–20 mA up to a painless tingle: as in a Russian trial of 75 people with diabetes, 5 min per nerve. It had no sham group."),
+        hand: None,
     },
     Need {
         name: ("Ішіас", "Sciatica"),
@@ -142,6 +146,7 @@ pub static NEEDS: [Need; 10] = [
         doctor: ("Терміново до лікаря, якщо німіє промежина, слабне стопа або не втримується сеча.", "Urgently to a doctor if the crotch goes numb, the foot weakens or urine leaks."),
         width_us: 200, hz: 10, minutes: 20,
         basis: ("У дослідженні було 4 Гц і 30 хв. Найближче, що дозволяє прилад у цьому режимі: 10 Гц і 20 хв.", "The trial used 4 Hz for 30 min. The closest the device allows in this mode is 10 Hz for 20 min."),
+        hand: None,
     },
     Need {
         name: ("Поперек", "Lower back"),
@@ -160,6 +165,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("Рух і вправи мають кращі докази. До лікаря, якщо біль після травми, з гарячкою, вночі не минає або йде в ногу зі слабкістю.", "Movement and exercise have better evidence. See a doctor if the pain follows an injury, comes with fever, does not ease at night or runs into a weak leg."),
         width_us: 150, hz: 80, minutes: 20, basis: OURS,
+        hand: Some(&BACK_HAND),
     },
     Need {
         name: ("Коліно, артроз", "Knee arthritis"),
@@ -183,6 +189,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("До лікаря, якщо коліно гаряче, раптово набрякло або не згинається.", "See a doctor if the knee is hot, suddenly swollen or will not bend."),
         width_us: 200, hz: 80, minutes: 15, basis: OURS,
+        hand: Some(&KNEE_HAND),
     },
     Need {
         name: ("Тенісний лікоть", "Tennis elbow"),
@@ -202,6 +209,7 @@ pub static NEEDS: [Need; 10] = [
         doctor: ("До лікаря, якщо лікоть набряк після травми або німіють пальці.", "See a doctor if the elbow swelled after an injury or the fingers go numb."),
         width_us: 200, hz: 110, minutes: 20,
         basis: ("Частота й довжина фази з дослідження. Там сеанс тривав 45 хв, прилад дозволяє 20.", "Rate and phase width come from the trial. Its sessions took 45 min; the device allows 20."),
+        hand: None,
     },
     Need {
         name: ("Біль у п'яті", "Heel pain"),
@@ -225,6 +233,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("Почніть із розтяжки литки й підошви. До лікаря, якщо п'ята німіє або болить у спокої.", "Start with stretching the calf and sole. See a doctor if the heel goes numb or hurts at rest."),
         width_us: 100, hz: 80, minutes: 15, basis: OURS,
+        hand: None,
     },
     Need {
         name: ("Часті позиви до сечі", "Overactive bladder"),
@@ -247,6 +256,7 @@ pub static NEEDS: [Need; 10] = [
         doctor: ("Спершу до лікаря: часті позиви бувають від інфекції або діабету. Терміново, якщо є кров у сечі або сеча не виходить.", "See a doctor first: an infection or diabetes can cause this. Urgently, if there is blood in the urine or it will not pass."),
         width_us: 200, hz: 10, minutes: 20,
         basis: ("10 Гц і 200 мкс із досліджень. Там сеанс тривав 30 хв, прилад дозволяє 20.", "10 Hz and 200 µs come from the trials. Their sessions took 30 min; the device allows 20."),
+        hand: None,
     },
     Need {
         name: ("Нудота", "Nausea"),
@@ -265,6 +275,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("Терміново до лікаря, якщо нудота з болем у грудях, сильним болем голови чи живота або блюванням із кров'ю.", "Urgently to a doctor if nausea comes with chest pain, a severe headache or belly pain, or vomiting blood."),
         width_us: 100, hz: 80, minutes: 15, basis: OURS,
+        hand: None,
     },
     Need {
         name: ("Болісні місячні", "Period pain"),
@@ -286,6 +297,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("До лікаря, якщо біль новий, сильнішає з місяцями або є кровотеча між місячними. Якщо можлива вагітність, прилад не вмикайте.", "See a doctor if the pain is new, worsens over months or there is bleeding between periods. If pregnancy is possible, do not use the device."),
         width_us: 100, hz: 100, minutes: 15, basis: OURS,
+        hand: None,
     },
     Need {
         name: ("Поганий сон", "Poor sleep"),
@@ -304,6 +316,7 @@ pub static NEEDS: [Need; 10] = [
         checks: &[],
         doctor: ("До лікаря, якщо не спите понад місяць, хропете із зупинками дихання або маєте пригнічений настрій.", "See a doctor if you have slept badly for over a month, snore with pauses in breathing or feel low."),
         width_us: 100, hz: 80, minutes: 10, basis: OURS,
+        hand: None,
     },
 ];
 
@@ -353,8 +366,8 @@ pub fn Needs(app: App, choose: Callback<&'static Need>, all: Callback<()>) -> im
             }).collect_view()}</div>
             <button class="wide" on:click=move |_| all.run(())>{move || app.t("Показати всі точки на тілі", "Show all points on the body")}</button>
             <p class="small">{move || app.t(
-                "Для голови, шиї, серця й живота місць немає: струм туди цим приладом заборонено.",
-                "There are no places for the head, neck, heart or belly: this device must not send current there.")}</p>
+                "Для голови, шиї, серця й живота підказок немає. На карті всіх точок видно, чому струм там закрито й що можна натомість.",
+                "There is no advice for the head, neck, heart or belly. The map of all points shows why current is closed there and what you can do instead.")}</p>
         </section>
     }
 }

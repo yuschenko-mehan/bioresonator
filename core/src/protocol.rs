@@ -24,6 +24,8 @@ pub enum Command {
     SetSound(Volume),
     SetLang(Lang),
     SetSize(Size),
+    /// A lower ceiling for a delicate place, one of `CARE_MA`, or none.
+    SetCare(Option<u8>),
     /// Imitate the body: run on the load inside, electrodes disconnected.
     SetInner(bool),
     /// Keep the program off the screen while two of them are compared blindly.
@@ -98,6 +100,8 @@ impl Command {
             ("SET_LANG", Some("UK")) => Command::SetLang(Lang::Uk),
             ("SET_LANG", Some("EN")) => Command::SetLang(Lang::En),
             ("SET_SIZE", Some(a)) => Command::SetSize(a.parse().ok().and_then(Size::from_number).ok_or(Bad)?),
+            ("SET_CARE", Some("0")) => Command::SetCare(None),
+            ("SET_CARE", Some(a)) => Command::SetCare(Some(a.parse().ok().filter(|v| CARE_MA.contains(v)).ok_or(Bad)?)),
             ("SET_INNER", Some("0")) => Command::SetInner(false),
             ("SET_INNER", Some("1")) => Command::SetInner(true),
             ("SET_HIDDEN", Some("0")) => Command::SetHidden(false),
@@ -126,6 +130,7 @@ impl Command {
             Command::SetSound(v) => write!(s, "SET_SOUND:{}", *v as u8),
             Command::SetLang(l) => write!(s, "SET_LANG:{}", l.code()),
             Command::SetSize(v) => write!(s, "SET_SIZE:{}", *v as u8),
+            Command::SetCare(v) => write!(s, "SET_CARE:{}", v.unwrap_or(0)),
             Command::SetInner(v) => write!(s, "SET_INNER:{}", *v as u8),
             Command::SetHidden(v) => write!(s, "SET_HIDDEN:{}", *v as u8),
             Command::Listen => write!(s, "LISTEN"),
@@ -185,6 +190,8 @@ pub struct Status {
     /// Between two contractions.
     pub rest: bool,
     pub size: Size,
+    /// The lower ceiling for a delicate place, in mA.
+    pub care: Option<u8>,
     /// The current goes through the load inside, not through a body.
     pub inner: bool,
     /// The program is a secret for now.
@@ -202,10 +209,10 @@ impl Status {
         let mut s = Line::new();
         let _ = write!(
             s,
-            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{};SIZE:{};INNER:{};HIDE:{};EAR:{};HI:{};GOAL:{}",
+            "STATE:{};WHY:{};MODE:{};AMP:{};MAX:{};US:{};HZ:{};Z:{};RS:{};BATT:{};LEFT:{};MIN:{};SET:{};SND:{};LANG:{};REST:{};SIZE:{};INNER:{};HIDE:{};EAR:{};HI:{};GOAL:{};CARE:{}",
             self.state.code(), self.why.code(), self.mode.code(), Ma(self.amp_ua), Ma(self.max_ua),
             self.width_us, self.hz, self.z_ohm.unwrap_or(0), self.rs_ohm.unwrap_or(0), self.battery,
-            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8, self.size as u8, self.inner as u8, self.hidden as u8, self.can_listen as u8, self.strong as u8, Ma(self.goal_ua),
+            self.left_s, self.minutes, self.settled as u8, self.sound as u8, self.lang.code(), self.rest as u8, self.size as u8, self.inner as u8, self.hidden as u8, self.can_listen as u8, self.strong as u8, Ma(self.goal_ua), self.care.unwrap_or(0),
         );
         if let Some(r) = self.muscle {
             let _ = write!(s, ";{}", encode_reading(&r));
@@ -244,6 +251,11 @@ impl Status {
             muscle: match get("EMG") {
                 Some(v) => Some(parse_reading(v)?),
                 None => None,
+            },
+            care: match get("CARE")?.parse().ok()? {
+                0 => None,
+                v if CARE_MA.contains(&v) => Some(v),
+                _ => return None,
             },
             size: Size::from_number(get("SIZE")?.parse().ok()?)?,
         })

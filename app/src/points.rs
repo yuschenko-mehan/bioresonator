@@ -3,6 +3,7 @@
 use crate::{
     atlas::{index, is_urgent, points, roles, Closed, Point, Rule, CENTRES, MERIDIANS},
     body::{Sex, WHOLE},
+    care::{self, care, Care},
     needs::{self, Aim, Checks, Need, Needs, Places},
     studied::{studied, Close, Proof, Spot, OURS},
     viewer::{Pick, Scene, Viewer},
@@ -76,7 +77,7 @@ fn Finder(app: App, scene: Scene, filter: RwSignal<Filter>, meridian: RwSignal<O
             <div class="codes">
                 <For each=move || scene.shown.get() key=|p| *p let(p)>
                     <button aria-pressed=move || (scene.pick.get() == p).to_string() on:click=move |_| scene.focus(p)
-                        class:shut=matches!(p, Pick::Point(i) if matches!(points()[i].rule, Rule::Closed(_)))>{move || p.code(app.english())}</button>
+                        class:shut=move || matches!(p, Pick::Point(i) if matches!(points()[i].rule, Rule::Closed(_)) && !(app.clinician.get() && care(&points()[i]).is_some()))>{move || p.code(app.english())}</button>
                 </For>
                 {move || scene.shown.with(Vec::is_empty).then(|| view! { <p>{app.t("Такої точки немає. Спробуйте код, наприклад ST36.", "No such point. Try a code, such as ST36.")}</p> })}
             </div>
@@ -100,6 +101,7 @@ fn Card(app: App, scene: Scene, p: &'static Point) -> impl IntoView {
             <p><strong>{move || app.t("Перевірте себе. ", "Check yourself. ")}</strong>{move || app.say(s.check)}</p>
         })}
         <Tradition app p/>
+        <care::Press app p/>
         {index(p.code).map(|i| view! { <Fold app title=("Моя замітка до цієї точки", "My note on this point")><crate::notes::Write app place=Pick::Point(i)/></Fold> })}
         <Fold app title=("Що відомо про цю точку", "What is known about this point")>{match spot {
             Some(s) => view! {
@@ -157,7 +159,7 @@ fn CentreCard(app: App, at: usize) -> impl IntoView {
 
 /// Settings and steps for a point where current is allowed.
 #[component]
-fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode>, sent: RwSignal<Option<&'static str>>, aim: Aim, need: Option<&'static Need>) -> impl IntoView {
+fn Send(app: App, p: &'static Point, zone: Option<crate::lab::Zone>, careful: Option<&'static Care>, mode: RwSignal<Mode>, sent: RwSignal<Option<&'static str>>, aim: Aim, need: Option<&'static Need>) -> impl IntoView {
     let spot: Option<&Spot> = studied(p.code);
     // Settings tried for the chosen complaint come before those of the point.
     let (width_us, hz, minutes, basis) = match (need, spot) {
@@ -165,10 +167,16 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
         (None, Some(s)) => (s.width_us, s.hz, s.minutes, s.basis),
         (None, None) => (100, 80, 15, OURS),
     };
-    let checked = move || need.is_none() || aim.ready();
+    let ticks = RwSignal::new([false; 3]);
+    let checked = move || match careful {
+        Some(_) => care::ready(app, p, ticks),
+        None => need.is_none() || aim.ready(),
+    };
     let how = spot.map_or(("Один електрод на точку, другий на відстані 5–10 см на тій самій руці, нозі або тому самому боці попереку.", "One electrode on the point, the other 5–10 cm away on the same arm, leg or side of the lower back."), |s| s.how);
     let idle = Memo::new(move |_| app.is(State::Idle));
     let send = move |_| {
+        // An ordinary place lifts the lower ceiling of a delicate one.
+        app.send(Command::SetCare(careful.map(|c| c.ma)));
         // The mode first: choosing one resets width and rate.
         app.send(Command::SetMode(mode.get()));
         app.send(Command::SetWidth(width_us));
@@ -180,9 +188,10 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
     };
     view! {
         <h2>{need.map(|_| view! { <i class="step">"4"</i> })}{move || app.t("Передайте налаштування", "Send the settings")}</h2>
-        {need.is_none().then(|| view! { <p>{move || app.say(how)}</p> })}
+        {(need.is_none() && careful.is_none()).then(|| view! { <p>{move || app.say(how)}</p> })}
+        {careful.map(|c| view! { <care::Confirm app c ticks/> })}
         {p.cautions().map(|c| view! { <p class="stopped">{move || app.say(c)}</p> }).collect_view()}
-        <crate::control::Electrodes app/>
+        <crate::control::Electrodes app care=careful.map(|c| c.ma)/>
         <p class="nums">{move || {
             let m = mode.get();
             let hz = match m.rates(hz) { (lo, hi) if lo == hi => lo.to_string(), (lo, hi) => format!("{lo}/{hi}") };
@@ -190,9 +199,9 @@ fn Send(app: App, p: &'static Point, zone: crate::lab::Zone, mode: RwSignal<Mode
         }}</p>
         <div class="row">
             <button class="main" disabled=move || !idle.get() || !checked() on:click=send>{move || app.t("Передати на прилад", "Send to the device")}</button>
-            <button on:click=move |_| { app.zone.set(zone); app.show(View::Lab) }>{move || app.t("Вести щоденник", "Keep a diary")}</button>
+            {zone.map(|zone| view! { <button on:click=move |_| { app.zone.set(zone); app.show(View::Lab) }>{move || app.t("Вести щоденник", "Keep a diary")}</button> })}
         </div>
-        {move || (!checked()).then(|| view! { <p class="stopped">{app.t("Спершу позначте всі умови в кроці 3.", "First tick every condition in step 3.")}</p> })}
+        {move || (!checked()).then(|| view! { <p class="stopped">{if careful.is_some() { app.t("Спершу позначте все вище.", "First tick everything above.") } else { app.t("Спершу позначте всі умови в кроці 3.", "First tick every condition in step 3.") }}</p> })}
         {move || if sent.get() == Some(p.code) && app.notice.get().is_none() {
             view! { <p class="sent">{app.t("Передано. Перевірте на екрані приладу.", "Sent. Check the device screen.")}" "
                 <button class="main" on:click=move |_| app.show(View::Control)>{app.t("До приладу", "Go to the device")}</button></p> }.into_any()
@@ -289,10 +298,12 @@ pub fn Points(app: App) -> impl IntoView {
                             <h1>{move || app.say(n.name)}</h1>
                             <needs::Verdict app n/>
                             <Places app scene n/>
+                            {n.hand.map(|h| view! { <care::ByHand app h/> })}
                         }.into_any(),
                         None => view! {
                             <h1>{move || app.t("Усі точки", "All points")}</h1>
                             <Finder app scene filter meridian query/>
+                            <care::Mode app/>
                         }.into_any(),
                     }}
                     <Viewer app scene/>
@@ -302,6 +313,7 @@ pub fn Points(app: App) -> impl IntoView {
                     <Show when=move || aim.need.get().is_none()>
                         <ul class="legend small">
                             <li><i class="may"/>{move || app.t("можна струмом", "current allowed")}</li>
+                            {move || app.clinician.get().then(|| view! { <li><i class="some"/>{app.t("режим лікаря: до 5 або 10 мА", "clinician mode: up to 5 or 10 mA")}</li> })}
                             <li><i class="shut">"×"</i>{move || app.t("не можна", "not allowed")}</li>
                             <li><i class="tiny"/>{move || app.t("замале місце для електрода", "too small for an electrode")}</li>
                         </ul>
@@ -326,10 +338,11 @@ pub fn Points(app: App) -> impl IntoView {
                         Pick::Point(i) => { let p = &points()[i]; match p.rule {
                             Rule::Allowed(zone) => {
                                 let need = aim.need.get().filter(|n| n.suits(p.code));
-                                view! { <Send app p zone mode sent aim need/> }.into_any()
+                                view! { <Send app p zone=Some(zone) careful=None mode sent aim need/> }.into_any()
                             }
-                            Rule::Closed(c) => view! { <Refuse app why=c.why() sourced=!matches!(c, Closed::Armpit | Closed::Spine)/> }.into_any(),
-                            Rule::TooSmall => view! { <Refuse app why=("Точка на пальці, а електрод ширший за нього. Менший електрод зосередив би струм і міг би обпекти.", "The point is on a finger or toe, and an electrode is wider than that. A smaller one would concentrate the current and could burn.") sourced=false/> }.into_any(),
+                            _ if app.clinician.get() && care(p).is_some() => view! { <Send app p zone=None careful=care(p) mode sent aim need=None/> }.into_any(),
+                            Rule::Closed(c) => view! { <Refuse app why=c.why() sourced=matches!(c, Closed::Head | Closed::Eye | Closed::Throat | Closed::Chest | Closed::Belly)/><care::Instead app scene p/> }.into_any(),
+                            Rule::TooSmall => view! { <Refuse app why=("Точка на пальці, а електрод ширший за нього. Менший електрод зосередив би струм і міг би обпекти.", "The point is on a finger or toe, and an electrode is wider than that. A smaller one would concentrate the current and could burn.") sourced=false/><care::Instead app scene p/> }.into_any(),
                         } },
                     }}
                     <Fold app title=("Як міряти пальцями", "Measuring with fingers")>
@@ -351,8 +364,8 @@ pub fn Points(app: App) -> impl IntoView {
                     <Fold app title=("Куди струм не можна", "Where current must not go")>
                     <div class="bans">
             <p>{move || app.t(
-                "Голка в цих точках і струм через шкіру не те саме: струм розтікається ширше й глибше. Тому навіть відомі точки тут закрито.",
-                "A needle at these points and current through the skin are not the same: current spreads wider and deeper. So even well-known points are closed here.")}" "<Source app url=IOWA uk="Протипоказання, University of Iowa, 2018" en="Contraindications, University of Iowa, 2018"/></p>
+                "Голка в цих точках і струм через шкіру не те саме: струм розтікається ширше й глибше. Тому навіть відомі точки тут закрито. Частину місць може відкрити лікар у режимі лікаря.",
+                "A needle at these points and current through the skin are not the same: current spreads wider and deeper. So even well-known points are closed here. A clinician can open some of the places in clinician mode.")}" "<Source app url=IOWA uk="Протипоказання, University of Iowa, 2018" en="Contraindications, University of Iowa, 2018"/></p>
             <ul>{Closed::ALL.map(|c| {
                 let own: Vec<&str> = points().iter().filter(|p| p.rule == Rule::Closed(c)).map(|p| p.code).collect();
                 view! { <li><h3>{move || app.say(c.place())}</h3><div><p>{move || app.say(c.why())}</p><p class="small">{own.join(", ")}</p></div></li> }

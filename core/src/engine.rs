@@ -209,6 +209,8 @@ pub struct Engine {
     recheck_us: u64,
     pub(crate) inner: bool,
     pub(crate) hidden: bool,
+    /// Forgotten when the power goes, like the acknowledgement of the warnings.
+    care: Option<u8>,
     board: Board,
     /// Its strong range has passed the bench test and may be used.
     strong_released: bool,
@@ -258,6 +260,7 @@ impl Engine {
             recheck_us: 0,
             inner: false,
             hidden: false,
+            care: None,
             board,
             strong_released: false,
             strong: false,
@@ -320,6 +323,7 @@ impl Engine {
             sound: self.settings.sound,
             lang: self.settings.lang,
             size: self.settings.size,
+            care: self.care,
             inner: self.inner,
             hidden: self.hidden,
             can_listen: self.board.has_muscle_input(),
@@ -333,7 +337,10 @@ impl Engine {
         self.board.range(self.sense.strong && self.strong_released, p.mode.group(), p.mode.rates(p.hz).1)
     }
 
-    fn ceiling_ua(&self) -> u32 { self.settings.ceiling_ua(self.range()) }
+    fn ceiling_ua(&self) -> u32 {
+        let own = self.settings.ceiling_ua(self.range());
+        self.care.map_or(own, |ma| own.min(ma as u32 * 1_000))
+    }
 
     fn cycle_ms(&self, now: u64) -> u32 { (now.saturating_sub(self.cycle_us) / 1_000) as u32 }
 
@@ -628,6 +635,10 @@ impl Engine {
             Command::SetSize(v) => {
                 when_idle(idle)?;
                 self.edit(|s| s.size = v);
+            }
+            Command::SetCare(v) => {
+                when_idle(idle)?;
+                self.care = v;
             }
             Command::SetInner(v) => {
                 when_idle(idle && self.self_check)?;

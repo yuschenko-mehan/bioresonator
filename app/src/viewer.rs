@@ -63,6 +63,9 @@ pub fn closest(b: &Body, at: V3) -> (usize, f32) {
     (i, far(&b.points[i]).sqrt())
 }
 
+/// Not shown from close by.
+fn private(r: Rule) -> bool { matches!(r, Rule::Closed(Closed::Groin | Closed::Perineum)) }
+
 impl Scene {
     /// Turns the body so that the chosen place faces the viewer.
     pub fn choose(self, pick: Pick) {
@@ -79,8 +82,8 @@ impl Scene {
     pub fn look(self) {
         let (b, pick) = (bodies().of(self.sex.get_untracked()), self.pick.get_untracked());
         let groin = match pick {
-            Pick::Point(i) => points()[i].rule == Rule::Closed(Closed::Groin),
-            Pick::Own(_) => points()[closest(b, pick.at(b)).0].rule == Rule::Closed(Closed::Groin),
+            Pick::Point(i) => private(points()[i].rule),
+            Pick::Own(_) => private(points()[closest(b, pick.at(b)).0].rule),
             Pick::Centre(_) => false,
         };
         let scale = self.camera.with_untracked(|c| c.scale);
@@ -130,11 +133,12 @@ thread_local! {
     static STUDIO: RefCell<Studio> = RefCell::new(Studio { picture: Picture::new(), spots: vec![], fingers: vec![], moved: 0.0 });
 }
 
-fn sign(pick: Pick) -> (Sign, [u8; 3], [u8; 3]) {
+fn sign(pick: Pick, clinician: bool) -> (Sign, [u8; 3], [u8; 3]) {
     match pick {
         Pick::Centre(_) | Pick::Own(_) => (Sign::Disc, [255, 196, 60], INK),
         Pick::Point(i) => match points()[i].rule {
             Rule::Allowed(_) => (Sign::Disc, PAPER, INK),
+            _ if clinician && crate::care::care(&points()[i]).is_some() => (Sign::Disc, [255, 196, 60], RED),
             Rule::Closed(_) => (Sign::Cross, RED, RED),
             Rule::TooSmall => (Sign::Ring, INK, INK),
         },
@@ -142,7 +146,7 @@ fn sign(pick: Pick) -> (Sign, [u8; 3], [u8; 3]) {
 }
 
 impl Studio {
-    fn draw(&mut self, sex: Sex, c: &Camera, chosen: Pick, shown: &[Pick]) {
+    fn draw(&mut self, sex: Sex, c: &Camera, chosen: Pick, shown: &[Pick], clinician: bool) {
         let b = bodies().of(sex);
         self.picture.body(b, bodies(), c);
         if let Pick::Point(i) = chosen {
@@ -157,7 +161,7 @@ impl Studio {
         for pick in shown.iter().filter(|p| **p != chosen) {
             for at in sides(*pick) {
                 if let Some(xy) = self.picture.visible(c, at) {
-                    let (sign, fill, edge) = sign(*pick);
+                    let (sign, fill, edge) = sign(*pick, clinician);
                     self.picture.sign(xy, r, sign, fill, edge);
                     self.spots.push((*pick, xy.0, xy.1));
                 }
@@ -202,9 +206,10 @@ pub fn Viewer(app: App, scene: Scene) -> impl IntoView {
     let canvas = NodeRef::<Canvas>::new();
     Effect::new(move |_| {
         let (camera, chosen, en) = (scene.camera.get(), scene.pick.get(), app.english());
+        let clinician = app.clinician.get();
         let Some(context) = canvas.get().and_then(|c| c.get_context("2d").ok().flatten()).and_then(|c| c.dyn_into::<CanvasRenderingContext2d>().ok()) else { return };
         STUDIO.with_borrow_mut(|s| {
-            scene.shown.with(|shown| s.draw(scene.sex.get(), &camera, chosen, shown));
+            scene.shown.with(|shown| s.draw(scene.sex.get(), &camera, chosen, shown, clinician));
             if let Ok(image) = ImageData::new_with_u8_clamped_array_and_sh(Clamped(&s.picture.rgba), WIDTH as u32, HEIGHT as u32) {
                 let _ = context.put_image_data(&image, 0.0, 0.0);
             }

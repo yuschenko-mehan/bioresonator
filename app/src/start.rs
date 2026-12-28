@@ -74,15 +74,15 @@ pub fn Start(app: App) -> impl IntoView {
         <section class="page">
             <h2>{move || app.t("Нове у версії ", "New in version ")}{env!("CARGO_PKG_VERSION")}</h2>
             <div class="doors">
+                <button on:click=move |_| app.show(View::Points)>
+                    <strong>{move || app.t("Усі точки з поясненням", "Every point explained")}</strong>
+                    <span>{move || app.t("Чому струм закрито, що можна натомість, як натиснути пальцем і режим лікаря", "Why current is closed, what to do instead, how to press, and clinician mode")}</span></button>
+                <button on:click=move |_| app.show(View::Breath)>
+                    <strong>{move || app.t("Повільне дихання", "Slow breathing")}</strong>
+                    <span>{move || app.t("Таймер на 6 вдихів за хвилину, без струму", "A timer for 6 breaths a minute, no current")}</span></button>
                 <button on:click=move |_| { app.show(View::Control); app.dry_out(); }>
                     <strong>{move || app.t("Струм сам повертається", "The current returns by itself")}</strong>
                     <span>{move || app.t("Шкіра підсохла, струм упав. Подивіться, як він підніметься", "The skin dried and the current fell. Watch it rise again")}</span></button>
-                <button on:click=move |_| app.show(View::Muscles)>
-                    <strong>{move || app.t("До 100 мА для м'язів", "Up to 100 mA for muscles")}</strong>
-                    <span>{move || app.t("Перемикач нової плати. На справжній поки замкнено", "The new board's switch. Locked on a real one for now")}</span></button>
-                <button on:click=move |_| { app.diary.set(crate::lab::Diary::Notes); app.show(View::Lab); }>
-                    <strong>{move || app.t("Мої точки", "My points")}</strong>
-                    <span>{move || app.t("Свої замітки на будь-якому місці тіла", "Your own notes on any place of the body")}</span></button>
             </div>
         </section>
 

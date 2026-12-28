@@ -21,7 +21,7 @@
 2. Кожен сеанс починається з нуля. Старт із телефона підтверджують на приладі.
 3. Обидві фази мають однаковий заряд.
 4. Поки під'єднано USB, вихід заблоковано.
-5. Голова, шия, груди й живіт лишаються закритими.
+5. Голова, очі, основа черепа, шия спереду й збоку, груди спереду, верх живота й промежина лишаються закритими для струму. Спина, живіт, хребет, верх плечей, пахва, пах і пальці відкриваються лише в режимі лікаря, з межею 5 або 10 мА.
 
 Зміна в `core/src/limits.rs`, `core/src/engine.rs` чи `firmware/src/output.rs` потребує тесту в `core/tests/session.rs` і пояснення, чому вона безпечна.
 
@@ -59,7 +59,7 @@ Thank you for wanting to improve the project. Write in Ukrainian or English.
 2. Every session starts at zero. A start from the phone is confirmed on the device.
 3. Both phases carry equal charge.
 4. The output is blocked while USB is connected.
-5. The head, neck, chest and abdomen stay closed.
+5. The head, eyes, base of the skull, front and side of the neck, front of the chest, top of the belly and perineum stay closed to current. The back, belly, spine, top of the shoulders, armpit, groin, fingers and toes open only in clinician mode, with a limit of 5 or 10 mA.
 
 A change to `core/src/limits.rs`, `core/src/engine.rs` or `firmware/src/output.rs` needs a test in `core/tests/session.rs` and an explanation of why it is safe.
 

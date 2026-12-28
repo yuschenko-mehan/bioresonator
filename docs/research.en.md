@@ -65,7 +65,14 @@ Locations come from the [WHO standard](https://www.who.int/publications/i/item/9
 | BL60 Kunlun | current through the skin | 109 people after a stroke, 4 weeks. Current at ST36, LR3, GB34 and BL60 plus exercise improved walking more than exercise with the device off. This does not carry over to healthy people. | [Hong Kong Medical Journal, 2009](https://www.hkmj.org/system/files/hkm0906sp4p42.pdf) |
 | LR3 Taichong | current through the skin | 109 people after a stroke, 4 weeks. Current at ST36, LR3, GB34 and BL60 plus exercise improved walking more than exercise with the device off. This does not carry over to healthy people. | [Hong Kong Medical Journal, 2009](https://www.hkmj.org/system/files/hkm0906sp4p42.pdf) |
 
-Closed points (head, neck, chest, upper back, abdomen) and the reasons are in the app. Basis: [contraindications, University of Iowa, 2018](https://www.healthcare.uiowa.edu/marcom/uihc/pain_medicine/contraindication_precautions_best062018.pdf); for GB21, BL13 and BL15 it is our own caution.
+Closed points, the reasons, clinician mode and other options are in the app. Basis: [contraindications, University of Iowa, 2018](https://www.healthcare.uiowa.edu/marcom/uihc/pain_medicine/contraindication_precautions_best062018.pdf); for GB21, BL13 and BL15 it is our own caution.
+
+### Finger pressure and slow breathing
+
+- Knee: [314 people, 12 weeks](https://pmc.ncbi.nlm.nih.gov/articles/PMC11031685), pain fell 0.54 points out of 10 more than after education. [150 people](https://www.healio.com/news/rheumatology/20170428/acupressure-no-different-than-sham-counterpart-but-still-led-to-improvements-for-knee-oa): arbitrary points helped as much as real ones.
+- Lower back: [67 people, 6 weeks](https://pubmed.ncbi.nlm.nih.gov/31237610/), about 35% less pain, but no comparison with sham.
+- Breathing: [a review of 31 studies](https://link.springer.com/article/10.1007/s12671-023-02294-2), slightly lower upper blood pressure; the effect on stress was borderline.
+- Never press the carotid: [a stroke after neck massage](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901106/).
 
 ### Man and woman
 

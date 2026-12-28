@@ -159,6 +159,10 @@ pub fn Control(app: App) -> impl IntoView {
                 <Fold app title=("Режим і налаштування", "Mode and settings")>
                 <fieldset disabled=move || busy.get()>
                     <Electrodes app/>
+                    {move || app.status.with(|s| s.and_then(|s| s.care)).map(|ma| view! {
+                        <p class="stopped">{move || app.t("Увімкнено межу для обережного місця: ", "The limit for a delicate place is on: ")}{ma}{move || app.t(" мА.", " mA.")}</p>
+                        <button on:click=move |_| app.send(Command::SetCare(None))>{move || app.t("Зняти: електроди на руці, нозі чи попереку", "Lift it: electrodes are on an arm, leg or lower back")}</button>
+                    })}
                     {[Group::Points, Group::Muscles].map(|g| view! {
                         <h3>{move || app.lang.get().group(g)}</h3>
                         <div class="modes">{Mode::ALL.into_iter().filter(|m| m.group() == g).map(|m| view! {
@@ -295,15 +299,16 @@ fn Spots(app: App) -> impl IntoView {
 
 /// The current is spread over the electrode, so its limit depends on the size.
 #[component]
-pub fn Electrodes(app: App) -> impl IntoView {
-    let max = move || app.status.with(|s| s.map_or(String::new(), |s| Ma(s.max_ua).to_string()));
+pub fn Electrodes(app: App, #[prop(default = None)] care: Option<u8>) -> impl IntoView {
+    let place = care.map_or(u32::MAX, |ma| u32::from(ma) * 1000);
+    let max = move || app.status.with(|s| s.map_or(String::new(), |s| Ma(s.max_ua.min(place)).to_string()));
     view! {
         <h3>{move || app.t("Розмір електрода", "Electrode size")}</h3>
         <div class="pick sizes">{Size::ALL.map(|z| view! {
             <button aria-pressed=move || app.status.with(|s| s.is_some_and(|s| s.size == z)).to_string() disabled=move || !app.is(State::Idle)
                 on:click=move |_| app.send(Command::SetSize(z))>{move || z.name(app.lang.get())}</button>
         })}</div>
-        <p class="hint">{move || app.t("Якщо електроди різні, виберіть менший. Межа струму зараз ", "If they differ, choose the smaller one. The current limit is now ")}
+        <p class="hint">{move || app.t("Якщо електроди різні, виберіть менший. Межа струму ", "If they differ, choose the smaller one. The current limit is ")}
             {move || if app.english() { max() } else { max().replace('.', ",") }}" "{move || app.t("мА.", "mA.")}</p>
     }
 }

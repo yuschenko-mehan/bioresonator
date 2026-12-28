@@ -131,6 +131,7 @@ struct Shown {
     bottom: (Why, State, bool),
     sound: Volume,
     size: crate::Size,
+    care: Option<u8>,
     inner: bool,
     hidden: bool,
     muscle: Option<Reading>,
@@ -166,6 +167,7 @@ impl Screen {
             bottom: (s.why, s.state, s.rest),
             sound: s.sound,
             size: s.size,
+            care: s.care,
             inner: s.inner,
             hidden: s.hidden,
             muscle: s.muscle,
@@ -368,6 +370,10 @@ fn resting<D: DrawTarget<Color = Rgb565>>(d: &mut D, s: &Status) -> Result<(), D
     text(d, &BODY, l.why(s.why), 160, 156, Mid, INK)?;
     if s.inner && !s.hidden {
         text(d, &BODY, l.pick("Імітація тіла: електроди вимкнено", "Mock body: electrodes are off"), 160, 182, Mid, BLUE)?;
+    } else if let (Some(ma), false) = (s.care, s.hidden) {
+        let mut t = heapless::String::<48>::new();
+        let _ = write!(t, "{} {ma} {}", l.pick("Обережне місце: до", "Delicate place: up to"), l.pick("мА", "mA"));
+        text(d, &BODY, &t, 160, 182, Mid, CORAL)?;
     }
     fill(d, 0, 200, WIDTH, 40, CORAL)?;
     text(d, &HEAD, l.pick("Ручка: старт", "Knob: start"), 160, 220, Mid, BG)
