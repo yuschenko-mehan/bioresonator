@@ -53,6 +53,7 @@ pub fn Start(app: App) -> impl IntoView {
     view! {
         <section class="hero">
             <div>
+                <p class="small">{move || app.t("Версія ", "Version ")}{env!("CARGO_PKG_VERSION")}</p>
                 <h1>{move || app.t("Стимулятор, який слухає тіло", "A stimulator that listens to the body")}</h1>
                 <p>{move || app.t(
                     "Це демо: прилад не під'єднано, струму немає. Подивіться, як усе працюватиме.",
@@ -68,6 +69,21 @@ pub fn Start(app: App) -> impl IntoView {
                 <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
             </div>
             <Device app/>
+        </section>
+
+        <section class="page">
+            <h2>{move || app.t("Нове у версії ", "New in version ")}{env!("CARGO_PKG_VERSION")}</h2>
+            <div class="doors">
+                <button on:click=move |_| { app.show(View::Control); app.dry_out(); }>
+                    <strong>{move || app.t("Струм сам повертається", "The current returns by itself")}</strong>
+                    <span>{move || app.t("Шкіра підсохла, струм упав. Подивіться, як він підніметься", "The skin dried and the current fell. Watch it rise again")}</span></button>
+                <button on:click=move |_| app.show(View::Muscles)>
+                    <strong>{move || app.t("До 100 мА для м'язів", "Up to 100 mA for muscles")}</strong>
+                    <span>{move || app.t("Перемикач нової плати. На справжній поки замкнено", "The new board's switch. Locked on a real one for now")}</span></button>
+                <button on:click=move |_| { app.diary.set(crate::lab::Diary::Notes); app.show(View::Lab); }>
+                    <strong>{move || app.t("Мої точки", "My points")}</strong>
+                    <span>{move || app.t("Свої замітки на будь-якому місці тіла", "Your own notes on any place of the body")}</span></button>
+            </div>
         </section>
 
         <section class="page">

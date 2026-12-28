@@ -10,3 +10,6 @@ wasm-bindgen --target web --remove-name-section --remove-producers-section --no-
 cp app/index.html app/style.css dist/
 cp app/assets/fonts/* dist/fonts/
 cp app/assets/BODY-LICENSE.md dist/BODY-LICENSE.txt
+# New names for new contents, so that no browser keeps an old version.
+build=$(cat dist/bioreso_app_bg.wasm dist/bioreso_app.js dist/style.css | sha256sum | cut -c1-12)
+sed -i "s/BUILD/$build/g" dist/index.html

@@ -338,6 +338,14 @@ impl App {
         self.touch(|d| d.switch(strong));
     }
 
+    /// Replaces the demo device with one whose skin has just dried out.
+    pub fn dry_out(self) {
+        if self.link.get_untracked() == Link::Demo {
+            self.history.update(Vec::clear);
+            self.touch(|d| *d = demo::Demo::dried_out());
+        }
+    }
+
     pub fn press(self, b: Button) {
         self.touch(|d| d.press(b));
     }
@@ -587,6 +595,7 @@ fn More(app: App) -> impl IntoView {
                 (View::Lab, ("Щоденник", "Diary"), ("Замітки на точках тіла й порівняння самопочуття", "Notes on places of the body and how you feel after a session")),
                 (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені, та імітація іншого приладу", "Which currents researchers tried, and imitating another device")),
             ]/>
+            <p class="small">{move || app.t("Версія ", "Version ")}{env!("CARGO_PKG_VERSION")}</p>
         </section>
     }
 }

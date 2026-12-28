@@ -51,6 +51,11 @@ async function control(){
   await click(p,p.locator('.notice button'));eq('notice close',await p.locator('.notice').count(),0);
   for(const n of ['Меню','Назад','Натиснути ручку','Повернути ручку ліворуч','Повернути ручку праворуч'])await scan(p);
   for(const v of ['points','muscles','control'].entries()){await click(p,p.locator('.doors button').nth(v[0]));eq('door '+v[1],await p.getAttribute('main','data-view'),v[1]);if(v[0]<2)await click(p,p.locator('header .name'));}
+  await click(p,p.locator('header .name'));
+  for(const [n,v] of [['Струм сам повертається','control'],["До 100 мА для м'язів",'muscles'],['Мої точки','lab']]){
+   await click(p,p.getByRole('button',{name:n}).first());eq('new '+n,await p.getAttribute('main','data-view'),v);
+   if(v==='control')ok('current is returning',(await p.innerText('.amp p')).includes('ваш рівень'),await p.innerText('.amp p'));
+   await click(p,p.locator('header .name'));}
   await nav(p,'Головна');ok('home from the menu',await p.locator('.hero').count()===1,'no hero');await nav(p,'Прилад');await click(p,p.locator('header .name'));ok('logo home',await p.locator('.hero').count()===1,'no hero');
   // the device buttons on the start page: opening demo is running
   let h=await hash(p);await click(p,B(p,'Повернути ручку праворуч'));await p.waitForTimeout(300);ok('start knob right changes screen',h!==await hash(p),'same');

@@ -1,6 +1,6 @@
 //! The device on the page: its real screen, buttons and knob, and the warnings
 //! shown before a real one is connected.
-use crate::{world, App, Link, Pair};
+use crate::{control::Strong, world, App, Link, Pair};
 use bioreso_core::{Button, State};
 use leptos::{html::Canvas, prelude::*};
 use std::time::Duration;
@@ -33,6 +33,10 @@ pub fn Device(app: App) -> impl IntoView {
                         aria-label=move || app.t("Повернути ручку праворуч", "Turn the knob right")>"+"</button>
                 </div>
             </div>
+            // Only board 0.4 has the switch and the input for a muscle.
+            <Show when=move || app.status.with(|s| s.is_some_and(|s| s.can_listen))>
+                <div class="switch"><span>{move || app.t("Плата 0.4. Струм", "Board 0.4. Current")}</span><Strong app/></div>
+            </Show>
         </div>
     }
 }

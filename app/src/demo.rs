@@ -57,6 +57,35 @@ impl Demo {
         d
     }
 
+    /// A session at 30 mA whose skin has just dried out: the current has fallen
+    /// and is about to come back by itself.
+    pub fn dried_out() -> Demo {
+        let mut d = Demo::in_session();
+        d.skin.moisture = d.skin.moisture.max(0.6);
+        for _ in 0..60 {
+            d.turn(1);
+            d.advance(50_000);
+        }
+        d.skin.drying = true;
+        for _ in 0..120 {
+            d.advance(500_000);
+            if d.status().goal_ua > d.status().amp_ua {
+                break;
+            }
+        }
+        d.skin.drying = false;
+        // Up to the first step back, so that the next ones follow in view.
+        let low = d.status().amp_ua;
+        for _ in 0..120 {
+            d.advance(500_000);
+            if d.status().amp_ua > low {
+                break;
+            }
+        }
+        d.sounds.clear();
+        d
+    }
+
     pub fn press(&mut self, b: Button) {
         self.engine.button(b, self.now);
         self.report();
@@ -178,6 +207,16 @@ mod tests {
             d.advance(3_000_000);
             assert_eq!(d.status().state, State::Fault, "{name}");
         }
+    }
+
+    #[test]
+    fn a_dried_out_session_comes_back() {
+        let mut d = Demo::dried_out();
+        let s = d.status();
+        assert!(s.state == State::Running && s.amp_ua < s.goal_ua, "{s:?}");
+        d.advance(90_000_000);
+        let later = d.status();
+        assert!(later.state == State::Running && later.amp_ua == s.goal_ua, "{later:?}");
     }
 
     #[test]

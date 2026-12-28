@@ -314,7 +314,7 @@ pub fn Strong(app: App) -> impl IntoView {
     let strong = Memo::new(move |_| app.status.with(|s| s.is_some_and(|s| s.strong)));
     view! {
         <div class="pick" role="group">{[(false, "до 30 мА", "up to 30 mA"), (true, "до 100 мА", "up to 100 mA")].map(|(on, uk, en)| view! {
-            <button aria-pressed=move || (strong.get() == on).to_string() on:click=move |_| app.switch(on)>{move || app.t(uk, en)}</button>
+            <button aria-pressed=move || (strong.get() == on).to_string() disabled=move || app.link.get() != Link::Demo on:click=move |_| app.switch(on)>{move || app.t(uk, en)}</button>
         })}</div>
     }
 }
