@@ -67,7 +67,7 @@ nav button[aria-current]{background:var(--plum);color:#fff}
 
 /* start */
 .hero{background:var(--coral);color:var(--plum);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(24px,4vw,60px) clamp(36px,6vw,84px)}
-.hero p{font-size:18px}.hero .small{font-size:15px;margin:0 0 16px}
+.hero p{font-size:18px}.hero .small{font-size:15px;margin:0 0 16px}.hero .small:first-child{margin-bottom:6px;font-weight:600}
 .hero .doors button{background:var(--plum);color:#fff}
 @media(hover:hover){.hero .doors button:hover:not(:disabled){background:#40264a}}
 .skin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(24px,5vw,72px);align-items:center}
@@ -98,6 +98,9 @@ svg path{fill:none;stroke-width:4;stroke-linejoin:round}
 .cap{width:68px;height:68px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 14%,#fff 0 4px,transparent 5px),linear-gradient(160deg,#ffa391,#e2604a);box-shadow:0 5px 0 #160a1a}
 .cap:hover:not(:disabled){background:radial-gradient(circle at 50% 14%,#fff 0 4px,transparent 5px),linear-gradient(160deg,#ffb5a6,#ea6d57)}
 .cap:active{transform:translateY(3px)}
+.switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:18px;font-size:15px}
+.switch .pick button{background:#54385c;color:#fbeef0;border:0;min-height:44px;padding:8px 14px}
+.switch .pick button[aria-pressed=true]{background:#ffa391;color:var(--plum)}
 .asked .cap{outline:4px solid #a9a6ff;outline-offset:5px}
 
 /* controls */
