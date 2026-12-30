@@ -20,6 +20,7 @@ mod start;
 mod notes;
 mod record;
 mod studied;
+mod tour;
 mod viewer;
 
 use bioreso_core::{
@@ -129,6 +130,8 @@ pub struct App {
     pub zone: RwSignal<lab::Zone>,
     /// Opens more places for current. Off after every reload.
     pub clinician: RwSignal<bool>,
+    /// The guided demo, while it runs.
+    pub tour: RwSignal<Option<tour::Run>>,
 }
 
 type OnText = Closure<dyn FnMut(String)>;
@@ -178,7 +181,7 @@ fn world<R>(f: impl FnOnce(&mut World) -> R) -> R {
 
 impl App {
     fn new() -> App {
-        let saved = storage().and_then(|s| s.get_item("lang").ok().flatten()).and_then(|l| Lang::parse(&l));
+        let saved = own_storage().and_then(|s| s.get_item("lang").ok().flatten()).and_then(|l| Lang::parse(&l));
         App {
             lang: RwSignal::new(saved.unwrap_or_default()),
             view: RwSignal::new(View::Start),
@@ -198,6 +201,7 @@ impl App {
             reading: RwSignal::new(false),
             zone: RwSignal::new(lab::Zone::LowerBack),
             clinician: RwSignal::new(false),
+            tour: RwSignal::new(None),
         }
     }
 
@@ -220,7 +224,7 @@ impl App {
 
     pub fn set_lang(self, lang: Lang) {
         self.lang.set(lang);
-        if let Some(s) = storage() {
+        if let Some(s) = own_storage() {
             let _ = s.set_item("lang", lang.code());
         }
         if self.link.get_untracked() != Link::Connecting {
@@ -470,6 +474,13 @@ impl App {
         self.touch(|_| {});
     }
 
+    /// A new demo device, as on the first visit.
+    fn fresh_demo(self) {
+        self.forget();
+        world(|w| w.demo = Demo::in_session());
+        self.touch(|_| {});
+    }
+
     fn forget(self) {
         self.status.set(None);
         self.history.set(vec![]);
@@ -536,7 +547,13 @@ impl App {
     }
 }
 
+/// Where the person's records are kept: their own store, or the temporary
+/// one while the guided demo runs.
 fn storage() -> Option<web_sys::Storage> {
+    if tour::TEMP.get() { window().session_storage().ok().flatten() } else { own_storage() }
+}
+
+fn own_storage() -> Option<web_sys::Storage> {
     window().local_storage().ok().flatten()
 }
 
@@ -602,6 +619,7 @@ fn More(app: App) -> impl IntoView {
                 (View::Breath, ("Повільне дихання", "Slow breathing"), ("Таймер на 6 вдихів за хвилину, без струму", "A timer for 6 breaths a minute, no current")),
                 (View::Base, ("Імпульси з досліджень", "Pulses from research"), ("Які струми пробували вчені, та імітація іншого приладу", "Which currents researchers tried, and imitating another device")),
             ]/>
+            <button class="wide" on:click=move |_| app.start_tour(false)>{move || app.t("Демо: застосунок покаже себе сам", "Demo: the app shows itself")}</button>
             <p class="small">{move || app.t("Версія ", "Version ")}{env!("CARGO_PKG_VERSION")}</p>
         </section>
     }
@@ -611,6 +629,12 @@ fn More(app: App) -> impl IntoView {
 fn Root() -> impl IntoView {
     let app = App::new();
     app.set_lang(app.lang.get_untracked());
+    // ?demo=1 starts the guided demo; ?demo=fast runs it quickly, for tests.
+    let search = window().location().search().unwrap_or_default();
+    if let Some(v) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("demo=")) {
+        let fast = v == "fast";
+        set_timeout(move || app.start_tour(fast), std::time::Duration::from_millis(0));
+    }
     Effect::new(move || {
         if let Some(e) = document().document_element() {
             let _ = e.set_attribute("lang", app.t("uk", "en"));
@@ -651,6 +675,7 @@ fn Root() -> impl IntoView {
         </main>
         <Show when=move || app.gate.get()><device::Gate app/></Show>
         <Show when=move || app.pair.get().is_some()><device::Code app/></Show>
+        <Show when=move || app.tour.with(Option::is_some)><tour::Panel app/></Show>
     }
 }
 

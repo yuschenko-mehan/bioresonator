@@ -66,7 +66,10 @@ pub fn Start(app: App) -> impl IntoView {
                 <p class="small">{move || app.t(
                     "Дослідний прототип, а не медичний виріб. На тілі ще не перевірено, хвороб він не лікує.",
                     "A research prototype, not a medical device. Not yet tested on a body, and it does not treat disease.")}</p>
-                <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
+                <div class="row">
+                    <button on:click=move |_| app.connect()>{move || app.t("Під'єднати прилад", "Connect a device")}</button>
+                    <button class="tour-go" on:click=move |_| app.start_tour(false)>{move || app.t("Демо: покажи все сам", "Demo: show me everything")}</button>
+                </div>
             </div>
             <Device app/>
         </section>

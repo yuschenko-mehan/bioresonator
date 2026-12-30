@@ -375,7 +375,19 @@ async function breath(){
   await click(p,B(p,'Почати дихати'));eq('in',await word(),'Вдих');ok('locked while running',await B(p,'5 хв').isDisabled(),'enabled');await p.clock.runFor(4500);eq('out',await word(),'Видих');
   await click(p,B(p,'Зупинити дихання'));eq('reset',await left(),'1:00');await click(p,B(p,'Почати дихати'));await p.clock.runFor(61500);eq('ends by itself',await word(),'Готово');
  });await p.close();}
-const groups={care,breath,reading,blind,control,points,base,lab,notes,muscles,ble};
+async function tour(){
+ // The guided demo: its buttons here; app/tests/dom/demo.mjs runs it to the end.
+ const p=await make();await T('tour',async()=>{
+  const at=()=>p.getAttribute('.tour','data-step');
+  await click(p,B(p,'Демо: покажи все сам'));ok('tour panel',await p.locator('.tour').count()===1,'no panel');
+  await click(p,B(p,'Пауза'));const was=await at();await p.waitForTimeout(2500);eq('tour paused',await at(),was);
+  await click(p,B(p,'Далі'));eq('tour next',await at(),String(+was+1));
+  await click(p,B(p,'Крок назад'));eq('tour back',await at(),was);
+  await click(p,B(p,'Продовжити'));await click(p,B(p,'Вийти з демо'));eq('tour left',await p.locator('.tour').count(),0);
+  await nav(p,'Ще');await click(p,B(p,'Демо: застосунок покаже себе сам'));ok('tour from More',await p.locator('.tour').count()===1,'no panel');
+  await click(p,B(p,'Вийти з демо'));eq('tour left again',await p.locator('.tour').count(),0);
+ });await p.close();}
+const groups={care,breath,reading,blind,control,points,base,lab,notes,muscles,ble,tour};
 // A third argument runs one group only: node app/tests/buttons.mjs dist points
 await Promise.all((process.argv[3]?[process.argv[3]]:Object.keys(groups)).map(g=>groups[g]()));
 const un=[...seen.keys()].filter(k=>!hit.has(k));
