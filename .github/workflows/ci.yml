@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   pull_request:
 permissions:
   contents: read
@@ -13,6 +13,21 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
       - run: cargo test --workspace --locked
       - run: cargo build --release -p bioreso-app --target wasm32-unknown-unknown --locked
+  demo-and-buttons:
+    # The guided demo runs to the end and every button is pressed, in jsdom.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown && rustup default stable
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - run: cargo build --release -p bioreso-app --target wasm32-unknown-unknown --locked
+      - run: wasm-bindgen --target web --no-typescript --out-dir target/dom target/wasm32-unknown-unknown/release/bioreso_app.wasm
+      - run: npm ci --no-audit --no-fund
+        working-directory: app/tests/dom
+      - run: node --experimental-vm-modules app/tests/dom/demo.mjs target/dom
   firmware:
     runs-on: ubuntu-latest
     steps:

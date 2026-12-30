@@ -1,0 +1,7 @@
+{
+  "name": "bioreso-dom-tests",
+  "private": true,
+  "description": "The guided demo and every button, in jsdom (no browser needed).",
+  "scripts": { "test": "node --experimental-vm-modules demo.mjs" },
+  "devDependencies": { "jsdom": "26.1.0" }
+}

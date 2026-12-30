@@ -303,3 +303,11 @@ textarea{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--
 .listen .hands{margin-top:18px}.listen h2{margin-top:28px}.spots-of{display:grid;gap:10px;margin-bottom:18px}.spots-of strong{display:block}
 .outcome ul{margin-block:8px}.outcome li{padding-block:4px}
 .muscles>h2{margin-top:32px}.muscles>.pick{margin-bottom:24px}
+/* The guided demo: a bar at the bottom and the element it is about to press. */
+.tour{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--plum);color:#fff;padding:10px max(5vw,16px) calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0004}
+.tour p{margin:0 0 6px;max-width:60ch}.tour .small{color:#ffcdc2}
+.tour button{min-height:40px;padding:6px 14px}.tour button.main{background:var(--coral);color:var(--plum);border-color:var(--coral)}
+body:has(.tour) main{padding-bottom:180px}
+.tour-hit{outline:4px solid var(--coral)!important;outline-offset:3px;box-shadow:0 0 0 10px color-mix(in srgb,var(--coral) 30%,transparent)!important;transition:outline-offset .2s}
+@media(prefers-reduced-motion:no-preference){.tour-hit{animation:tour-pulse 1s ease-in-out infinite alternate}}
+@keyframes tour-pulse{to{outline-offset:7px}}
